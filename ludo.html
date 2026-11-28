@@ -27,9 +27,11 @@
             -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
-
-        body {
-            background-color: var(--bg-dark);
+body {
+            background-color: #040818;
+            background-image: url('background.png'), url('images.png/background.png');
+            background-size: cover;
+            background-position: center;
             color: var(--text-main);
             min-height: 100dvh;
             display: flex;
@@ -37,23 +39,23 @@
             justify-content: center;
             overflow: hidden;
         }
-/* =========================================================
-           ١. لۆبیی شاهانەی لۆدۆ (هاوشێوەی دیزاینی Homeـی ئەپەکە)
-           ========================================================= */
+
         .ludo-lobby-screen {
             position: fixed;
             inset: 0;
             z-index: 5000;
-            background:
-                radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.22) 0%, transparent 45%),
-                radial-gradient(circle at 85% 40%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
-                linear-gradient(180deg, #050a1f 0%, #091235 55%, #040818 100%);
+            background-color: #040818;
+            background-image:
+                linear-gradient(180deg, rgba(4, 8, 24, 0.30) 0%, rgba(4, 8, 24, 0.65) 100%),
+                url('background.png'),
+                url('images.png/background.png');
+            background-size: cover;
+            background-position: center;
             display: flex;
             justify-content: center;
             overflow-y: auto;
             transition: opacity 0.28s ease, transform 0.28s ease;
         }
-
         .ludo-lobby-screen.hidden-lobby {
             opacity: 0;
             pointer-events: none;
@@ -357,14 +359,17 @@
             box-shadow: 0 4px 14px rgba(255, 176, 0, 0.4);
         }
 
-        /* =========================================================
-           ٢. پەنجەرەی هەڵبژاردنی شێوازی یاری (مۆدێرن و سادە)
-           ========================================================= */
         .mode-visual-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(3, 8, 26, 0.88);
-            backdrop-filter: blur(10px);
+            background-color: rgba(3, 7, 22, 0.78);
+            background-image:
+                linear-gradient(180deg, rgba(4, 8, 24, 0.60) 0%, rgba(4, 8, 24, 0.85) 100%),
+                url('background.png'),
+                url('images.png/background.png');
+            background-size: cover;
+            background-position: center;
+            backdrop-filter: blur(12px);
             z-index: 6000;
             display: flex;
             align-items: center;
@@ -376,17 +381,18 @@
         .mode-visual-stage {
             position: relative;
             width: 100%;
-            max-width: 410px;
-            background: linear-gradient(165deg, #101942 0%, #070d26 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.45);
+            max-width: 400px;
+            background: rgba(11, 17, 46, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(255, 208, 0, 0.42);
             border-radius: 26px;
             padding: 18px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92);
+            gap: 13px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(139, 92, 246, 0.16);
         }
-
         .ms-header-row {
             display: flex;
             align-items: center;
@@ -1097,12 +1103,12 @@
                     <div class="yk-wallet-pill">
                         <button class="yk-plus-circle" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">+</button>
                         <span id="lobbyDiamondTxt" data-wallet-diamonds>0</span>
-                        <span style="color:#38bdf8;">💎</span>
+                        <i class="fa-solid fa-gem" style="color:#38bdf8; font-size:13px;"></i>
                     </div>
                     <div class="yk-wallet-pill">
                         <button class="yk-plus-circle gold" onclick="if(window.YariWallet) YariWallet.openStore('gold')">+</button>
                         <span id="lobbyGoldTxt" data-wallet-gold>0</span>
-                        <span style="color:#fbbf24;">🪙</span>
+                        <i class="fa-solid fa-coins" style="color:#fbbf24; font-size:13px;"></i>
                     </div>
                 </div>
 
@@ -1191,17 +1197,20 @@
         </div>
     </section>
 
-    <!-- =========================================================
-         قۆناغی ٢: پەنجەرەی هەڵبژاردنی شێوازی یاری
-         ========================================================= -->
-    <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
+  <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
         <div class="mode-visual-stage">
             <div class="ms-header-row">
                 <div class="ms-opponent-switch">
-                    <button id="msOppBot" class="ms-opp-opt active" onclick="setVisualOpponent('bot')">🤖 دژی بۆت</button>
-                    <button id="msOppOnline" class="ms-opp-opt" onclick="setVisualOpponent('online')">🌍 ئۆنڵاین</button>
+                    <button id="msOppBot" class="ms-opp-opt active" onclick="setVisualOpponent('bot')">
+                        <i class="fa-solid fa-microchip"></i> دژی بۆت
+                    </button>
+                    <button id="msOppOnline" class="ms-opp-opt" onclick="setVisualOpponent('online')">
+                        <i class="fa-solid fa-globe"></i> ئۆنڵاین
+                    </button>
                 </div>
-                <button class="ms-close-btn" onclick="closeVisualModeSelector()" aria-label="داخستن">✕</button>
+                <button class="ms-close-btn" onclick="closeVisualModeSelector()" aria-label="داخستن">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
             <div class="ms-section-label">
@@ -1209,7 +1218,7 @@
             </div>
             <div class="ms-players-row">
                 <button id="msCard2P" class="ms-player-card selected" onclick="selectVisualPlayers(2)">
-                    <i class="fa-solid fa-user-friends"></i>
+                    <i class="fa-solid fa-user-group"></i>
                     <span>٢ یاریزان</span>
                 </button>
                 <button id="msCard4P" class="ms-player-card" onclick="selectVisualPlayers(4)">
@@ -1220,33 +1229,43 @@
 
             <div class="ms-section-label">
                 <span>جۆری یاری</span>
-                <button class="ms-help-btn" onclick="openLudoInfoModal('🎲 یاساکانی یاری لۆدۆ', '• کاتێک ٦ دێت ڕاستەوخۆ ناجوڵێت؛ زارەکە هەڵدەگیرێت و دووبارە فڕێ دەدەیتەوە تا ژمارەیەکی تر دێت، پاشان هەموویان بەیەکەوە یاری پێ دەکەیت.\n• ئەگەر ٣ جار لەسەریەک ٦ بێت زارەکان دەسووتێن، تەنها ئەگەر بە ٢ ئەڵماس زاری سێیەم هەڵبدەیتەوە.\n• مۆدی تیر: تیری کورتبڕ و پێچەوانە لەناو ڕێڕەوی یاریگاکەدا چالاک دەبن.')">؟</button>
+                <button class="ms-help-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• کاتێک ٦ دێت ڕاستەوخۆ ناجوڵێت؛ زارەکە هەڵدەگیرێت و دووبارە فڕێ دەدەیتەوە تا ژمارەیەکی تر دێت، پاشان هەموویان بەیەکەوە یاری پێ دەکەیت.\n• ئەگەر ٣ جار لەسەریەک ٦ بێت زارەکان دەسووتێن، تەنها ئەگەر بە ٢ ئەڵماس زاری سێیەم هەڵبدەیتەوە.\n• مۆدی تیر: تیری کورتبڕ و پێچەوانە لەناو ڕێڕەوی یاریگاکەدا چالاک دەبن.')">؟</button>
             </div>
             <div class="ms-styles-grid">
-                <button id="msStyleClassic" class="ms-style-btn selected" onclick="selectVisualStyle('classic')">🎲 کلاسیک</button>
-                <button id="msStyleArrow" class="ms-style-btn" onclick="selectVisualStyle('arrow')">🏹 مۆدی تیر</button>
-                <button id="msStyleQuick" class="ms-style-btn" onclick="selectVisualStyle('quick')">⚡ خێرا</button>
-                <button id="msStyleMaster" class="ms-style-btn" onclick="selectVisualStyle('master')">🛡️ مامۆستا</button>
+                <button id="msStyleClassic" class="ms-style-btn selected" onclick="selectVisualStyle('classic')">
+                    <i class="fa-solid fa-dice-five" style="color:#ffd000;"></i> کلاسیک
+                </button>
+                <button id="msStyleArrow" class="ms-style-btn" onclick="selectVisualStyle('arrow')">
+                    <i class="fa-solid fa-location-arrow" style="color:#38bdf8;"></i> مۆدی تیر
+                </button>
+                <button id="msStyleQuick" class="ms-style-btn" onclick="selectVisualStyle('quick')">
+                    <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> خێرا
+                </button>
+                <button id="msStyleMaster" class="ms-style-btn" onclick="selectVisualStyle('master')">
+                    <i class="fa-solid fa-shield-halved" style="color:#a855f7;"></i> مامۆستا
+                </button>
             </div>
 
             <div class="ms-magic-row">
                 <button class="ms-magic-toggle" onclick="toggleVisualMagicDice()">
                     <span class="ms-check-box"><span id="msMagicCheckMark" class="ms-magic-check-mark">✓</span></span>
-                    <span>✨ زاری جادوویی</span>
+                    <span><i class="fa-solid fa-wand-magic-sparkles" style="color:#ffd000; margin-left:4px;"></i> زاری جادوویی</span>
                 </button>
-                <button class="ms-help-btn" onclick="openLudoInfoModal('✨ زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت!')">؟</button>
+                <button class="ms-help-btn" onclick="openLudoInfoModal('زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت!')">؟</button>
             </div>
 
             <div class="ms-bet-bar">
                 <button class="ms-bet-step-btn" onclick="changeVisualBet(-1)">−</button>
                 <div class="ms-bet-display">
-                    <span>🪙</span>
+                    <i class="fa-solid fa-coins" style="color:#fbbf24; font-size:16px;"></i>
                     <span id="msBetAmountTxt">500</span>
                 </div>
                 <button class="ms-bet-step-btn" onclick="changeVisualBet(1)">+</button>
             </div>
 
-            <button class="ms-start-btn" onclick="launchVisualSelectedMatch()">🚀 دەستپێکردنی یاری</button>
+            <button class="ms-start-btn" onclick="launchVisualSelectedMatch()">
+                <i class="fa-solid fa-play" style="margin-left:6px;"></i> دەستپێکردنی یاری
+            </button>
         </div>
     </section>
     <!-- =========================================================
