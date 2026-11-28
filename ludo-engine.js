@@ -41,12 +41,11 @@ const LUDO_HOME_PATHS = {
 };
 
 const LUDO_BASE_SOCKETS = {
-  yellow: [[10.65, 1.52], [10.65, 3.48], [12.65, 1.52], [12.65, 3.48]],
-  blue:   [[1.65, 1.52],  [1.65, 3.48],  [3.65, 1.52],  [3.65, 3.48]],
-  red:    [[1.65, 10.52], [1.65, 12.48], [3.65, 10.52], [3.65, 12.48]],
-  green:  [[10.65, 10.52],[10.65, 12.48],[12.65, 10.52],[12.65, 12.48]]
+  yellow: [[10.62, 1.74], [10.62, 3.68], [12.62, 1.74], [12.62, 3.68]],
+  blue:   [[1.65, 1.74],  [1.65, 3.68],  [3.65, 1.74],  [3.65, 3.68]],
+  red:    [[1.65, 10.66], [1.65, 12.50], [3.65, 10.66], [3.65, 12.50]],
+  green:  [[10.62, 10.66],[10.62, 12.50],[12.62, 10.66],[12.62, 12.50]]
 };
-
 // ٨ خانە ئارامەکان (٤ خانەی دەستپێک + ٤ خانەی ئەستێرە)
 const LUDO_SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
 
@@ -676,27 +675,32 @@ function renderLudoTokens(hideTokenKey = null) {
       const ty = item.y + oy * ch;
       const isMovable = (item.col === ludoState.myColor && validMoves.includes(item.idx));
 
+      const inBase = (item.step === -1);
+      const drawW = inBase ? cw * 1.54 : tokSize;
+      const drawH = inBase ? ch * 1.54 : tokSize;
+
       if (isMovable) {
         const ring = new PIXI.Graphics();
+        const ringR = inBase ? Math.max(cw, ch) * 0.78 : tokSize * 0.56;
         ring.lineStyle(3, 0xffffff, 0.95);
-        ring.drawCircle(0, 0, tokSize * 0.56);
+        ring.drawCircle(0, 0, ringR);
         ring.lineStyle(2.5, 0xfacc15, 0.92);
-        ring.drawCircle(0, 0, tokSize * 0.70);
+        ring.drawCircle(0, 0, ringR + 4);
         ring.position.set(tx, ty);
         ringLayer.addChild(ring);
       }
 
       const sh = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
       sh.anchor.set(0.5);
-      sh.width = tokSize * 0.96;
-      sh.height = tokSize * 0.96;
+      sh.width = drawW * 0.96;
+      sh.height = drawH * 0.96;
       sh.position.set(tx + 1.5, ty + 3.5);
       shadowLayer.addChild(sh);
 
       const sp = new PIXI.Sprite(ludoTextureCache.get(`token_${item.col}`));
       sp.anchor.set(0.5);
-      sp.width = tokSize;
-      sp.height = tokSize;
+      sp.width = drawW;
+      sp.height = drawH;
       sp.position.set(tx, ty);
 
       if (isMovable) {
