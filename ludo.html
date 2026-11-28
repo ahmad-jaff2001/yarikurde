@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>لودۆی شاهانە 120FPS | یاری کوردی</title>
-    
+
     <!-- فۆنت، ئایکۆن و مەکینەی PixiJS v7 (120FPS) -->
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -12,12 +12,10 @@
 
     <style>
         :root {
-            --bg-dark: #05030f;
+            --bg-dark: #041028;
             --gold: #ffb800;
             --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
-            --card-bg: rgba(18, 12, 42, 0.88);
             --text-main: #ffffff;
-            --text-muted: #a49ec8;
         }
 
         * {
@@ -31,18 +29,16 @@
         }
 
         body {
-            background: linear-gradient(to bottom, rgba(5, 3, 15, 0.72), rgba(5, 3, 15, 0.96)), 
-                        url('images.png/background.png') no-repeat center top / cover fixed;
             background-color: var(--bg-dark);
             color: var(--text-main);
             min-height: 100dvh;
             display: flex;
             justify-content: center;
-            overflow-x: hidden;
+            overflow: hidden;
         }
 
         /* =========================================================
-           لۆبیی شاهانەی لۆدۆ (Yari Kurdi Royal Ludo Lobby)
+           ١. لۆبیی شاهانەی لۆدۆ (ludo-lobby-final.png)
            ========================================================= */
         .ludo-lobby-screen {
             position: fixed;
@@ -72,7 +68,6 @@
             overflow: hidden;
         }
 
-        /* ئەڤاتاری یاریزان ڕێک لە ناو بازنە زێڕینەکە */
         .hud-avatar-overlay {
             position: absolute;
             top: 0.75%;
@@ -93,7 +88,6 @@
             display: block;
         }
 
-        /* ژمارەی ئاست ڕێک لە ناوەڕاستی ئەستێرە زەردەکە */
         .hud-level-overlay {
             position: absolute;
             top: 1.95%;
@@ -112,7 +106,6 @@
             pointer-events: none;
         }
 
-        /* ژمارەی گۆڵد و ئەڵماس لە ناوەڕاستی بۆکسە شینەکاندا */
         .hud-gold-val {
             position: absolute;
             top: 2.05%;
@@ -143,7 +136,6 @@
             white-space: nowrap;
         }
 
-        /* دوگمە نادیارەکانی سەر + گۆڵد و + ئەڵماس */
         .hud-plus-hitbox {
             position: absolute;
             top: 1.5%;
@@ -156,7 +148,6 @@
             z-index: 22;
         }
 
-        /* ٥ دوگمە نادیارەکەی سەر کارتەکانی ناوەڕاستی وێنەکە */
         .hotspot-card {
             position: absolute;
             background: transparent;
@@ -172,7 +163,6 @@
             box-shadow: inset 0 0 26px rgba(255, 255, 255, 0.45), 0 0 24px rgba(255, 208, 0, 0.75);
         }
 
-        /* ٥ دوگمە نادیارەکەی سەر شریتی خوارەوەی وێنەکە */
         .dock-hotspot {
             position: absolute;
             bottom: 0.5%;
@@ -191,7 +181,7 @@
         }
 
         /* =========================================================
-           شاشەی هەڵبژاردنی شێوازی یاری (ludo-mode-select-clean.jpg)
+           ٢. شاشەی هەڵبژاردنی شێوازی یاری (ludo-mode-select-clean.jpg)
            ========================================================= */
         .mode-visual-backdrop {
             position: fixed;
@@ -215,7 +205,6 @@
             overflow: hidden;
         }
 
-        /* دوگمەی داخستن ✕ */
         .ms-close-btn {
             position: absolute;
             top: 1.5%;
@@ -230,7 +219,6 @@
         }
         .ms-close-btn:active { transform: scale(0.9); }
 
-        /* هەڵبژاردنی دژی بۆت یان ئۆنڵاین بە ستایلی شاهانە */
         .ms-opponent-switch {
             position: absolute;
             top: 2.0%;
@@ -242,7 +230,7 @@
             padding: 3px;
             gap: 3px;
             z-index: 30;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.75), inset 0 1px 2px rgba(255,255,255,0.25);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.75);
         }
 
         .ms-opp-opt {
@@ -261,10 +249,8 @@
             background: linear-gradient(180deg, #ffe047 0%, #f59e0b 100%);
             color: #271300;
             font-weight: 900;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
         }
 
-        /* کارتەکانی ٢ یاریزان و ٤ یاریزان ڕێک لەسەر چوارچێوەی وێنەکە */
         .ms-player-card {
             position: absolute;
             top: 8.6%;
@@ -284,9 +270,6 @@
             box-shadow: 0 0 24px rgba(255, 208, 0, 0.92), inset 0 0 14px rgba(255, 208, 0, 0.28);
         }
 
-        .ms-player-card:active { transform: scale(0.97); }
-
-        /* دوگمەی پرسیار ? */
         .ms-help-btn {
             position: absolute;
             width: 7.5%;
@@ -297,9 +280,7 @@
             cursor: pointer;
             z-index: 25;
         }
-        .ms-help-btn:active { transform: scale(0.88); }
 
-        /* ٤ دوگمەی شێوازی یاری ڕێک لەسەر دوگمەکانی ناو وێنەکە */
         .ms-style-btn {
             position: absolute;
             width: 35.6%;
@@ -337,7 +318,6 @@
             box-shadow: 0 3px 8px rgba(0,0,0,0.65);
         }
 
-        /* زاری جادوویی (ڕێک لە ناو چوارگۆشە ڕەشەکەدا بەبێ لادان) */
         .ms-magic-toggle {
             position: absolute;
             top: 66.2%;
@@ -368,10 +348,8 @@
             box-shadow: 0 0 10px rgba(34, 197, 94, 0.65);
             z-index: 20;
             pointer-events: none;
-            transition: opacity 0.15s ease;
         }
 
-        /* کەم و زیادکردنی گرەو و ناوەڕاستکردنی ژمارەکە */
         .ms-bet-step-btn {
             position: absolute;
             top: 78.0%;
@@ -383,7 +361,6 @@
             cursor: pointer;
             z-index: 25;
         }
-        .ms-bet-step-btn:active { transform: scale(0.9); }
 
         .ms-bet-display {
             position: absolute;
@@ -404,7 +381,6 @@
             pointer-events: none;
         }
 
-        /* دوگمەی دەستپێکردن */
         .ms-start-btn {
             position: absolute;
             top: 86.5%;
@@ -416,311 +392,295 @@
             border-radius: 28px;
             cursor: pointer;
             z-index: 25;
-            transition: transform 0.14s ease;
-        }
-        .ms-start-btn:active {
-            transform: scale(0.95);
-            box-shadow: 0 0 28px rgba(255, 208, 0, 0.85);
-        }
-
-        /* پەنجەرەی ئاگادارکردنەوە و ڕوونکردنەوەی بچووک */
-        .sub-modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(3, 18, 45, 0.84);
-            backdrop-filter: blur(10px);
-            z-index: 7000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-        }
-
-        .sub-modal-card {
-            width: 100%;
-            max-width: 380px;
-            background: linear-gradient(160deg, #102a6b 0%, #071336 100%);
-            border: 2px solid #ffd000;
-            border-radius: 26px;
-            padding: 20px;
-            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9);
-            text-align: center;
         }
 
         /* =========================================================
-           ستایلی تەختەی یاریکردن (Game Wrapper)
+           ٣. یاریگای سەهۆڵیی لۆدۆ (ludo-ice-board.png)
            ========================================================= */
-        .game-wrapper {
+        .ice-arena-stage {
+            position: relative;
             width: 100%;
+            height: 100dvh;
             max-width: 480px;
-            padding: 12px 14px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            min-height: 100dvh;
+            background: url('images.png/ludo-ice-board.png') no-repeat center center / 100% 100%;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
+            overflow: hidden;
         }
 
-        .top-bar {
+        /* دوگمە نادیارەکانی شریتی سەرەوەی یاریگا سەهۆڵییەکە */
+        .ice-top-hitbox {
+            position: absolute;
+            top: 2.3%;
+            height: 6.8%;
+            background: transparent;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            z-index: 35;
+        }
+        .ice-top-hitbox:active { transform: scale(0.92); }
+
+        /* پاتری نۆرە و زانیاری لە ناوەڕاستی ئاسمانەکە */
+        .ice-status-banner {
+            position: absolute;
+            top: 10.4%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 22, 58, 0.86);
+            border: 1.5px solid rgba(56, 189, 248, 0.65);
+            border-radius: 20px;
+            padding: 3px 14px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
             gap: 8px;
-            padding-bottom: 8px;
+            z-index: 30;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+            white-space: nowrap;
         }
 
-        .back-btn {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: white;
-            padding: 8px 14px;
-            border-radius: 14px;
-            font-size: 13px;
+        .turn-badge {
+            font-size: 11.5px;
+            font-weight: 900;
+            color: #fde047;
+        }
+
+        .status-text {
+            font-size: 11px;
             font-weight: 800;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            cursor: pointer;
-            transition: transform 0.15s;
+            color: #e0f2fe;
         }
 
-        .back-btn:active { transform: scale(0.95); }
-
-        .online-top-btn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: #ffffff;
-            border: 1.5px solid #a7f3d0;
-            padding: 7px 16px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: 900;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
-            transition: transform 0.15s;
-        }
-
-        .online-top-btn:active { transform: scale(0.95); }
-
-        .restart-btn {
-            background: rgba(255, 184, 0, 0.15);
-            border: 1px solid rgba(255, 184, 0, 0.45);
-            color: var(--gold);
-            width: 38px;
-            height: 38px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 15px;
-            transition: transform 0.15s;
-        }
-
-        .restart-btn:active { transform: scale(0.92); }
-
-        .player-panel {
-            position: relative;
-            background: var(--card-bg);
-            backdrop-filter: blur(14px);
-            border: 1.8px solid rgba(255, 255, 255, 0.12);
-            border-radius: 22px;
-            padding: 9px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-            transition: border-color 0.25s, box-shadow 0.25s;
-        }
-
-        .panel-active-turn {
-            border-color: #fde047 !important;
-            box-shadow: 0 0 24px rgba(250, 204, 21, 0.35) !important;
-        }
-
-        .player-info {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-        }
-
-        .avatar-box {
-            position: relative;
-            width: 46px;
-            height: 46px;
-            border-radius: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 21px;
-            font-weight: 900;
+        /* بازنەی ئەڤاتاری ڕکابەر (سەرەوە-ڕاست ڕێک لەناو ئەڵقە زێڕینەکەی وێنەکە) */
+        .ice-opp-avatar {
+            position: absolute;
+            top: 14.3%;
+            left: 80.2%;
+            width: 12.6%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
             overflow: hidden;
-            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: radial-gradient(circle, #1e3a8a, #091336);
+            z-index: 25;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.7);
         }
 
-        .avatar-box img {
+        .ice-opp-avatar img {
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
 
-        .avatar-red {
-            background: linear-gradient(135deg, #ef4444, #991b1b);
-            border: 2px solid #fca5a5;
-            color: #fff;
+        .panel-active-turn {
+            box-shadow: 0 0 22px #fde047, 0 0 8px #ffffff !important;
         }
 
-        .avatar-yellow {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            border: 2px solid #fef08a;
+        /* ناوی ڕکابەر، تاج و زارەکەی لە تەنیشت بازنەی سەرەوە */
+        .ice-opp-hud {
+            position: absolute;
+            top: 14.0%;
+            right: 21.5%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 28;
+        }
+
+        .ice-player-meta {
+            background: rgba(7, 22, 58, 0.85);
+            border: 1.5px solid rgba(255, 208, 0, 0.55);
+            border-radius: 14px;
+            padding: 4px 10px;
+            text-align: right;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.55);
         }
 
         .p-name {
-            font-size: 14px;
+            font-size: 11.5px;
             font-weight: 900;
             color: #ffffff;
-        }
-
-        .p-crowns {
-            font-size: 12px;
-            font-weight: 700;
-            color: #fde047;
-            margin-top: 2px;
-        }
-
-        .speech-bubble {
-            position: absolute;
-            left: 78px;
-            top: -14px;
-            background: #ffffff;
-            color: #0f172a;
-            font-size: 12px;
-            font-weight: 900;
-            padding: 5px 12px;
-            border-radius: 14px;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.55);
-            border: 2px solid var(--gold);
-            opacity: 0;
-            transform: translateY(8px) scale(0.85);
-            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-            pointer-events: none;
-            z-index: 40;
             white-space: nowrap;
         }
 
-        .speech-bubble.show {
-            opacity: 1;
-            transform: translateY(0) scale(1);
+        .p-crowns {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #fde047;
         }
 
-        .dice-wrap {
+        /* بازنەی ئەڤاتاری یاریزان (خوارەوە-چەپ ڕێک لەناو ئەڵقە زێڕینەکەی وێنەکە) */
+        .ice-my-avatar {
+            position: absolute;
+            top: 77.2%;
+            left: 7.2%;
+            width: 12.6%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            overflow: hidden;
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: center;
+            font-size: 24px;
+            background: radial-gradient(circle, #ca8a04, #422006);
+            z-index: 25;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.7);
         }
 
-        .timer-pill {
-            font-family: monospace;
-            font-size: 13px;
-            font-weight: 900;
-            color: #fde047;
-            background: rgba(0, 0, 0, 0.45);
-            border: 1px solid rgba(250, 204, 21, 0.4);
-            padding: 4px 8px;
-            border-radius: 10px;
-            min-width: 36px;
-            text-align: center;
+        .ice-my-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* زاری یاریزان و لیستی زارە هەڵگیراوەکان (Dice Queue) لە خوارەوە */
+        .ice-my-hud {
+            position: absolute;
+            top: 76.2%;
+            left: 21.2%;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            z-index: 28;
         }
 
         .dice-container {
             position: relative;
-            width: 54px;
-            height: 54px;
-            background: linear-gradient(145deg, #ffffff, #e2e8f0);
-            border-radius: 16px;
-            border: 2.5px solid var(--gold);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255,255,255,0.95);
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(145deg, #fffbeb, #fde047);
+            border-radius: 15px;
+            border: 2.5px solid #f59e0b;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), inset 0 2px 4px #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            font-size: 24px;
-            color: #0f172a;
-            transition: transform 0.15s, box-shadow 0.2s;
+            font-size: 26px;
+            color: #1e293b;
+            transition: transform 0.14s, box-shadow 0.2s;
         }
 
         .dice-container:active { transform: scale(0.9); }
 
         .dice-ready-glow {
-            box-shadow: 0 0 22px rgba(250, 204, 21, 0.9), 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.98), 0 0 10px #ffffff !important;
         }
 
         @keyframes diceSpin3D {
             0%   { transform: rotate(0deg) scale(1); }
-            35%  { transform: rotate(140deg) scale(1.22); }
-            70%  { transform: rotate(260deg) scale(1.12); }
+            40%  { transform: rotate(160deg) scale(1.22); }
+            75%  { transform: rotate(280deg) scale(1.1); }
             100% { transform: rotate(360deg) scale(1); }
         }
 
         .dice-rolling {
-            animation: diceSpin3D 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: diceSpin3D 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        @keyframes bounceArrow {
-            0%, 100% { transform: translate(-50%, 0); }
-            50% { transform: translate(-50%, -7px); }
-        }
-        .animate-bounce { animation: bounceArrow 0.75s infinite; }
-
-        .status-bar {
+        .timer-pill {
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 900;
+            color: #fde047;
+            background: rgba(3, 12, 38, 0.85);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            padding: 2px 6px;
+            border-radius: 8px;
             text-align: center;
-            margin: 5px 0;
         }
 
-        .turn-badge {
-            display: inline-block;
-            background: rgba(139, 92, 246, 0.25);
-            border: 1px solid rgba(168, 85, 247, 0.55);
-            color: #f3e8ff;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 3px 14px;
-            border-radius: 20px;
-            margin-bottom: 3px;
+        /* شریتی زارە کۆبووەوەکان (Dice Queue: 6 + 6 + 2) */
+        .dice-queue-tray {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 32px;
         }
 
-        .status-text {
-            font-size: 13px;
-            font-weight: 800;
-            color: var(--gold);
-        }
-
-        .board-frame {
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            max-width: 444px;
-            margin: 0 auto;
-            border-radius: 22px;
-            padding: 6px;
-            background: linear-gradient(135deg, #ffd000, #a855f7, #00f0ff);
-            box-shadow: 0 14px 38px rgba(138, 43, 226, 0.38);
+        .queued-die-chip {
+            width: 31px;
+            height: 31px;
+            border-radius: 9px;
+            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+            border: 2px solid #94a3b8;
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 900;
             display: flex;
             align-items: center;
             justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.55);
+            transition: transform 0.14s, border-color 0.14s;
         }
 
+        .queued-die-chip.active-die {
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+            border-color: #ffffff;
+            color: #451a03;
+            transform: scale(1.12);
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.95);
+        }
+
+        /* دوگمەی بازنەیی هەڵدانەوەی زار بە ٢ ئەڵماس ڕێک لەسەر بازنەی (2)ی ناو وێنەکە */
+        .ice-reroll-hitbox {
+            position: absolute;
+            top: 78.4%;
+            left: 44.5%;
+            width: 11.2%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: transparent;
+            border: 2px solid transparent;
+            cursor: pointer;
+            z-index: 32;
+            transition: all 0.18s ease;
+        }
+
+        .ice-reroll-hitbox.burn-alert {
+            border-color: #fde047;
+            box-shadow: 0 0 24px #ef4444, 0 0 14px #fde047;
+            animation: pulseReroll 0.6s infinite alternate;
+        }
+
+        @keyframes pulseReroll {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.14); }
+        }
+
+        /* ئاگادارکردنەوەی سووتانی ٣ شەش لەسەریەک */
+        .three-six-banner {
+            position: absolute;
+            top: 71.8%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #991b1b, #dc2626);
+            border: 2px solid #fde047;
+            border-radius: 16px;
+            padding: 6px 14px;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 900;
+            z-index: 45;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.85);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        /* تەختەی ١٥×١٥ی لۆدۆ ڕێک لەسەر تەختە سەهۆڵییەکەی ناو وێنەکە */
         #ludoBoard {
-            width: 100%;
-            height: 100%;
-            border-radius: 17px;
-            overflow: hidden;
-            background: #fffdf7;
+            position: absolute;
+            top: 29.5%;
+            left: 2.7%;
+            width: 94.6%;
+            height: 42.9%;
+            z-index: 20;
             touch-action: none;
-            position: relative;
         }
 
         #ludoBoard canvas {
@@ -729,50 +689,117 @@
             height: 100% !important;
         }
 
-        .reactions-bar {
+        /* بڵقی قسەکردن و ئیمۆجی */
+        .speech-bubble {
+            position: absolute;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 5px 12px;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.65);
+            border: 2px solid var(--gold);
+            opacity: 0;
+            transform: translateY(8px) scale(0.85);
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            z-index: 50;
+            white-space: nowrap;
+        }
+
+        .speech-bubble.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* ٣ دوگمەکەی خوارەوە-چەپ لەناو وێنە سەهۆڵییەکە (مایک، ئیمۆجی، چات) */
+        .ice-bottom-btn {
+            position: absolute;
+            top: 88.8%;
+            height: 5.5%;
+            background: transparent;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            z-index: 35;
+        }
+        .ice-bottom-btn:active { transform: scale(0.92); }
+
+        .reactions-popup {
+            position: absolute;
+            bottom: 12.5%;
+            left: 4%;
+            background: rgba(7, 22, 58, 0.95);
+            border: 2px solid #ffd000;
+            border-radius: 18px;
+            padding: 7px 10px;
             display: flex;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 6px;
+            gap: 7px;
+            z-index: 45;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.8);
         }
 
         .react-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             color: #fff;
-            border-radius: 14px;
-            padding: 5px 12px;
-            font-size: 15px;
+            border-radius: 12px;
+            padding: 5px 10px;
+            font-size: 14px;
+            font-weight: 800;
             cursor: pointer;
-            transition: transform 0.15s, background 0.15s;
         }
 
-        .react-btn:active {
-            transform: scale(0.88);
-            background: rgba(255, 184, 0, 0.28);
+        /* پەنجەرەی زاری جادوویی */
+        .magic-dice-picker {
+            position: absolute;
+            bottom: 24.5%;
+            left: 21%;
+            background: rgba(8, 25, 68, 0.96);
+            border: 2px solid #fde047;
+            border-radius: 16px;
+            padding: 6px 8px;
+            display: flex;
+            gap: 5px;
+            z-index: 48;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.85);
         }
 
-        .win-modal-backdrop {
+        .magic-num-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1.5px solid #ffd000;
+            background: linear-gradient(180deg, #1e3a8a, #0f172a);
+            color: #fde047;
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* مۆداڵەکان */
+        .sub-modal-backdrop, .win-modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(5, 3, 15, 0.86);
+            background: rgba(3, 14, 38, 0.86);
             backdrop-filter: blur(10px);
-            z-index: 9999;
+            z-index: 7000;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 18px;
         }
 
-        .win-modal-card {
+        .sub-modal-card, .win-modal-card {
             width: 100%;
-            max-width: 360px;
-            background: #160f36;
-            border: 2px solid var(--gold);
+            max-width: 370px;
+            background: linear-gradient(160deg, #102a6b 0%, #071336 100%);
+            border: 2px solid #ffd000;
             border-radius: 26px;
-            padding: 26px 22px;
+            padding: 22px;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9);
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.85);
         }
 
         .win-btn {
@@ -782,10 +809,10 @@
             font-size: 15px;
             border: none;
             border-radius: 16px;
-            padding: 13px;
+            padding: 12px;
             width: 100%;
             cursor: pointer;
-            margin-top: 14px;
+            margin-top: 12px;
         }
 
         .hidden { display: none !important; }
@@ -794,11 +821,10 @@
 <body>
 
     <!-- =========================================================
-         قۆناغی ١: لۆبیی شاهانەی لۆدۆ (Yari Kurdi Royal Lobby)
+         قۆناغی ١: لۆبیی شاهانەی لۆدۆ (ludo-lobby-final.png)
          ========================================================= -->
     <section id="ludoRoyalLobby" class="ludo-lobby-screen">
         <div class="lobby-stage">
-            <!-- پڕۆفایل، ئاست، گۆڵد و ئەڵماس لەسەر شریتی سەرەوەی وێنەکە -->
             <div class="hud-avatar-overlay" onclick="window.location.href='profile.html'" title="پڕۆفایل">
                 <img id="lobbyPlayerAvatar" src="images.png/controller.png" alt="">
             </div>
@@ -810,16 +836,16 @@
             <div id="lobbyDiamondTxt" class="hud-diamond-val" data-wallet-diamonds>0</div>
             <button class="hud-plus-hitbox" style="left: 92%;" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')" aria-label="زیادکردنی ئەڵماس"></button>
 
-            <!-- ٥ دوگمە نادیارەکەی سەر کارتەکانی ناوەڕاست -->
+            <!-- ٥ کارتەکەی ناوەڕاست -->
             <button class="hotspot-card" style="top: 37.5%; left: 10%; width: 38.5%; height: 24%;" onclick="openVisualModeSelector()" aria-label="٢ و ٤ یاریزان"></button>
-            <button class="hotspot-card" style="top: 37.5%; right: 10%; width: 38.5%; height: 24%;" onclick="openLudoInfoModal('⚔️ یاری تیپ (2v2)', 'ئەم بەشە (٢ بەرامبەر ٢ لەگەڵ هاوڕێکەت) لە قۆناغی داهاتوودا دەخرێتە ئیش.')" aria-label="تیپ"></button>
-            <button class="hotspot-card" style="top: 63.5%; left: 8.5%; width: 26%; height: 18%;" onclick="openLudoInfoModal('🏆 پاڵەوانێتی شاهانە', 'پاڵەوانێتی ٨ یاریزانی بۆ بردنەوەی جامی زێڕین لە قۆناغی داهاتوودا دەکرێتەوە.')" aria-label="پاڵەوانێتی"></button>
+            <button class="hotspot-card" style="top: 37.5%; right: 10%; width: 38.5%; height: 24%;" onclick="openLudoInfoModal('⚔️ یاری تیپ (2v2)', 'لەم مۆدەدا ٢ بەرامبەر ٢ یاری دەکەن؛ دەتوانیت لە شاشەی هەڵبژاردن ٤ یاریزان چالاک بکەیت.')" aria-label="تیپ"></button>
+            <button class="hotspot-card" style="top: 63.5%; left: 8.5%; width: 26%; height: 18%;" onclick="openVisualModeSelector(10000)" aria-label="پاڵەوانێتی"></button>
             <button class="hotspot-card" style="top: 63.5%; left: 37%; width: 26%; height: 18%;" onclick="startDirectOnlineMode()" aria-label="ژووری تایبەت"></button>
             <button class="hotspot-card" style="top: 63.5%; right: 8.5%; width: 26%; height: 18%;" onclick="openVisualModeSelector(5000)" aria-label="ژووری VIP"></button>
 
-            <!-- ٥ دوگمە نادیارەکەی سەر شریتی خوارەوە -->
-            <button class="dock-hotspot" style="left: 2%; width: 17%;" onclick="openLudoInfoModal('✨ چالاکی ڕۆژانە', '🎁 بەشی چالاکی و خەڵاتە ڕۆژانەکان بەمزووانە دەکرێتەوە!')" aria-label="چالاکی"></button>
-            <button class="dock-hotspot" style="left: 20.5%; width: 17%;" onclick="openLudoInfoModal('🎲 کۆگای شاهانە', '🎲 کۆگای زار و پولە شاهانەکان لە قۆناغی داهاتوو دەکرێتەوە!')" aria-label="کۆگا"></button>
+            <!-- ٥ دوگمەکەی خوارەوە -->
+            <button class="dock-hotspot" style="left: 2%; width: 17%;" onclick="openLudoInfoModal('✨ چالاکی ڕۆژانە', '🎁 بەشی چالاکی و خەڵاتە ڕۆژانەکان ئامادەیە!')" aria-label="چالاکی"></button>
+            <button class="dock-hotspot" style="left: 20.5%; width: 17%;" onclick="if(window.YariWallet) YariWallet.openStore('gold')" aria-label="کۆگا"></button>
             <button class="dock-hotspot" style="left: 39%; width: 22%; height: 14%;" onclick="openVisualModeSelector()" aria-label="یاری خێرا"></button>
             <button class="dock-hotspot" style="left: 62.5%; width: 17%;" onclick="window.location.href='voice-room.html'" aria-label="ژووری دەنگی"></button>
             <button class="dock-hotspot" style="right: 2%; width: 17%;" onclick="window.location.href='index.html'" aria-label="هاوڕێیان"></button>
@@ -827,48 +853,127 @@
     </section>
 
     <!-- =========================================================
-         قۆناغی ٢: شاشەی هەڵبژاردنی ٢ و ٤ یاریزان (ludo-mode-select-clean.jpg)
+         قۆناغی ٢: شاشەی هەڵبژاردنی شێوازی یاری (ludo-mode-select-clean.jpg)
          ========================================================= -->
     <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
         <div class="mode-visual-stage">
-            <!-- دوگمەی داخستن ✕ -->
             <button class="ms-close-btn" onclick="closeVisualModeSelector()" aria-label="داخستن"></button>
 
-            <!-- هەڵبژاردنی جۆری ڕکابەر (بۆت یان ئۆنڵاین) -->
             <div class="ms-opponent-switch">
                 <button id="msOppBot" class="ms-opp-opt active" onclick="setVisualOpponent('bot')">🤖 دژی بۆت</button>
                 <button id="msOppOnline" class="ms-opp-opt" onclick="setVisualOpponent('online')">🌍 ئۆنڵاین</button>
             </div>
 
-            <!-- ٢ یاریزان (چەپ) و ٤ یاریزان (ڕاست) -->
             <button id="msCard2P" class="ms-player-card selected" style="left: 10.0%;" onclick="selectVisualPlayers(2)" aria-label="٢ یاریزان"></button>
             <button id="msCard4P" class="ms-player-card" style="left: 51.8%;" onclick="selectVisualPlayers(4)" aria-label="٤ یاریزان"></button>
 
-            <!-- دوگمەی ? بۆ شێوازی یاری -->
-            <button class="ms-help-btn" style="top: 39.2%; left: 82.0%;" onclick="openLudoInfoModal('🎲 شێوازەکانی یاری', '• کلاسیک: یاسای ڕەسەنی لۆدۆ.\n• تیر: جووڵەی خێرا و هێرشبردن.\n• خێرا: تەنها یەک تاج بەسە بۆ بردنەوە.\n• مامۆستا: یاری ستراتیژی و پڕۆفیشناڵ.')" aria-label="زانیاری شێوازی یاری"></button>
+            <button class="ms-help-btn" style="top: 39.2%; left: 82.0%;" onclick="openLudoInfoModal('🎲 یاساکانی یاری لۆدۆ', '• کاتێک ٦ دێت ڕاستەوخۆ ناجوڵێت؛ زارەکە هەڵدەگیرێت و دووبارە فڕێ دەدەیتەوە تا ژمارەیەکی تر دێت، پاشان هەموویان بەیەکەوە یاری پێ دەکەیت.\n• ئەگەر ٣ جار لەسەریەک ٦ بێت زارەکان دەسووتێن، تەنها ئەگەر بە ٢ ئەڵماس زاری سێیەم هەڵبدەیتەوە.\n• مۆدی تیر: تیری کورتبڕ و پێچەوانە لەناو ڕێڕەوی یاریگاکەدا چالاک دەبن.')" aria-label="زانیاری"></button>
 
-            <!-- ٤ دوگمەی شێوازی یاری -->
             <button id="msStyleClassic" class="ms-style-btn selected" style="top: 43.3%; left: 12.6%;" onclick="selectVisualStyle('classic')" aria-label="کلاسیک"></button>
             <button id="msStyleArrow" class="ms-style-btn" style="top: 43.3%; left: 51.8%;" onclick="selectVisualStyle('arrow')" aria-label="تیر"></button>
             <button id="msStyleQuick" class="ms-style-btn" style="top: 53.3%; left: 12.6%;" onclick="selectVisualStyle('quick')" aria-label="خێرا"></button>
             <button id="msStyleMaster" class="ms-style-btn" style="top: 53.3%; left: 51.8%;" onclick="selectVisualStyle('master')" aria-label="مامۆستا"></button>
 
-            <!-- زاری جادوویی -->
             <div id="msMagicCheckMark" class="ms-magic-check-mark">✓</div>
             <button class="ms-magic-toggle" onclick="toggleVisualMagicDice()" aria-label="زاری جادوویی"></button>
-            <button class="ms-help-btn" style="top: 68.8%; left: 82.5%;" onclick="openLudoInfoModal('✨ زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا توانای تایبەتت دەبێت بۆ هەڵبژاردنی ژمارەی دڵخواز یان پاراستنی داشەکانت!')" aria-label="زانیاری زاری جادوویی"></button>
+            <button class="ms-help-btn" style="top: 68.8%; left: 82.5%;" onclick="openLudoInfoModal('✨ زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت!')" aria-label="زانیاری زاری جادوویی"></button>
 
-            <!-- کەم و زیادکردنی گرەو (- / بڕ / +) -->
             <button class="ms-bet-step-btn" style="left: 11.8%;" onclick="changeVisualBet(-1)" aria-label="کەمکردنی گرەو"></button>
             <div id="msBetAmountTxt" class="ms-bet-display">500</div>
             <button class="ms-bet-step-btn" style="left: 78.0%;" onclick="changeVisualBet(1)" aria-label="زیادکردنی گرەو"></button>
 
-            <!-- دوگمەی دەستپێکردن -->
             <button class="ms-start-btn" onclick="launchVisualSelectedMatch()" aria-label="دەستپێکردن"></button>
         </div>
     </section>
 
-    <!-- پەنجەرەی زانیاری و ئاگادارکردنەوە -->
+    <!-- =========================================================
+         قۆناغی ٣: یاریگای سەهۆڵیی لۆدۆ (ludo-ice-board.png)
+         ========================================================= -->
+    <main class="ice-arena-stage">
+        <!-- ٥ دوگمەکەی سەرەوەی وێنە سەهۆڵییەکە -->
+        <button class="ice-top-hitbox" style="left: 1.5%; width: 13%;" onclick="backToLudoLobby()" title="گەڕانەوە بۆ لۆبی"></button>
+        <button class="ice-top-hitbox" style="left: 15.5%; width: 13%;" onclick="openLudoInfoModal('🏆 یاساکانی یەڵا لۆدۆ', '• هاتنی ٦: زارەکە کۆدەبێتەوە و دووبارە زار هەڵدەدەیتەوە پێش جووڵە.\n• ٣ شەش لەسەریەک: نۆرە دەسووتێنێت مەگەر بە ٢ ئەڵماس دوگمەی (2) دابگریت.\n• کوشتن و تاج: هەر یەکەیان زارێکی زیادەت پێ دەبەخشێت.')" title="یاساکان"></button>
+        <button class="ice-top-hitbox" style="left: 30%; width: 40%;" onclick="openLudoOnlineLobby()" title="یاری ئۆنڵاین"></button>
+        <button class="ice-top-hitbox" style="left: 71.5%; width: 13%;" onclick="initLudoGame()" title="دەستپێکردنەوە"></button>
+        <button class="ice-top-hitbox" style="left: 85.5%; width: 13%;" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')" title="کۆگای ئەڵماس"></button>
+
+        <!-- شریتی نۆرە و ڕێنمایی -->
+        <div class="ice-status-banner">
+            <span id="ludoTurnBadge" class="turn-badge">نۆرەی تۆیە (زەرد)</span>
+            <span style="color:#38bdf8;">•</span>
+            <span id="ludoStatusText" class="status-text">زارەکە هەڵبدە 🎲</span>
+        </div>
+
+        <!-- پڕۆفایل و زاری ڕکابەر لە سەرەوە-ڕاست -->
+        <div id="ludoPanelOpp" class="ice-opp-avatar">🤖</div>
+        <div id="ludoOppBubble" class="speech-bubble" style="top: 21%; right: 18%;"></div>
+
+        <div class="ice-opp-hud">
+            <div id="ludoOppDiceBox" class="dice-container" style="width:46px; height:46px; font-size:22px; border-color:#ef4444;">🎲</div>
+            <div id="ludoOppQueueTray" class="dice-queue-tray"></div>
+            <div class="ice-player-meta">
+                <div id="ludoOppName" class="p-name">بۆتی شاهانە</div>
+                <div style="display:flex; align-items:center; gap:6px; justify-content:space-between;">
+                    <span id="ludoOppCrowns" class="p-crowns">تاج: 0/4 👑</span>
+                    <span id="ludoOppTimer" class="timer-pill">15s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- تەختەی ١٥×١٥ی PixiJS ڕێک لەسەر تەختە سەهۆڵییەکەی ناو وێنەکە -->
+        <div id="ludoBoard"></div>
+
+        <!-- ئاگادارکردنەوەی سووتانی ٣ شەش لەسەریەک -->
+        <div id="threeSixBurnBanner" class="three-six-banner hidden">
+            <span>🔥 ٣ شەش هات! دوگمەی (2 💎) دابگرە بۆ هەڵدانەوە</span>
+            <button onclick="skipBurnedThreeSixes()" style="background:rgba(0,0,0,0.35); border:1px solid #fff; color:#fff; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer;">پەڕاندن</button>
+        </div>
+
+        <!-- پڕۆفایلی یاریزان لە خوارەوە-چەپ ڕێک لەناو بازنە زێڕینەکە -->
+        <div id="ludoPanelMe" class="ice-my-avatar panel-active-turn">☀️</div>
+        <div id="ludoMyBubble" class="speech-bubble" style="bottom: 24%; left: 8%;"></div>
+
+        <!-- زاری یاریزان + لیستی زارە کۆبووەوەکان (Dice Queue) -->
+        <div class="ice-my-hud">
+            <div id="ludoDiceBox" class="dice-container dice-ready-glow" onclick="rollLudoDice()">🎲</div>
+            <div style="display:flex; flex-direction:column; gap:3px;">
+                <div id="ludoMyQueueTray" class="dice-queue-tray"></div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span id="ludoMyName" class="p-name" style="font-size:11px;">تۆ</span>
+                    <span id="ludoMyCrowns" class="p-crowns">0/4 👑</span>
+                    <span id="ludoMyTimer" class="timer-pill">15s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- دوگمەی بازنەیی (2) لە خوارەوەی تەختەکە بۆ هەڵدانەوەی زار بە ٢ ئەڵماس -->
+        <button id="ludoRerollBtn" class="ice-reroll-hitbox" onclick="useTwoDiamondsReroll()" title="هەڵدانەوەی زار بە ٢ ئەڵماس"></button>
+
+        <!-- هەڵبژێرەری زاری جادوویی -->
+        <div id="magicDicePicker" class="magic-dice-picker hidden">
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(1)">1</button>
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(2)">2</button>
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(3)">3</button>
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(4)">4</button>
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(5)">5</button>
+            <button class="magic-num-btn" onclick="useMagicDiceNumber(6)">6</button>
+        </div>
+
+        <!-- ٣ دوگمەکەی خوارەوە-چەپ (مایک، ئیمۆجی، چاتی خێرا) -->
+        <button class="ice-bottom-btn" style="left: 2.2%; width: 15.2%;" onclick="toggleMagicDicePickerPopup()" title="زاری جادوویی"></button>
+        <button class="ice-bottom-btn" style="left: 19.6%; width: 15.8%;" onclick="toggleReactionsPopup()" title="ئیمۆجی"></button>
+        <button class="ice-bottom-btn" style="left: 37.5%; width: 15.5%;" onclick="toggleReactionsPopup()" title="نامەی خێرا"></button>
+
+        <div id="iceReactionsPopup" class="reactions-popup hidden">
+            <button class="react-btn" onclick="sendLudoQuickReaction('سڵاو هاوڕێ! 👋'); toggleReactionsPopup();">👋</button>
+            <button class="react-btn" onclick="sendLudoQuickReaction('ئافەرین! 👏'); toggleReactionsPopup();">👏</button>
+            <button class="react-btn" onclick="sendLudoQuickReaction('بەختێکی باش! 🍀'); toggleReactionsPopup();">🍀</button>
+            <button class="react-btn" onclick="sendLudoQuickReaction('ششش وەرە! 🔥'); toggleReactionsPopup();">🔥</button>
+            <button class="react-btn" onclick="sendLudoQuickReaction('ئای هاوار! 😱'); toggleReactionsPopup();">😱</button>
+        </div>
+    </main>
+
+    <!-- پەنجەرەی زانیاری -->
     <div id="ludoModeSelectModal" class="sub-modal-backdrop hidden">
         <div class="sub-modal-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -880,92 +985,24 @@
         </div>
     </div>
 
-    <!-- =========================================================
-         تەختەی یاریکردنی لۆدۆ (120FPS PixiJS Board)
-         ========================================================= -->
-    <div class="game-wrapper">
-        <header class="top-bar">
-            <button onclick="backToLudoLobby()" class="back-btn">
-                <i class="fa-solid fa-arrow-right"></i>
-                <span>لۆبیی لۆدۆ</span>
-            </button>
-            <button onclick="openLudoOnlineLobby()" class="online-top-btn">
-                <i class="fa-solid fa-globe"></i>
-                <span>یاری ئۆنڵاین</span>
-            </button>
-            <button class="restart-btn" onclick="initLudoGame()" title="یاری نوێ">
-                <i class="fa-solid fa-rotate-right"></i>
-            </button>
-        </header>
-
-        <div id="ludoPanelOpp" class="player-panel">
-            <div id="ludoOppBubble" class="speech-bubble"></div>
-            <div class="player-info">
-                <div id="ludoOppAvatar" class="avatar-box avatar-red">🤖</div>
-                <div>
-                    <div id="ludoOppName" class="p-name">بۆتی YariKurdi</div>
-                    <div id="ludoOppCrowns" class="p-crowns">تاج: 0/4 👑</div>
-                </div>
-            </div>
-            <div class="dice-wrap">
-                <div id="ludoOppTimer" class="timer-pill">15s</div>
-                <div id="ludoOppDiceBox" class="dice-container" style="border-color: #ef4444;">🎲</div>
-            </div>
-        </div>
-
-        <div class="status-bar">
-            <div id="ludoTurnBadge" class="turn-badge">نۆرەی تۆیە (زەردی خۆری)</div>
-            <div id="ludoStatusText" class="status-text">کلیک لە زارەکە بکە 🎲</div>
-        </div>
-
-        <div class="board-frame">
-            <div id="ludoBoard"></div>
-        </div>
-
-        <div id="ludoPanelMe" class="player-panel panel-active-turn" style="margin-top: 8px;">
-            <div id="ludoMyBubble" class="speech-bubble"></div>
-            <div class="player-info">
-                <div id="ludoMyAvatar" class="avatar-box avatar-yellow">☀️</div>
-                <div>
-                    <div id="ludoMyName" class="p-name">تۆ (خۆری کوردستان)</div>
-                    <div id="ludoMyCrowns" class="p-crowns">تاج: 0/4 👑</div>
-                </div>
-            </div>
-            <div class="dice-wrap">
-                <div id="ludoMyTimer" class="timer-pill">15s</div>
-                <div id="ludoDiceBox" class="dice-container dice-ready-glow" onclick="rollLudoDice()">🎲</div>
-            </div>
-        </div>
-
-        <div class="reactions-bar">
-            <button class="react-btn" onclick="sendLudoQuickReaction('سڵاو هاوڕێ! 👋')">👋</button>
-            <button class="react-btn" onclick="sendLudoQuickReaction('ئافەرین! 👏')">👏</button>
-            <button class="react-btn" onclick="sendLudoQuickReaction('بەختێکی باش! 🍀')">🍀</button>
-            <button class="react-btn" onclick="sendLudoQuickReaction('ششش وەرە! 🔥')">🔥</button>
-            <button class="react-btn" onclick="sendLudoQuickReaction('ئای هاوار! 😱')">😱</button>
-        </div>
-    </div>
-
+    <!-- پەنجەرەی بردنەوە -->
     <div id="ludoWinModal" class="win-modal-backdrop hidden">
         <div class="win-modal-card">
             <div id="ludoWinIcon" style="font-size: 54px; margin-bottom: 8px;">🏆</div>
             <h2 id="ludoWinTitle" style="font-size: 24px; font-weight: 900; color: #ffd000; margin-bottom: 6px;">پیرۆزە پاڵەوان!</h2>
-            <p id="ludoWinDesc" style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">هەر ٤ داشەکەت گەیاندە تاجی خۆری کوردستان و یارییەکەت بردەوە!</p>
+            <p id="ludoWinDesc" style="font-size: 13px; color: #cbd5e1; line-height: 1.6;"></p>
             <button class="win-btn" onclick="closeLudoWinModal()">🔄 یارییەکی نوێ</button>
             <button class="win-btn" style="background:rgba(255,255,255,0.12); color:#fff; margin-top:8px;" onclick="closeLudoWinModal(); backToLudoLobby();">🏰 گەڕانەوە بۆ لۆبی</button>
         </div>
     </div>
 
-    <!-- Firebase SDK + جزدان + سێرڤەری ئۆنڵاین + مەکینەی لودۆ 120FPS -->
+    <!-- سکریپتەکان -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script src="wallet-engine.js"></script>
     <script src="online-engine.js"></script>
     <script src="ludo-engine.js"></script>
     <script>
-        /* =========================================================
-           بەڕێوەبردنی هەڵبژاردنەکانی شاشەی (ludo-mode-select-clean.jpg)
-           ========================================================= */
         const LUDO_BET_LEVELS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
         window.ludoMatchConfig = {
             opponent: 'bot',
@@ -974,6 +1011,18 @@
             magicDice: true,
             betIndex: 2
         };
+
+        function toggleReactionsPopup() {
+            document.getElementById('iceReactionsPopup')?.classList.toggle('hidden');
+        }
+
+        function toggleMagicDicePickerPopup() {
+            if (!window.ludoMatchConfig.magicDice) {
+                openLudoInfoModal('✨ زاری جادوویی', 'زاری جادوویی لەم دەستەدا چالاک نەکراوە.');
+                return;
+            }
+            document.getElementById('magicDicePicker')?.classList.toggle('hidden');
+        }
 
         function openVisualModeSelector(defaultBet) {
             if (defaultBet) {
@@ -1018,28 +1067,20 @@
 
         function updateVisualModeUI() {
             const cfg = window.ludoMatchConfig;
-
-            // بۆت یان ئۆنڵاین
             document.getElementById('msOppBot')?.classList.toggle('active', cfg.opponent === 'bot');
             document.getElementById('msOppOnline')?.classList.toggle('active', cfg.opponent === 'online');
 
-            // ٢ یاریزان یان ٤ یاریزان
             document.getElementById('msCard2P')?.classList.toggle('selected', cfg.players === 2);
             document.getElementById('msCard4P')?.classList.toggle('selected', cfg.players === 4);
 
-            // شێوازی یاری
             document.getElementById('msStyleClassic')?.classList.toggle('selected', cfg.style === 'classic');
             document.getElementById('msStyleArrow')?.classList.toggle('selected', cfg.style === 'arrow');
             document.getElementById('msStyleQuick')?.classList.toggle('selected', cfg.style === 'quick');
             document.getElementById('msStyleMaster')?.classList.toggle('selected', cfg.style === 'master');
 
-            // زاری جادوویی
             const checkMark = document.getElementById('msMagicCheckMark');
-            if (checkMark) {
-                checkMark.classList.toggle('hidden', !cfg.magicDice);
-            }
+            if (checkMark) checkMark.classList.toggle('hidden', !cfg.magicDice);
 
-            // بڕی گرەو
             const betVal = LUDO_BET_LEVELS[cfg.betIndex] || 500;
             const betEl = document.getElementById('msBetAmountTxt');
             if (betEl) betEl.textContent = betVal.toLocaleString('en-US');
@@ -1084,9 +1125,6 @@
             document.getElementById('ludoRoyalLobby')?.classList.remove('hidden-lobby');
         }
 
-        /* =========================================================
-           هاوکاتکردنی پڕۆفایل، گۆڵد و ئەڵماس لە سەرەوەی لۆبی
-           ========================================================= */
         function formatLobbyNum(n) {
             if (window.formatCompactNumber) return window.formatCompactNumber(n);
             n = Number(n) || 0;
@@ -1100,17 +1138,21 @@
             const dEl = document.getElementById('lobbyDiamondTxt');
             const aEl = document.getElementById('lobbyPlayerAvatar');
             const lEl = document.getElementById('lobbyPlayerLevel');
+            const myBoardAv = document.getElementById('ludoPanelMe');
 
             const cachedAvatar = localStorage.getItem('yk_player_avatar');
             const cachedLvl = parseInt(localStorage.getItem('yk_player_level') || '1', 10);
             if (aEl && cachedAvatar) aEl.src = cachedAvatar;
+            if (myBoardAv && cachedAvatar) {
+                myBoardAv.innerHTML = `<img src="${cachedAvatar}" alt="">`;
+            }
             if (lEl) lEl.textContent = cachedLvl;
 
             let goldVal = Number(localStorage.getItem('yk_gold') || localStorage.getItem('yk_player_gold') || 0);
             let diaVal = Number(localStorage.getItem('yk_diamonds') || localStorage.getItem('yk_player_diamonds') || 0);
 
             if (window.YariWallet) {
-               if (typeof YariWallet.getBalance === 'function') {
+                if (typeof YariWallet.getBalance === 'function') {
                     const bal = YariWallet.getBalance();
                     if (bal) {
                         if (bal.gold !== undefined) goldVal = Number(bal.gold);
@@ -1150,10 +1192,12 @@
                         const lEl = document.getElementById('lobbyPlayerLevel');
                         const gEl = document.getElementById('lobbyGoldTxt');
                         const dEl = document.getElementById('lobbyDiamondTxt');
+                        const myBoardAv = document.getElementById('ludoPanelMe');
 
                         if (p.avatar) {
                             localStorage.setItem('yk_player_avatar', p.avatar);
                             if (aEl) aEl.src = p.avatar;
+                            if (myBoardAv) myBoardAv.innerHTML = `<img src="${p.avatar}" alt="">`;
                         }
                         if (p.name) {
                             localStorage.setItem('yk_player_name', p.name);
