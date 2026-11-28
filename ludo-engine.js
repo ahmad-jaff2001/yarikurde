@@ -40,12 +40,11 @@ const LUDO_HOME_PATHS = {
   green:  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]
 };
 
-// شوێنی ٤ داشەکە لەناو قەڵاکانیاندا ڕێک لەسەر بازنەکانی ludo-ice-board.png
 const LUDO_BASE_SOCKETS = {
-  yellow: [[10.52, 1.52], [10.52, 3.48], [12.48, 1.52], [12.48, 3.48]],
-  blue:   [[1.52, 1.52],  [1.52, 3.48],  [3.48, 1.52],  [3.48, 3.48]],
-  red:    [[1.52, 10.52], [1.52, 12.48], [3.48, 10.52], [3.48, 12.48]],
-  green:  [[10.52, 10.52],[10.52, 12.48],[12.48, 10.52],[12.48, 12.48]]
+  yellow: [[10.65, 1.52], [10.65, 3.48], [12.65, 1.52], [12.65, 3.48]],
+  blue:   [[1.65, 1.52],  [1.65, 3.48],  [3.65, 1.52],  [3.65, 3.48]],
+  red:    [[1.65, 10.52], [1.65, 12.48], [3.65, 10.52], [3.65, 12.48]],
+  green:  [[10.65, 10.52],[10.65, 12.48],[12.65, 10.52],[12.65, 12.48]]
 };
 
 // ٨ خانە ئارامەکان (٤ خانەی دەستپێک + ٤ خانەی ئەستێرە)
@@ -286,7 +285,7 @@ function bakeTokenTextures() {
   const SZ = 160;
   const cx = SZ / 2;
   const cy = SZ / 2;
-  const r = 60;
+  const r = 74;
 
   const schemes = {
     yellow: { rim: '#fef08a', main: '#d97706', top: '#facc15', dark: '#78350f' },
@@ -329,7 +328,7 @@ function bakeTokenTextures() {
     ctx.fill();
 
     // تاجی شاهانەی ناوەڕاست
-    ctx.font = '54px sans-serif';
+    ctx.font = '68px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('👑', cx, cy + 3);
@@ -668,7 +667,8 @@ function renderLudoTokens(hideTokenKey = null) {
     const count = group.length;
     const scale = count > 1 ? 0.82 : 1;
     const offs = stackOffsets[Math.min(count, 4)];
-    const tokSize = cs * 0.92 * scale;
+   const sizeMult = (group[0].step === -1) ? 1.28 : 1.08;
+    const tokSize = cs * sizeMult * scale;
 
     group.forEach((item, gIdx) => {
       const [ox, oy] = offs[gIdx % 4];
@@ -739,7 +739,7 @@ function animateTokenHopPath(color, tokenIdx, fromStep, toStep, onDone) {
 
   const { cw, ch } = getCellMetrics();
   const cs = Math.min(cw, ch);
-  const baseSize = cs * 0.92;
+  const baseSize = cs * 1.08;
   const hideKey = `${color}_${tokenIdx}`;
   renderLudoTokens(hideKey);
 
