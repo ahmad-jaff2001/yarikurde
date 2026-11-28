@@ -1,10 +1,7 @@
 // ============================================================================
-// YARI KURDI - PRO 120FPS PIXI.JS v7 YALLA-LUDO ENGINE (CLEAN BOARD EDITION)
-// Board Color Orientation (ludo-board-clean.png):
-// Bottom-Left: RED | Top-Left: GREEN | Top-Right: YELLOW | Bottom-Right: BLUE
+// YARI KURDI - 4K ULTRA-HD 120FPS PIXI.JS v7 YALLA-LUDO ENGINE
 // ============================================================================
 
-// ڕێڕەوی ستانداردی ٥٢ خانەیی لودۆ (بە ئاڕاستەی میلی کاتژمێر لە سوورەوە)
 const LUDO_MAIN_PATH = [
   [13,6],[12,6],[11,6],[10,6],[9,6],
   [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
@@ -20,15 +17,13 @@ const LUDO_MAIN_PATH = [
   [14,7],[14,6]
 ];
 
-// شوێنی دەستپێکی هەر ڕەنگێک لەسەر ڕێڕەوی ٥٢ خانەیی بەپێی وێنەی ludo-board-clean.png
 const LUDO_START_OFFSETS = {
-  red:    0,   // خوارەوە-چەپ [13,6]
-  green:  13,  // سەرەوە-چەپ [6,1]
-  yellow: 26,  // سەرەوە-ڕاست [1,8]
-  blue:   39   // خوارەوە-ڕاست [8,13]
+  red:    0,
+  green:  13,
+  yellow: 26,
+  blue:   39
 };
 
-// ڕێڕەوی ناوەوە بەرەو تاج (Home Stretch) بۆ هەر ٤ ڕەنگەکە
 const LUDO_HOME_PATHS = {
   red:    [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
   green:  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
@@ -43,46 +38,36 @@ const LUDO_BASE_SOCKETS = {
   blue:   [[10.45, 10.45],[10.45, 12.55],[12.55, 10.45],[12.55, 12.55]]
 };
 
-// ٨ خانە ئارامەکان (٤ خانەی دەستپێک + ٤ خانەی ئەستێرە)
 const LUDO_SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
 
-// یاسا و شوێنی تیرەکانی مۆدی تیر (Arrow Mode) ڕێک لەناو تەختەی ١٥×١٥
 const ARROW_MODE_SHORTCUTS = {
-  4:  { toGlobal: 6,  steps: 2, type: 'diagonal', fromCell: [9,6],  toCell: [8,4]  },
-  17: { toGlobal: 19, steps: 2, type: 'diagonal', fromCell: [6,5],  toCell: [4,6]  },
-  30: { toGlobal: 32, steps: 2, type: 'diagonal', fromCell: [5,8],  toCell: [6,10] },
-  43: { toGlobal: 45, steps: 2, type: 'diagonal', fromCell: [8,9],  toCell: [10,8] }
+  4:  { toGlobal: 6,  steps: 2 },
+  17: { toGlobal: 19, steps: 2 },
+  30: { toGlobal: 32, steps: 2 },
+  43: { toGlobal: 45, steps: 2 }
 };
 
-// ٤ تیری پێچەوانەی سەری باڵەکان (U-Turn Arrows)
 const ARROW_MODE_UTURNS = [
-  { globalIdx: 48, owner: 'red',    fromCell: [13,8], apexCell: [14,7], toCell: [13,7], dir: 'bottom' },
-  { globalIdx: 9,  owner: 'green',  fromCell: [8,1],  apexCell: [7,0],  toCell: [7,1],  dir: 'left'   },
-  { globalIdx: 22, owner: 'yellow', fromCell: [1,6],  apexCell: [0,7],  toCell: [1,7],  dir: 'top'    },
-  { globalIdx: 35, owner: 'blue',   fromCell: [6,13], apexCell: [7,14], toCell: [7,13], dir: 'right'  }
+  { globalIdx: 48, owner: 'red' },
+  { globalIdx: 9,  owner: 'green' },
+  { globalIdx: 22, owner: 'yellow' },
+  { globalIdx: 35, owner: 'blue' }
 ];
 
-const ARROW_MODE_ROCKETS = {
-  14: 4,
-  27: 4,
-  40: 4,
-  1:  4
-};
+const ARROW_MODE_ROCKETS = { 14: 4, 27: 4, 40: 4, 1: 4 };
 const ARROW_MODE_BONUS_DICE_CELLS = [6, 32];
 
-// بارودۆخی گشتی یارییەکە
 const ludoState = {
-  mode: 'bot',           // 'bot' | 'online'
-  style: 'classic',      // 'classic' | 'arrow' | 'quick' | 'master'
-  playerCount: 2,        // 2 | 4
+  mode: 'bot',
+  style: 'classic',
+  playerCount: 2,
   magicDiceEnabled: true,
   betAmount: 500,
   activeColors: ['red', 'yellow'],
   myColor: 'red',
   turn: 'red',
 
-  // سیستمی کۆکردنەوەی زارەکانی Yalla Ludo
-  phase: 'ROLLING',      // 'ROLLING' | 'MOVING' | 'BURN_DECISION' | 'ANIMATING'
+  phase: 'ROLLING',
   diceValue: null,
   diceQueue: [],
   selectedQueueIdx: 0,
@@ -107,7 +92,6 @@ const ludoState = {
   winner: null
 };
 
-// گۆڕاوەکانی PixiJS v7 (120FPS)
 let ludoPixiApp = null;
 let boardOverlayLayer = null;
 let ringLayer = null;
@@ -120,7 +104,6 @@ let ludoTurnInterval = null;
 let burnDecisionTimeout = null;
 let pulseClock = 0;
 
-// گۆڕاوەکانی ئۆنڵاین
 let isLudoOnline = false;
 let ludoMySeat = 0;
 let ludoIsHost = false;
@@ -271,6 +254,9 @@ function updateLudo120FPSTicker(deltaMS) {
   }
 }
 
+// ============================================================================
+// ٣. دروستکردنی پوول و تەختەی 4K Ultra-HD (2400x2400px)
+// ============================================================================
 function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -409,7 +395,6 @@ function bakeBoardOverlayTexture() {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // باکگراوندی سپیی بریقەداری 4K
   const bgGrad = ctx.createLinearGradient(0, 0, W, H);
   bgGrad.addColorStop(0, '#ffffff');
   bgGrad.addColorStop(1, '#f1f5f9');
@@ -445,7 +430,6 @@ function bakeBoardOverlayTexture() {
   fillTrackTile(1, 8, PALETTE.yellow);
   fillTrackTile(8, 13, PALETTE.blue);
 
-  // هێڵکاری تۆڕی ١٥×١٥ بە وردبینیی 4K
   for (let r = 0; r < 15; r++) {
     for (let c = 0; c < 15; c++) {
       const inBase = (r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8);
@@ -463,7 +447,6 @@ function bakeBoardOverlayTexture() {
     }
   }
 
-  // ٤ قەڵاکە بە پانێڵی سپی و بازنەی ڕێک
   const drawRoyalBase = (startR, startC, pal, sockets) => {
     const x = startC * cs;
     const y = startR * cs;
@@ -519,7 +502,6 @@ function bakeBoardOverlayTexture() {
   drawRoyalBase(9, 0, PALETTE.red, LUDO_BASE_SOCKETS.red);
   drawRoyalBase(9, 9, PALETTE.blue, LUDO_BASE_SOCKETS.blue);
 
-  // ٤ ئایکۆنی گۆی زەوی لەسەر خانەکانی دەستپێک
   [[13, 6], [6, 1], [1, 8], [8, 13]].forEach(([r, c]) => {
     const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs, rad = cs * 0.34;
     ctx.save();
@@ -531,7 +513,6 @@ function bakeBoardOverlayTexture() {
     ctx.restore();
   });
 
-  // ٤ ئەستێرەی ئارامی زێڕین
   [[8, 2], [2, 6], [6, 12], [12, 8]].forEach(([r, c]) => {
     const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs;
     const outerR = cs * 0.36, innerR = outerR * 0.46;
@@ -555,7 +536,6 @@ function bakeBoardOverlayTexture() {
     ctx.restore();
   });
 
-  // چوار سێگۆشەکەی ناوەڕاست و تاجی شاهانەی ناوەڕاست
   const cx = W / 2, cy = H / 2;
   const cL = 6 * cs, cR = 9 * cs, cT = 6 * cs, cB = 9 * cs;
   const drawHomeTriangle = (x1, y1, x2, y2, pal) => {
@@ -649,57 +629,6 @@ function bakeBoardOverlayTexture() {
     drawUTurnArrow(13, 8, 15.15, 7.5, 13, 7, '#b91c1c');
     drawUTurnArrow(8, 1, 7.5, -0.15, 7, 1, '#15803d');
 
-    ctx.font = `${Math.round(cs * 0.52)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    Object.keys(ARROW_MODE_ROCKETS).forEach(gIdx => {
-      const [r, c] = LUDO_MAIN_PATH[Number(gIdx)];
-      ctx.fillText('🚀', (c + 0.5) * cs, (r + 0.5) * cs);
-    });
-    ARROW_MODE_BONUS_DICE_CELLS.forEach(gIdx => {
-      const [r, c] = LUDO_MAIN_PATH[gIdx];
-      ctx.fillText('🎲', (c + 0.5) * cs, (r + 0.5) * cs);
-    });
-  }
-
-  const tex = PIXI.Texture.from(canvas);
-  ludoTextureCache.set(cacheKey, tex);
-  return tex;
-}
-    // ٢. کێشانی ٤ تیری پێچەوانەی سەری باڵەکان (Curved U-Turn Arrows)
-    const drawUTurnArrow = (r1, c1, ctrlR, ctrlC, r2, c2, col) => {
-      const x1 = (c1 + 0.5) * cs, y1 = (r1 + 0.5) * cs;
-      const cx = (ctrlC + 0.5) * cs, cy = (ctrlR + 0.5) * cs;
-      const x2 = (c2 + 0.5) * cs, y2 = (r2 + 0.5) * cs;
-
-      ctx.save();
-      ctx.strokeStyle = col;
-      ctx.fillStyle = col;
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.quadraticCurveTo(cx, cy, x2, y2);
-      ctx.stroke();
-
-      const ang = Math.atan2(y2 - cy, x2 - cx);
-      const headLen = 15;
-      ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
-      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-
-    drawUTurnArrow(1, 6, -0.15, 6.5, 1, 7, '#b45309');
-    drawUTurnArrow(6, 13, 6.5, 15.15, 7, 13, '#0369a1');
-    drawUTurnArrow(13, 8, 15.15, 7.5, 13, 7, '#b91c1c');
-    drawUTurnArrow(8, 1, 7.5, -0.15, 7, 1, '#15803d');
-
-    // ٣. ئایکۆنی مووشەک و زاری زیادە لەناو خانەکاندا
     ctx.font = `${Math.round(cs * 0.52)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -892,13 +821,13 @@ function renderLudoTokens(hideTokenKey = null) {
       const ty = item.y + oy * ch;
       const isMovable = (item.col === ludoState.myColor && validMoves.includes(item.idx));
 
-      // پڕاوپڕکردنی بازنەکانی ناو قەڵا (1.14 خانە) و ڕێکی لەسەر ڕێڕەوەکە
       const inBase = (item.step === -1);
-     const drawW = inBase ? cw * 1.24 : tokSize;
-const drawH = inBase ? ch * 1.24 : tokSize;
+      const drawW = inBase ? cw * 1.24 : tokSize;
+      const drawH = inBase ? ch * 1.24 : tokSize;
+
       if (isMovable) {
         const ring = new PIXI.Graphics();
-        const ringR = inBase ? Math.max(cw, ch) * 0.59 : tokSize * 0.56;
+        const ringR = inBase ? Math.max(cw, ch) * 0.64 : tokSize * 0.56;
         ring.lineStyle(3, 0xffffff, 0.95);
         ring.drawCircle(0, 0, ringR);
         ring.lineStyle(2.5, 0xfacc15, 0.92);
@@ -951,7 +880,6 @@ const drawH = inBase ? ch * 1.24 : tokSize;
   });
 }
 
-// بازدانی ٣ ڕەهەندی هەنگاو بە هەنگاو (120FPS)
 function animateTokenHopPath(color, tokenIdx, fromStep, toStep, onDone) {
   if (!ludoPixiApp) {
     if (onDone) onDone();
@@ -1286,7 +1214,6 @@ function performDiceRollAnimation(color, forcedVal = null) {
       });
     }
 
-    // هاتنی ٦: کۆکردنەوەی زار و هەڵدانەوەی دووبارە پێش جووڵە
     if (val === 6) {
       playLudoSfx('six');
       ludoState.consecutiveSixes++;
@@ -1332,7 +1259,6 @@ function performDiceRollAnimation(color, forcedVal = null) {
       return;
     }
 
-    // ژمارەی ١ تا ٥ هات -> دەستپێکی یاریپێکردنی هەموو زارە کۆبووەوەکان
     ludoState.consecutiveSixes = 0;
     ludoState.phase = 'MOVING';
     ludoState.diceRolled = true;
