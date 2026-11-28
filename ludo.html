@@ -621,16 +621,19 @@ body {
         }
         .ms-start-btn:active { transform: scale(0.97); }
 
-        /* =========================================================
-           ٣. یاریگای سەرەکیی لۆدۆ (ludo-board-clean.png)
-           ========================================================= */
         .clean-arena-stage {
             position: relative;
             height: 100dvh;
             aspect-ratio: 9 / 14.5;
             width: auto;
             max-width: 100vw;
-            background: url('images.png/ludo-board-clean.png') no-repeat center center / 100% 100%;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(37, 99, 235, 0.25) 0%, transparent 65%),
+                linear-gradient(180deg, rgba(10, 18, 52, 0.86) 0%, rgba(5, 10, 32, 0.94) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-left: 1.5px solid rgba(255, 208, 0, 0.35);
+            border-right: 1.5px solid rgba(255, 208, 0, 0.35);
             box-shadow: 0 0 60px rgba(0, 0, 0, 0.96);
             overflow: hidden;
         }
@@ -757,14 +760,18 @@ body {
             color: #fde047;
         }
 
-        #ludoBoard {
+       #ludoBoard {
             position: absolute;
-            top: 16.5%;
-            left: 4.3%;
-            width: 91.4%;
-            height: 59.3%;
+            top: 16.8%;
+            left: 3.7%;
+            width: 92.6%;
+            aspect-ratio: 1 / 1;
+            height: auto;
+            border-radius: 18px;
+            box-shadow: 0 14px 38px rgba(0, 0, 0, 0.88), 0 0 0 3px #f59e0b, 0 0 26px rgba(255, 208, 0, 0.35);
             z-index: 20;
             touch-action: none;
+            overflow: hidden;
         }
 
         #ludoBoard canvas {

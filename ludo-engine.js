@@ -37,10 +37,10 @@ const LUDO_HOME_PATHS = {
 };
 
 const LUDO_BASE_SOCKETS = {
-  red:    [[10.48, 1.48], [10.48, 3.52], [12.52, 1.48], [12.52, 3.52]],
-  green:  [[1.48, 1.48],  [1.48, 3.52],  [3.52, 1.48],  [3.52, 3.52]],
-  yellow: [[1.48, 10.48], [1.48, 12.52], [3.52, 10.48], [3.52, 12.52]],
-  blue:   [[10.48, 10.48],[10.48, 12.52],[12.52, 10.48],[12.52, 12.52]]
+  red:    [[10.45, 1.45], [10.45, 3.55], [12.55, 1.45], [12.55, 3.55]],
+  green:  [[1.45, 1.45],  [1.45, 3.55],  [3.55, 1.45],  [3.55, 3.55]],
+  yellow: [[1.45, 10.45], [1.45, 12.55], [3.55, 10.45], [3.55, 12.55]],
+  blue:   [[10.45, 10.45],[10.45, 12.55],[12.55, 10.45],[12.55, 12.55]]
 };
 
 // ٨ خانە ئارامەکان (٤ خانەی دەستپێک + ٤ خانەی ئەستێرە)
@@ -271,21 +271,70 @@ function updateLudo120FPSTicker(deltaMS) {
   }
 }
 
-// ============================================================================
-// ٣. دروستکردنی پوولە ٣ ڕەهەندییەکان و نیشانەکانی Arrow Mode
-// ============================================================================
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawVectorCrown(ctx, cx, cy, size, fillMain, strokeCol) {
+  const w = size * 0.56;
+  const h = size * 0.42;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - w, cy + h * 0.65);
+  ctx.lineTo(cx - w * 1.12, cy - h * 0.45);
+  ctx.lineTo(cx - w * 0.48, cy + h * 0.08);
+  ctx.lineTo(cx, cy - h * 0.72);
+  ctx.lineTo(cx + w * 0.48, cy + h * 0.08);
+  ctx.lineTo(cx + w * 1.12, cy - h * 0.45);
+  ctx.lineTo(cx + w, cy + h * 0.65);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(cx, cy - h, cx, cy + h);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.35, fillMain);
+  grad.addColorStop(1, '#d97706');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = strokeCol;
+  ctx.stroke();
+
+  [
+    [cx - w * 1.12, cy - h * 0.48],
+    [cx, cy - h * 0.76],
+    [cx + w * 1.12, cy - h * 0.48]
+  ].forEach(([jx, jy]) => {
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath();
+    ctx.arc(jx, jy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
 function bakeTokenTextures() {
   if (ludoTextureCache.has('token_red')) return;
-  const SZ = 160;
+  const SZ = 320;
   const cx = SZ / 2;
   const cy = SZ / 2;
-  const r = 74;
+  const r = 144;
 
   const schemes = {
-    red:    { rim: '#fecaca', main: '#dc2626', top: '#ef4444', dark: '#7f1d1d' },
-    green:  { rim: '#bbf7d0', main: '#16a34a', top: '#4ade80', dark: '#14532d' },
-    yellow: { rim: '#fef08a', main: '#d97706', top: '#facc15', dark: '#78350f' },
-    blue:   { rim: '#bae6fd', main: '#0284c7', top: '#38bdf8', dark: '#0c4a6e' }
+    red:    { rim: '#fee2e2', ring: '#fca5a5', main: '#dc2626', top: '#ff5252', dark: '#7f1d1d' },
+    green:  { rim: '#dcfce7', ring: '#86efac', main: '#15803d', top: '#22c55e', dark: '#052e16' },
+    yellow: { rim: '#fef9c3', ring: '#fde047', main: '#d97706', top: '#facc15', dark: '#713f12' },
+    blue:   { rim: '#e0f2fe', ring: '#7dd3fc', main: '#0369a1', top: '#38bdf8', dark: '#082f49' }
   };
 
   Object.entries(schemes).forEach(([col, sc]) => {
@@ -296,45 +345,53 @@ function bakeTokenTextures() {
 
     ctx.fillStyle = sc.dark;
     ctx.beginPath();
-    ctx.arc(cx, cy + 5, r, 0, Math.PI * 2);
+    ctx.arc(cx, cy + 11, r, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = sc.rim;
+    const rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    rimGrad.addColorStop(0, '#ffffff');
+    rimGrad.addColorStop(0.5, sc.rim);
+    rimGrad.addColorStop(1, sc.ring);
+    ctx.fillStyle = rimGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
 
-    const grad = ctx.createRadialGradient(cx - 16, cy - 18, 6, cx, cy, r * 0.86);
-    grad.addColorStop(0, sc.top);
-    grad.addColorStop(1, sc.main);
-    ctx.fillStyle = grad;
+    const bodyGrad = ctx.createRadialGradient(cx - 32, cy - 36, 12, cx, cy, r * 0.86);
+    bodyGrad.addColorStop(0, sc.top);
+    bodyGrad.addColorStop(0.75, sc.main);
+    bodyGrad.addColorStop(1, sc.dark);
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
     ctx.beginPath();
-    ctx.ellipse(cx - 14, cy - 26, 30, 15, -0.25, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 26, cy - 52, 58, 28, -0.25, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '68px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('👑', cx, cy + 3);
+    drawVectorCrown(ctx, cx, cy + 6, 118, '#fef08a', '#78350f');
 
     ludoTextureCache.set(`token_${col}`, PIXI.Texture.from(canvas));
   });
 
   const shCanvas = document.createElement('canvas');
-  shCanvas.width = 128;
-  shCanvas.height = 128;
+  shCanvas.width = 256;
+  shCanvas.height = 256;
   const shCtx = shCanvas.getContext('2d');
-  const shGrad = shCtx.createRadialGradient(64, 64, 8, 64, 64, 54);
-  shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+  const shGrad = shCtx.createRadialGradient(128, 128, 16, 128, 128, 112);
+  shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
   shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   shCtx.fillStyle = shGrad;
   shCtx.beginPath();
-  shCtx.arc(64, 64, 54, 0, Math.PI * 2);
+  shCtx.arc(128, 128, 112, 0, Math.PI * 2);
   shCtx.fill();
   ludoTextureCache.set('token_shadow', PIXI.Texture.from(shCanvas));
 }
@@ -344,59 +401,271 @@ function bakeBoardOverlayTexture() {
   const cacheKey = isArrowMode ? 'overlay_arrow_mode' : 'overlay_classic_mode';
   if (ludoTextureCache.has(cacheKey)) return ludoTextureCache.get(cacheKey);
 
-  const W = 1200;
-  const H = 1200;
+  const W = 2400;
+  const H = 2400;
   const cs = W / 15;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
+  // باکگراوندی سپیی بریقەداری 4K
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#ffffff');
+  bgGrad.addColorStop(1, '#f1f5f9');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const PALETTE = {
+    red:    { main: '#ef4444', deep: '#b91c1c', rim: '#fca5a5' },
+    green:  { main: '#22c55e', deep: '#15803d', rim: '#86efac' },
+    yellow: { main: '#facc15', deep: '#ca8a04', rim: '#fde047' },
+    blue:   { main: '#3b82f6', deep: '#1d4ed8', rim: '#93c5fd' }
+  };
+
+  const fillTrackTile = (r, c, colObj) => {
+    const x = c * cs;
+    const y = r * cs;
+    const g = ctx.createLinearGradient(x, y, x + cs, y + cs);
+    g.addColorStop(0, colObj.main);
+    g.addColorStop(1, colObj.deep);
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, cs, cs);
+  };
+
+  for (let i = 1; i <= 5; i++) {
+    fillTrackTile(14 - i, 7, PALETTE.red);
+    fillTrackTile(7, i, PALETTE.green);
+    fillTrackTile(i, 7, PALETTE.yellow);
+    fillTrackTile(7, 14 - i, PALETTE.blue);
+  }
+
+  fillTrackTile(13, 6, PALETTE.red);
+  fillTrackTile(6, 1, PALETTE.green);
+  fillTrackTile(1, 8, PALETTE.yellow);
+  fillTrackTile(8, 13, PALETTE.blue);
+
+  // هێڵکاری تۆڕی ١٥×١٥ بە وردبینیی 4K
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const inBase = (r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8);
+      const inCenter = (r >= 6 && r <= 8 && c >= 6 && c <= 8);
+      if (!inBase && !inCenter) {
+        const x = c * cs;
+        const y = r * cs;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, cs, cs);
+      }
+    }
+  }
+
+  // ٤ قەڵاکە بە پانێڵی سپی و بازنەی ڕێک
+  const drawRoyalBase = (startR, startC, pal, sockets) => {
+    const x = startC * cs;
+    const y = startR * cs;
+    const size = cs * 6;
+
+    const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+    grad.addColorStop(0, pal.main);
+    grad.addColorStop(1, pal.deep);
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, size, size);
+
+    ctx.strokeStyle = pal.deep;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+
+    const pad = cs * 0.85;
+    const innerSize = size - pad * 2;
+    const rad = cs * 0.65;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    drawRoundedRectPath(ctx, x + pad, y + pad, innerSize, innerSize, rad);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = pal.rim;
+    drawRoundedRectPath(ctx, x + pad, y + pad, innerSize, innerSize, rad);
+    ctx.stroke();
+
+    const sockR = cs * 0.62;
+    sockets.forEach(([sr, sc]) => {
+      const sx = (sc + 0.5) * cs;
+      const sy = (sr + 0.5) * cs;
+      const sGrad = ctx.createRadialGradient(sx, sy + 8, 8, sx, sy, sockR);
+      sGrad.addColorStop(0, pal.deep);
+      sGrad.addColorStop(1, pal.main);
+      ctx.fillStyle = sGrad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sockR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = pal.rim;
+      ctx.stroke();
+    });
+  };
+
+  drawRoyalBase(0, 0, PALETTE.green, LUDO_BASE_SOCKETS.green);
+  drawRoyalBase(0, 9, PALETTE.yellow, LUDO_BASE_SOCKETS.yellow);
+  drawRoyalBase(9, 0, PALETTE.red, LUDO_BASE_SOCKETS.red);
+  drawRoyalBase(9, 9, PALETTE.blue, LUDO_BASE_SOCKETS.blue);
+
+  // ٤ ئایکۆنی گۆی زەوی لەسەر خانەکانی دەستپێک
+  [[13, 6], [6, 1], [1, 8], [8, 13]].forEach(([r, c]) => {
+    const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs, rad = cs * 0.34;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy, rad * 0.48, rad, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy); ctx.stroke();
+    ctx.restore();
+  });
+
+  // ٤ ئەستێرەی ئارامی زێڕین
+  [[8, 2], [2, 6], [6, 12], [12, 8]].forEach(([r, c]) => {
+    const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs;
+    const outerR = cs * 0.36, innerR = outerR * 0.46;
+    ctx.save();
+    const sGrad = ctx.createLinearGradient(cx, cy - outerR, cx, cy + outerR);
+    sGrad.addColorStop(0, '#fde047');
+    sGrad.addColorStop(1, '#d97706');
+    ctx.fillStyle = sGrad;
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // چوار سێگۆشەکەی ناوەڕاست و تاجی شاهانەی ناوەڕاست
+  const cx = W / 2, cy = H / 2;
+  const cL = 6 * cs, cR = 9 * cs, cT = 6 * cs, cB = 9 * cs;
+  const drawHomeTriangle = (x1, y1, x2, y2, pal) => {
+    const g = ctx.createLinearGradient(cx, cy, (x1 + x2) / 2, (y1 + y2) / 2);
+    g.addColorStop(0, pal.main);
+    g.addColorStop(1, pal.deep);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  };
+
+  drawHomeTriangle(cL, cT, cR, cT, PALETTE.yellow);
+  drawHomeTriangle(cL, cB, cR, cB, PALETTE.red);
+  drawHomeTriangle(cL, cT, cL, cB, PALETTE.green);
+  drawHomeTriangle(cR, cT, cR, cB, PALETTE.blue);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 18;
+  const medGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, cs * 0.56);
+  medGrad.addColorStop(0, '#ffffff');
+  medGrad.addColorStop(0.55, '#fde047');
+  medGrad.addColorStop(1, '#d97706');
+  ctx.fillStyle = medGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, cs * 0.54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  ctx.restore();
+
+  drawVectorCrown(ctx, cx, cy + 4, cs * 0.65, '#f59e0b', '#78350f');
+
   if (isArrowMode) {
-    // ١. کێشانی ٤ تیرە لارە کورتبڕەکەی ناوەڕاست (Diagonal Shortcut Arrows)
     const drawFeatheredArrow = (x1, y1, x2, y2, color) => {
       const angle = Math.atan2(y2 - y1, x2 - x1);
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = 'round';
-
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-
-      const headLen = 16;
+      ctx.strokeStyle = color; ctx.fillStyle = color;
+      ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const headLen = 30;
       ctx.beginPath();
       ctx.moveTo(x2, y2);
       ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
       ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
-      ctx.closePath();
-      ctx.fill();
-
-      [0, 10].forEach(offset => {
-        const bx = x1 + offset * Math.cos(angle);
-        const by = y1 + offset * Math.sin(angle);
+      ctx.closePath(); ctx.fill();
+      [0, 20].forEach(offset => {
+        const bx = x1 + offset * Math.cos(angle), by = y1 + offset * Math.sin(angle);
         ctx.beginPath();
-        ctx.moveTo(bx - 9 * Math.cos(angle - Math.PI / 4), by - 9 * Math.sin(angle - Math.PI / 4));
+        ctx.moveTo(bx - 18 * Math.cos(angle - Math.PI / 4), by - 18 * Math.sin(angle - Math.PI / 4));
         ctx.lineTo(bx, by);
-        ctx.lineTo(bx - 9 * Math.cos(angle + Math.PI / 4), by - 9 * Math.sin(angle + Math.PI / 4));
+        ctx.lineTo(bx - 18 * Math.cos(angle + Math.PI / 4), by - 18 * Math.sin(angle + Math.PI / 4));
         ctx.stroke();
       });
       ctx.restore();
     };
 
-    const diagCoords = [
+    [
       { r1: 9.35, c1: 6.35, r2: 8.65, c2: 5.65 },
       { r1: 6.35, c1: 5.65, r2: 5.65, c2: 6.35 },
       { r1: 5.65, c1: 8.65, r2: 6.35, c2: 9.35 },
       { r1: 8.65, c1: 9.35, r2: 9.35, c2: 8.65 }
-    ];
-    diagCoords.forEach(d => {
-      drawFeatheredArrow(d.c1 * cs, d.r1 * cs, d.c2 * cs, d.r2 * cs, '#1e293b');
-    });
+    ].forEach(d => drawFeatheredArrow(d.c1 * cs, d.r1 * cs, d.c2 * cs, d.r2 * cs, '#1e293b'));
 
+    const drawUTurnArrow = (r1, c1, ctrlR, ctrlC, r2, c2, col) => {
+      const x1 = (c1 + 0.5) * cs, y1 = (r1 + 0.5) * cs;
+      const cxp = (ctrlC + 0.5) * cs, cyp = (ctrlR + 0.5) * cs;
+      const x2 = (c2 + 0.5) * cs, y2 = (r2 + 0.5) * cs;
+      ctx.save();
+      ctx.strokeStyle = col; ctx.fillStyle = col;
+      ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cxp, cyp, x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - cyp, x2 - cxp);
+      const headLen = 28;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    };
+
+    drawUTurnArrow(1, 6, -0.15, 6.5, 1, 7, '#b45309');
+    drawUTurnArrow(6, 13, 6.5, 15.15, 7, 13, '#0369a1');
+    drawUTurnArrow(13, 8, 15.15, 7.5, 13, 7, '#b91c1c');
+    drawUTurnArrow(8, 1, 7.5, -0.15, 7, 1, '#15803d');
+
+    ctx.font = `${Math.round(cs * 0.52)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    Object.keys(ARROW_MODE_ROCKETS).forEach(gIdx => {
+      const [r, c] = LUDO_MAIN_PATH[Number(gIdx)];
+      ctx.fillText('🚀', (c + 0.5) * cs, (r + 0.5) * cs);
+    });
+    ARROW_MODE_BONUS_DICE_CELLS.forEach(gIdx => {
+      const [r, c] = LUDO_MAIN_PATH[gIdx];
+      ctx.fillText('🎲', (c + 0.5) * cs, (r + 0.5) * cs);
+    });
+  }
+
+  const tex = PIXI.Texture.from(canvas);
+  ludoTextureCache.set(cacheKey, tex);
+  return tex;
+}
     // ٢. کێشانی ٤ تیری پێچەوانەی سەری باڵەکان (Curved U-Turn Arrows)
     const drawUTurnArrow = (r1, c1, ctrlR, ctrlC, r2, c2, col) => {
       const x1 = (c1 + 0.5) * cs, y1 = (r1 + 0.5) * cs;
@@ -469,7 +738,7 @@ function initLudoPixi() {
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: Math.max(window.devicePixelRatio || 1, 2.5),
       powerPreference: 'high-performance'
     });
 
@@ -625,9 +894,8 @@ function renderLudoTokens(hideTokenKey = null) {
 
       // پڕاوپڕکردنی بازنەکانی ناو قەڵا (1.14 خانە) و ڕێکی لەسەر ڕێڕەوەکە
       const inBase = (item.step === -1);
-      const drawW = inBase ? cw * 1.32 : tokSize;
-      const drawH = inBase ? ch * 1.32 : tokSize;
-
+     const drawW = inBase ? cw * 1.24 : tokSize;
+const drawH = inBase ? ch * 1.24 : tokSize;
       if (isMovable) {
         const ring = new PIXI.Graphics();
         const ringR = inBase ? Math.max(cw, ch) * 0.59 : tokSize * 0.56;
