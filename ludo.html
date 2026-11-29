@@ -69,12 +69,14 @@
         .lobby-stage {
             position: relative;
             width: 100%;
-            max-width: 460px;
+            max-width: 470px;
             min-height: 100dvh;
-            padding: 14px 16px 96px;
+            padding: 18px 16px 28px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            justify-content: center;
+            gap: 16px;
+            -webkit-font-smoothing: antialiased;
         }
 
         /* شریتی سەرەوە (گەڕانەوە + جزدان + پڕۆفایل) */
@@ -83,23 +85,27 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
+            margin-bottom: 4px;
         }
 
         .yk-back-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 14px;
-            background: rgba(15, 23, 58, 0.85);
-            border: 1px solid rgba(255, 208, 0, 0.35);
+            width: 44px;
+            height: 44px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #1b2866 0%, #0d153b 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.55);
+            border-bottom: 3.5px solid #b45309;
             color: #ffd000;
             font-size: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.12s ease;
             flex-shrink: 0;
         }
-        .yk-back-btn:active { transform: scale(0.92); }
+        .yk-back-btn:active { transform: translateY(2px); }
 
         .yk-wallet-group {
             display: flex;
@@ -110,25 +116,27 @@
         .yk-wallet-pill {
             display: flex;
             align-items: center;
-            gap: 7px;
-            background: rgba(12, 19, 48, 0.9);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(20, 30, 74, 0.92) 0%, rgba(9, 14, 38, 0.96) 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            border-bottom: 3px solid rgba(0, 0, 0, 0.65);
             border-radius: 999px;
-            padding: 4px 10px 4px 5px;
-            font-size: 12.5px;
+            padding: 5px 12px 5px 6px;
+            font-size: 13px;
             font-weight: 900;
             color: #ffffff;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.15);
         }
 
         .yk-plus-circle {
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             border: none;
-            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            border-bottom: 2px solid #0369a1;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
             color: #ffffff;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 900;
             display: flex;
             align-items: center;
@@ -137,7 +145,8 @@
         }
 
         .yk-plus-circle.gold {
-            background: var(--gold-gradient);
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            border-bottom: 2px solid #b45309;
             color: #1e1100;
         }
 
@@ -145,50 +154,57 @@
             position: relative;
             display: flex;
             align-items: center;
-            gap: 6px;
-            background: rgba(15, 23, 58, 0.85);
-            border: 1.5px solid rgba(255, 208, 0, 0.45);
+            gap: 7px;
+            background: linear-gradient(180deg, #1b2866 0%, #0d153b 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.65);
+            border-bottom: 3.5px solid #b45309;
             border-radius: 999px;
-            padding: 3px 8px 3px 4px;
+            padding: 4px 10px 4px 5px;
             cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
         }
 
         .yk-profile-chip img {
-            width: 32px;
-            height: 32px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             object-fit: cover;
+            border: 1.5px solid #ffd000;
         }
 
         .yk-lvl-badge {
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 900;
             color: #fde047;
         }
 
-        /* بانەری سەرەکی لۆدۆ */
+        /* بانەری سەرەکی لۆدۆ (3D Royal Glass) */
         .yk-hero-banner {
             position: relative;
             background:
-                radial-gradient(circle at 18% 50%, rgba(255, 184, 0, 0.22) 0%, transparent 55%),
-                linear-gradient(135deg, rgba(24, 34, 82, 0.92) 0%, rgba(12, 18, 48, 0.96) 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.38);
-            border-bottom: 3px solid #ffb800;
-            border-radius: 22px;
-            padding: 18px 18px;
+                radial-gradient(circle at 18% 50%, rgba(255, 196, 0, 0.24) 0%, transparent 58%),
+                linear-gradient(155deg, rgba(28, 42, 104, 0.92) 0%, rgba(11, 17, 46, 0.97) 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.65);
+            border-bottom: 5px solid #d97706;
+            border-radius: 24px;
+            padding: 22px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            gap: 14px;
+            box-shadow:
+                0 18px 40px rgba(0, 0, 0, 0.72),
+                0 0 28px rgba(255, 184, 0, 0.14),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.25);
             overflow: hidden;
         }
 
         .yk-hero-info h1 {
-            font-size: 21px;
+            font-size: 23px;
             font-weight: 900;
             color: #ffffff;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
         }
 
         .yk-hero-info h1 span {
@@ -196,62 +212,75 @@
         }
 
         .yk-hero-info p {
-            font-size: 12px;
+            font-size: 12.5px;
             color: #cbd5e1;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
+            font-weight: 600;
         }
 
         .yk-gold-cta {
-            background: var(--gold-gradient);
+            background: linear-gradient(180deg, #ffe047 0%, #f59e0b 100%);
             color: #1a0f00;
-            border: none;
-            border-radius: 999px;
-            padding: 8px 18px;
-            font-size: 13px;
+            border: 1px solid #fef08a;
+            border-bottom: 4px solid #b45309;
+            border-radius: 14px;
+            padding: 10px 22px;
+            font-size: 14px;
             font-weight: 900;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
             cursor: pointer;
-            box-shadow: 0 6px 18px rgba(255, 168, 0, 0.35);
-            transition: transform 0.14s ease;
+            box-shadow:
+                0 8px 22px rgba(245, 158, 11, 0.45),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.75);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
         }
-        .yk-gold-cta:active { transform: scale(0.95); }
+        .yk-gold-cta:active {
+            transform: translateY(3px);
+            border-bottom-width: 1.5px;
+        }
 
         .yk-hero-icon-box {
-            width: 74px;
-            height: 74px;
-            border-radius: 20px;
-            background: linear-gradient(145deg, rgba(255, 208, 0, 0.18), rgba(59, 130, 246, 0.18));
-            border: 1.5px solid rgba(255, 208, 0, 0.45);
+            width: 82px;
+            height: 82px;
+            border-radius: 22px;
+            background: linear-gradient(145deg, rgba(255, 208, 0, 0.22), rgba(37, 99, 235, 0.26));
+            border: 2px solid rgba(255, 208, 0, 0.65);
+            border-bottom: 4px solid rgba(217, 119, 6, 0.85);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 36px;
+            font-size: 40px;
             color: #ffd000;
             flex-shrink: 0;
-            box-shadow: 0 0 24px rgba(255, 208, 0, 0.2);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1.5px 1px rgba(255, 255, 255, 0.3);
         }
 
-        /* تۆڕی کارتە سەرەکییەکان */
+        .yk-hero-icon-box i {
+            filter: drop-shadow(0 4px 10px rgba(255, 184, 0, 0.55));
+        }
+
+        /* تۆڕی کارتە سەرەکییەکان (ئەستوور و 3D) */
         .yk-modes-grid-2 {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
+            gap: 13px;
         }
 
         .yk-modes-grid-3 {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
+            gap: 11px;
         }
 
         .yk-game-card {
             position: relative;
-            background: linear-gradient(160deg, rgba(22, 31, 74, 0.9) 0%, rgba(10, 15, 40, 0.95) 100%);
-            border: 1.5px solid rgba(139, 92, 246, 0.35);
-            border-radius: 20px;
-            padding: 16px 12px;
+            background: linear-gradient(165deg, rgba(26, 38, 92, 0.9) 0%, rgba(11, 17, 46, 0.96) 100%);
+            border: 1.5px solid rgba(99, 102, 241, 0.45);
+            border-bottom: 4.5px solid #1e293b;
+            border-radius: 22px;
+            padding: 20px 12px 18px;
             text-align: center;
             color: #ffffff;
             cursor: pointer;
@@ -259,102 +288,85 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-            transition: transform 0.15s ease, border-color 0.15s ease;
+            gap: 9px;
+            box-shadow:
+                0 12px 26px rgba(0, 0, 0, 0.62),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.18);
+            transition: transform 0.13s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .yk-game-card.featured {
-            border-color: rgba(255, 208, 0, 0.55);
-            background: linear-gradient(160deg, rgba(35, 38, 86, 0.92) 0%, rgba(12, 17, 45, 0.96) 100%);
+            background:
+                radial-gradient(circle at 50% 0%, rgba(255, 208, 0, 0.2) 0%, transparent 65%),
+                linear-gradient(165deg, rgba(38, 46, 106, 0.94) 0%, rgba(13, 19, 50, 0.98) 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.72);
+            border-bottom: 4.5px solid #b45309;
+            box-shadow:
+                0 14px 30px rgba(0, 0, 0, 0.68),
+                0 0 22px rgba(255, 184, 0, 0.15),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.26);
+        }
+
+        .yk-game-card:hover {
+            border-color: rgba(255, 208, 0, 0.85);
+            transform: translateY(-2px);
         }
 
         .yk-game-card:active {
-            transform: scale(0.95);
-            border-color: #ffd000;
+            transform: translateY(3px);
+            border-bottom-width: 1.5px;
         }
 
         .yk-card-badge {
             position: absolute;
-            top: 9px;
-            left: 9px;
-            width: 24px;
-            height: 24px;
-            border-radius: 8px;
-            background: rgba(255, 208, 0, 0.16);
-            border: 1px solid rgba(255, 208, 0, 0.45);
+            top: 10px;
+            left: 10px;
+            width: 26px;
+            height: 26px;
+            border-radius: 9px;
+            background: linear-gradient(180deg, rgba(255, 208, 0, 0.25), rgba(217, 119, 6, 0.25));
+            border: 1px solid rgba(255, 208, 0, 0.6);
             color: #ffd000;
             font-size: 11px;
             display: flex;
             align-items: center;
             justify-content: center;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
         }
 
         .yk-card-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 15px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            width: 56px;
+            height: 56px;
+            border-radius: 17px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-bottom: 3px solid rgba(0, 0, 0, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            font-size: 25px;
             color: #ffd000;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .yk-card-icon i {
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
         }
 
         .yk-game-card h3 {
-            font-size: 14.5px;
+            font-size: 15.5px;
             font-weight: 900;
             color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
         }
 
         .yk-game-card span {
-            font-size: 11px;
+            font-size: 11.5px;
             color: #94a3b8;
-            font-weight: 600;
+            font-weight: 700;
         }
 
-        /* شریتی خوارەوە */
-        .yk-bottom-dock {
-            position: fixed;
-            bottom: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 28px);
-            max-width: 432px;
-            background: rgba(13, 19, 48, 0.94);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 22px;
-            padding: 7px 10px;
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
-            z-index: 30;
-        }
-
-        .yk-dock-item {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            font-size: 10.5px;
-            font-weight: 800;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 3px;
-            padding: 5px 10px;
-            border-radius: 14px;
-            cursor: pointer;
-            transition: all 0.14s ease;
-        }
-
-        .yk-dock-item i {
-            font-size: 16px;
-        }
-
+       
         .yk-dock-item.active-dock {
             background: var(--gold-gradient);
             color: #1a0f00;
@@ -1138,30 +1150,53 @@
                     <i class="fa-solid fa-dice"></i>
                 </div>
             </div>
-
+<!-- ٢ کارتە سەرەکییەکە -->
             <div class="yk-modes-grid-2">
                 <button class="yk-game-card featured" onclick="openVisualModeSelector()">
                     <span class="yk-card-badge"><i class="fa-solid fa-crown"></i></span>
-                    <div class="yk-card-icon"><i class="fa-solid fa-dice-six"></i></div>
+                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(255,208,0,0.28), rgba(217,119,6,0.14)); border-color:rgba(255,208,0,0.65); color:#fde047;">
+                        <i class="fa-solid fa-dice-six"></i>
+                    </div>
                     <h3>٢ و ٤ یاریزان</h3>
                     <span>کلاسیک و تیر</span>
                 </button>
 
                 <button class="yk-game-card" onclick="openLudoInfoModal('⚔️ یاری تیپ (2v2)', 'لەم مۆدەدا ٢ بەرامبەر ٢ یاری دەکەن؛ دەتوانیت لە شاشەی هەڵبژاردن ٤ یاریزان چالاک بکەیت.')">
-                    <span class="yk-card-badge"><i class="fa-solid fa-shield-halved"></i></span>
-                    <div class="yk-card-icon"><i class="fa-solid fa-user-group"></i></div>
+                    <span class="yk-card-badge" style="color:#38bdf8; border-color:rgba(56,189,248,0.55);"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(56,189,248,0.25), rgba(2,132,199,0.12)); border-color:rgba(56,189,248,0.55); color:#38bdf8;">
+                        <i class="fa-solid fa-user-group"></i>
+                    </div>
                     <h3>یاری تیپ</h3>
                     <span>٢ بەرامبەر ٢</span>
                 </button>
             </div>
 
+            <!-- ٣ کارتە لاوەکییەکە -->
             <div class="yk-modes-grid-3">
                 <button class="yk-game-card" onclick="openVisualModeSelector(10000)">
-                    <div class="yk-card-icon"><i class="fa-solid fa-trophy"></i></div>
+                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(251,191,36,0.25), rgba(180,83,9,0.12)); border-color:rgba(251,191,36,0.5); color:#fbbf24;">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
                     <h3>پاڵەوانێتی</h3>
                     <span>گرەوی بەرز</span>
                 </button>
 
+                <button class="yk-game-card" onclick="startDirectOnlineMode()">
+                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(52,211,153,0.25), rgba(5,150,105,0.12)); border-color:rgba(52,211,153,0.5); color:#34d399;">
+                        <i class="fa-solid fa-earth-americas"></i>
+                    </div>
+                    <h3>ژووری تایبەت</h3>
+                    <span>لەگەڵ هاوڕێ</span>
+                </button>
+
+                <button class="yk-game-card" onclick="openVisualModeSelector(5000)">
+                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(192,132,252,0.25), rgba(126,34,206,0.12)); border-color:rgba(192,132,252,0.5); color:#c084fc;">
+                        <i class="fa-solid fa-gem"></i>
+                    </div>
+                    <h3>ژووری VIP</h3>
+                    <span>خەڵاتی گەورە</span>
+                </button>
+            </div>
                 <button class="yk-game-card" onclick="startDirectOnlineMode()">
                     <div class="yk-card-icon"><i class="fa-solid fa-earth-americas"></i></div>
                     <h3>ژووری تایبەت</h3>
@@ -1175,28 +1210,6 @@
                 </button>
             </div>
 
-            <nav class="yk-bottom-dock">
-                <button class="yk-dock-item" onclick="window.location.href='index.html'">
-                    <i class="fa-solid fa-house"></i>
-                    <span>سەرەکی</span>
-                </button>
-                <button class="yk-dock-item" onclick="if(window.YariWallet) YariWallet.openStore('gold')">
-                    <i class="fa-solid fa-store"></i>
-                    <span>کۆگا</span>
-                </button>
-                <button class="yk-dock-item active-dock" onclick="openVisualModeSelector()">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>یاری خێرا</span>
-                </button>
-                <button class="yk-dock-item" onclick="window.location.href='voice-room.html'">
-                    <i class="fa-solid fa-microphone"></i>
-                    <span>ژووری دەنگی</span>
-                </button>
-                <button class="yk-dock-item" onclick="openLudoInfoModal('✨ چالاکی ڕۆژانە', '🎁 بەشی چالاکی و خەڵاتە ڕۆژانەکان ئامادەیە!')">
-                    <i class="fa-solid fa-gift"></i>
-                    <span>چالاکی</span>
-                </button>
-            </nav>
         </div>
     </section>
 
