@@ -6,15 +6,15 @@
     <title>لودۆی شاهانە 120FPS | یاری کوردی</title>
 
     <!-- فۆنت، ئایکۆن و مەکینەی PixiJS v7 (120FPS) -->
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
 
     <style>
         :root {
-            --bg-dark: #040818;
+            --bg-dark: #031542;
             --gold: #ffb800;
-            --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
+            --gold-gradient: linear-gradient(180deg, #ffe252 0%, #f59e0b 55%, #d97706 100%);
             --text-main: #ffffff;
         }
 
@@ -29,620 +29,482 @@
         }
 
         body {
-            background-color: #040818;
-            background-image: url('background.png'), url('images.png/background.png');
-            background-size: cover;
-            background-position: center;
+            background: radial-gradient(circle at 50% 25%, #1659c7 0%, #07286e 52%, #031238 100%);
             color: var(--text-main);
             min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-        }
-
-        /* =========================================================
-           ١. لۆبیی شاهانەی لۆدۆ (هاوشێوەی دیزاینی Homeـی ئەپەکە)
-           ========================================================= */
-        .ludo-lobby-screen {
-            position: fixed;
-            inset: 0;
-            z-index: 5000;
-            background-color: #040818;
-            background-image:
-                linear-gradient(180deg, rgba(4, 8, 24, 0.30) 0%, rgba(4, 8, 24, 0.65) 100%),
-                url('background.png'),
-                url('images.png/background.png');
-            background-size: cover;
-            background-position: center;
-            display: flex;
-            justify-content: center;
-            overflow-y: auto;
-            transition: opacity 0.28s ease, transform 0.28s ease;
-        }
-        .ludo-lobby-screen.hidden-lobby {
-            opacity: 0;
-            pointer-events: none;
-            transform: scale(1.03);
-        }
-
-        .lobby-stage {
-            position: relative;
-            width: 100%;
-            max-width: 470px;
-            min-height: 100dvh;
-            padding: 18px 16px 28px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 16px;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* شریتی سەرەوە (گەڕانەوە + جزدان + پڕۆفایل) */
-        .yk-top-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 4px;
-        }
-
-        .yk-back-btn {
-            width: 44px;
-            height: 44px;
-            border-radius: 15px;
-            background: linear-gradient(180deg, #1b2866 0%, #0d153b 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.55);
-            border-bottom: 3.5px solid #b45309;
-            color: #ffd000;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-            transition: transform 0.12s ease;
-            flex-shrink: 0;
-        }
-        .yk-back-btn:active { transform: translateY(2px); }
-
-        .yk-wallet-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .yk-wallet-pill {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: linear-gradient(180deg, rgba(20, 30, 74, 0.92) 0%, rgba(9, 14, 38, 0.96) 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.18);
-            border-bottom: 3px solid rgba(0, 0, 0, 0.65);
-            border-radius: 999px;
-            padding: 5px 12px 5px 6px;
-            font-size: 13px;
-            font-weight: 900;
-            color: #ffffff;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.15);
-        }
-
-        .yk-plus-circle {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: none;
-            border-bottom: 2px solid #0369a1;
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-            color: #ffffff;
-            font-size: 13px;
-            font-weight: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-
-        .yk-plus-circle.gold {
-            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
-            border-bottom: 2px solid #b45309;
-            color: #1e1100;
-        }
-
-        .yk-profile-chip {
-            position: relative;
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            background: linear-gradient(180deg, #1b2866 0%, #0d153b 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.65);
-            border-bottom: 3.5px solid #b45309;
-            border-radius: 999px;
-            padding: 4px 10px 4px 5px;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-        }
-
-        .yk-profile-chip img {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 1.5px solid #ffd000;
-        }
-
-        .yk-lvl-badge {
-            font-size: 11.5px;
-            font-weight: 900;
-            color: #fde047;
-        }
-
-        /* بانەری سەرەکی لۆدۆ (3D Royal Glass) */
-        .yk-hero-banner {
-            position: relative;
-            background:
-                radial-gradient(circle at 18% 50%, rgba(255, 196, 0, 0.24) 0%, transparent 58%),
-                linear-gradient(155deg, rgba(28, 42, 104, 0.92) 0%, rgba(11, 17, 46, 0.97) 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.65);
-            border-bottom: 5px solid #d97706;
-            border-radius: 24px;
-            padding: 22px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            box-shadow:
-                0 18px 40px rgba(0, 0, 0, 0.72),
-                0 0 28px rgba(255, 184, 0, 0.14),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.25);
-            overflow: hidden;
-        }
-
-        .yk-hero-info h1 {
-            font-size: 23px;
-            font-weight: 900;
-            color: #ffffff;
-            margin-bottom: 5px;
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-        }
-
-        .yk-hero-info h1 span {
-            color: #ffd000;
-        }
-
-        .yk-hero-info p {
-            font-size: 12.5px;
-            color: #cbd5e1;
-            margin-bottom: 14px;
-            font-weight: 600;
-        }
-
-        .yk-gold-cta {
-            background: linear-gradient(180deg, #ffe047 0%, #f59e0b 100%);
-            color: #1a0f00;
-            border: 1px solid #fef08a;
-            border-bottom: 4px solid #b45309;
-            border-radius: 14px;
-            padding: 10px 22px;
-            font-size: 14px;
-            font-weight: 900;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            box-shadow:
-                0 8px 22px rgba(245, 158, 11, 0.45),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.75);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .yk-gold-cta:active {
-            transform: translateY(3px);
-            border-bottom-width: 1.5px;
-        }
-
-        .yk-hero-icon-box {
-            width: 82px;
-            height: 82px;
-            border-radius: 22px;
-            background: linear-gradient(145deg, rgba(255, 208, 0, 0.22), rgba(37, 99, 235, 0.26));
-            border: 2px solid rgba(255, 208, 0, 0.65);
-            border-bottom: 4px solid rgba(217, 119, 6, 0.85);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 40px;
-            color: #ffd000;
-            flex-shrink: 0;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1.5px 1px rgba(255, 255, 255, 0.3);
-        }
-
-        .yk-hero-icon-box i {
-            filter: drop-shadow(0 4px 10px rgba(255, 184, 0, 0.55));
-        }
-
-        /* تۆڕی کارتە سەرەکییەکان (ئەستوور و 3D) */
-        .yk-modes-grid-2 {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 13px;
-        }
-
-        .yk-modes-grid-3 {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 11px;
-        }
-
-        .yk-game-card {
-            position: relative;
-            background: linear-gradient(165deg, rgba(26, 38, 92, 0.9) 0%, rgba(11, 17, 46, 0.96) 100%);
-            border: 1.5px solid rgba(99, 102, 241, 0.45);
-            border-bottom: 4.5px solid #1e293b;
-            border-radius: 22px;
-            padding: 20px 12px 18px;
-            text-align: center;
-            color: #ffffff;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 9px;
-            box-shadow:
-                0 12px 26px rgba(0, 0, 0, 0.62),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.18);
-            transition: transform 0.13s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .yk-game-card.featured {
-            background:
-                radial-gradient(circle at 50% 0%, rgba(255, 208, 0, 0.2) 0%, transparent 65%),
-                linear-gradient(165deg, rgba(38, 46, 106, 0.94) 0%, rgba(13, 19, 50, 0.98) 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.72);
-            border-bottom: 4.5px solid #b45309;
-            box-shadow:
-                0 14px 30px rgba(0, 0, 0, 0.68),
-                0 0 22px rgba(255, 184, 0, 0.15),
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.26);
-        }
-
-        .yk-game-card:hover {
-            border-color: rgba(255, 208, 0, 0.85);
-            transform: translateY(-2px);
-        }
-
-        .yk-game-card:active {
-            transform: translateY(3px);
-            border-bottom-width: 1.5px;
-        }
-
-        .yk-card-badge {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            width: 26px;
-            height: 26px;
-            border-radius: 9px;
-            background: linear-gradient(180deg, rgba(255, 208, 0, 0.25), rgba(217, 119, 6, 0.25));
-            border: 1px solid rgba(255, 208, 0, 0.6);
-            color: #ffd000;
-            font-size: 11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        .yk-card-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: 17px;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
-            border: 1.5px solid rgba(255, 255, 255, 0.2);
-            border-bottom: 3px solid rgba(0, 0, 0, 0.45);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 25px;
-            color: #ffd000;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-        }
-
-        .yk-card-icon i {
-            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
-        }
-
-        .yk-game-card h3 {
-            font-size: 15.5px;
-            font-weight: 900;
-            color: #ffffff;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
-        }
-
-        .yk-game-card span {
-            font-size: 11.5px;
-            color: #94a3b8;
-            font-weight: 700;
-        }
-
-       
-        .yk-dock-item.active-dock {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            padding: 7px 14px;
-            font-weight: 900;
-            box-shadow: 0 4px 14px rgba(255, 176, 0, 0.4);
-        }
-
         /* =========================================================
-           ٢. پەنجەرەی هەڵبژاردنی شێوازی یاری (مۆدێرن و سادە)
+           ١. شاشەی سەرەکی هەڵبژاردنی مۆدی یەڵا لۆدۆ (4K Ultra-HD)
            ========================================================= */
-        .mode-visual-backdrop {
+        .yalla-select-screen {
             position: fixed;
             inset: 0;
-            background-color: rgba(3, 7, 22, 0.78);
-            background-image:
-                linear-gradient(180deg, rgba(4, 8, 24, 0.60) 0%, rgba(4, 8, 24, 0.85) 100%),
-                url('background.png'),
-                url('images.png/background.png');
-            background-size: cover;
-            background-position: center;
-            backdrop-filter: blur(12px);
             z-index: 6000;
+            background:
+                radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.42) 0%, transparent 55%),
+                radial-gradient(circle at 50% 78%, rgba(29, 78, 216, 0.5) 0%, transparent 65%),
+                linear-gradient(180deg, #0e4ab3 0%, #072972 52%, #041646 100%);
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 16px;
-            transition: opacity 0.22s ease;
+            overflow-y: auto;
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
-        .mode-visual-stage {
-            position: relative;
-            width: 100%;
-            max-width: 400px;
-            background: rgba(11, 17, 46, 0.72);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1.5px solid rgba(255, 208, 0, 0.42);
-            border-radius: 26px;
-            padding: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 13px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(139, 92, 246, 0.16);
+        .yalla-select-screen.hidden-screen {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.04);
         }
 
-        .ms-header-row {
+        /* دوگمەی داخستنی سووری گۆشەی سەرەوە هاوشێوەی وێنەکە */
+        .yalla-red-close-ribbon {
+            position: fixed;
+            top: 18px;
+            right: 0;
+            width: 78px;
+            height: 54px;
+            background: linear-gradient(180deg, #ff4b4b 0%, #c81e1e 58%, #991b1b 100%);
+            border: 2.5px solid #fca5a5;
+            border-right: none;
+            border-radius: 16px 0 0 16px;
+            clip-path: polygon(18% 0%, 100% 0%, 100% 100%, 18% 100%, 0% 50%);
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
+            justify-content: center;
+            padding-right: 6px;
+            cursor: pointer;
+            box-shadow: -6px 8px 20px rgba(0, 0, 0, 0.55);
+            z-index: 6100;
+            transition: transform 0.14s ease;
         }
 
-        .ms-close-btn {
+        .yalla-red-close-ribbon:active {
+            transform: scale(0.93);
+        }
+
+        .yalla-red-close-ribbon span {
+            color: #fde047;
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1;
+            text-shadow: 0 3px 4px rgba(127, 29, 29, 0.9);
+            filter: drop-shadow(0 1px 0 #ffffff);
+        }
+
+        .yalla-select-stage {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 36px 4px 14px;
+        }
+
+        /* ٢ کارتە گەورەکەی سەرەوە (2 - 1 ON 1 و 4 Players) */
+        .yalla-players-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            align-items: end;
+            margin-top: 10px;
+            margin-bottom: 6px;
+        }
+
+        .yalla-pcount-card {
+            position: relative;
+            height: 132px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, rgba(16, 58, 138, 0.92) 0%, rgba(10, 37, 94, 0.96) 100%);
+            border: 2.5px solid rgba(96, 165, 250, 0.38);
+            border-bottom: 5px solid rgba(5, 20, 58, 0.9);
+            color: #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 14px 10px 15px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 2px 3px rgba(255, 255, 255, 0.15);
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .yalla-pcount-card.selected {
+            background:
+                radial-gradient(circle at 50% 25%, rgba(125, 211, 252, 0.55) 0%, transparent 68%),
+                linear-gradient(180deg, #00c6ff 0%, #0072ff 100%);
+            border: 3px solid #bae6fd;
+            border-bottom: 6px solid #0284c7;
+            color: #ffffff;
+            transform: translateY(-4px);
+            box-shadow:
+                0 0 28px rgba(0, 210, 255, 0.78),
+                0 14px 28px rgba(0, 0, 0, 0.55),
+                inset 0 2px 5px rgba(255, 255, 255, 0.75);
+        }
+
+        /* سێگۆشە درەوشاوەکەی ژێر کارتی هەڵبژێردراو */
+        .yalla-pcount-card.selected::after {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 15px solid #38bdf8;
+            filter: drop-shadow(0 4px 8px rgba(0, 210, 255, 0.85));
+        }
+
+        .yalla-pcount-art {
+            position: absolute;
+            top: -34px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 138px;
+            height: 98px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+        }
+
+        .yalla-pcount-title {
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: 0.2px;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+            z-index: 2;
+        }
+
+        /* چوارچێوە شووشەییەکانی ناوەڕاست بە لێواری زێڕین */
+        .yalla-gold-frame {
+            position: relative;
+            background: linear-gradient(180deg, rgba(8, 37, 99, 0.92) 0%, rgba(5, 24, 71, 0.96) 100%);
+            border: 2.5px solid rgba(251, 191, 36, 0.72);
+            border-radius: 26px;
+            padding: 18px 16px 20px;
+            box-shadow:
+                0 14px 32px rgba(0, 0, 0, 0.58),
+                inset 0 2px 12px rgba(0, 0, 0, 0.55),
+                0 0 18px rgba(251, 191, 36, 0.14);
+        }
+
+        /* درەوشانەوەی زێڕینی سەرەوەی چوارچێوەکە */
+        .yalla-gold-frame::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 22%;
+            right: 22%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #fffbeb, #fde047, #fffbeb, transparent);
+            filter: drop-shadow(0 0 8px #fde047);
+        }
+
+        .yalla-frame-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .yalla-frame-header h2 {
+            font-size: 22px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+        }
+
+        .yalla-q-btn {
             width: 34px;
             height: 34px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%);
+            border: 2px solid #bfdbfe;
             color: #ffffff;
-            font-size: 14px;
-            font-weight: 900;
-            cursor: pointer;
-        }
-
-        .ms-opponent-switch {
-            display: inline-flex;
-            background: rgba(5, 10, 30, 0.85);
-            border: 1.5px solid rgba(255, 208, 0, 0.45);
-            border-radius: 14px;
-            padding: 3px;
-            gap: 4px;
-        }
-
-        .ms-opp-opt {
-            background: transparent;
-            border: none;
-            color: #cbd5e1;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 6px 13px;
-            border-radius: 11px;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        .ms-opp-opt.active {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            font-weight: 900;
-        }
-
-        .ms-section-label {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 12px;
-            font-weight: 800;
-            color: #94a3b8;
-        }
-
-        .ms-help-btn {
-            background: rgba(255, 208, 0, 0.14);
-            border: 1px solid rgba(255, 208, 0, 0.4);
-            color: #ffd000;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            font-size: 12px;
-            font-weight: 900;
-            cursor: pointer;
-        }
-
-        .ms-players-row {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-        }
-
-        .ms-player-card {
-            background: rgba(15, 23, 58, 0.75);
-            border: 1.5px solid rgba(255, 255, 255, 0.12);
-            border-radius: 16px;
-            padding: 12px;
-            color: #ffffff;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.16s ease;
-        }
-
-        .ms-player-card i {
-            font-size: 20px;
-            color: #94a3b8;
-        }
-
-        .ms-player-card span {
-            font-size: 13px;
-            font-weight: 900;
-        }
-
-        .ms-player-card.selected {
-            background: rgba(255, 208, 0, 0.12);
-            border-color: #ffd000;
-            box-shadow: 0 0 18px rgba(255, 208, 0, 0.25);
-        }
-
-        .ms-player-card.selected i {
-            color: #ffd000;
-        }
-
-        .ms-styles-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 9px;
-        }
-
-        .ms-style-btn {
-            position: relative;
-            background: rgba(15, 23, 58, 0.75);
-            border: 1.5px solid rgba(255, 255, 255, 0.12);
-            border-radius: 14px;
-            padding: 10px 12px;
-            color: #e2e8f0;
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            transition: all 0.15s ease;
-        }
-
-        .ms-style-btn.selected {
-            background: rgba(255, 208, 0, 0.14);
-            border-color: #ffd000;
-            color: #ffffff;
-            font-weight: 900;
-        }
-
-        .ms-magic-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: rgba(15, 23, 58, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 14px;
-            padding: 9px 12px;
-        }
-
-        .ms-magic-toggle {
-            background: transparent;
-            border: none;
-            color: #ffffff;
-            font-size: 13px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            cursor: pointer;
-        }
-
-        .ms-check-box {
-            width: 24px;
-            height: 24px;
-            border-radius: 7px;
-            border: 1.5px solid #ffd000;
-            background: rgba(0, 0, 0, 0.35);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .ms-magic-check-mark {
-            width: 100%;
-            height: 100%;
-            border-radius: 6px;
-            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .ms-bet-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: rgba(5, 10, 30, 0.85);
-            border: 1.5px solid rgba(255, 208, 0, 0.35);
-            border-radius: 16px;
-            padding: 6px 10px;
-        }
-
-        .ms-bet-step-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 11px;
-            background: rgba(255, 208, 0, 0.16);
-            border: 1px solid rgba(255, 208, 0, 0.45);
-            color: #ffd000;
             font-size: 18px;
             font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1.5px 2px rgba(255, 255, 255, 0.6);
+            flex-shrink: 0;
         }
 
-        .ms-bet-display {
-            font-size: 19px;
+        .yalla-q-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* ٤ دوگمەی جۆری یاری (Classic, Arrow, Quick, Master) */
+        .yalla-modes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .yalla-mode-pill {
+            position: relative;
+            height: 64px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #2b8aff 0%, #0c59cf 55%, #0742a3 100%);
+            border: 2.5px solid #7dd3fc;
+            border-bottom: 5.5px solid #04286b;
+            color: #ffffff;
+            font-size: 20px;
             font-weight: 900;
-            color: #ffd000;
+            cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            box-shadow:
+                0 8px 18px rgba(0, 0, 0, 0.5),
+                inset 0 2px 3px rgba(255, 255, 255, 0.55);
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+            overflow: visible;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
         }
 
-        .ms-start-btn {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            border: none;
-            border-radius: 16px;
-            padding: 13px;
-            font-size: 16px;
+        .yalla-mode-pill:active {
+            transform: translateY(2px);
+        }
+
+        /* دوگمەی هەڵبژێردراو بە ڕەنگی زێڕین و نیشانەی سوور لە گۆشەکەیدا */
+        .yalla-mode-pill.selected {
+            background: linear-gradient(180deg, #fff078 0%, #f59e0b 55%, #d97706 100%);
+            border: 2.5px solid #fef9c3;
+            border-bottom: 5.5px solid #92400e;
+            color: #451a03;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+            box-shadow:
+                0 0 24px rgba(251, 191, 36, 0.72),
+                0 10px 20px rgba(0, 0, 0, 0.55),
+                inset 0 2px 4px #ffffff;
+        }
+
+        .yalla-corner-check {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #fef08a 0%, #fde047 50%, transparent 51%);
+            border-top-left-radius: 15px;
+            pointer-events: none;
+        }
+
+        .yalla-mode-pill.selected .yalla-corner-check {
+            display: block;
+        }
+
+        .yalla-corner-check i {
+            position: absolute;
+            top: 5px;
+            left: 6px;
+            font-size: 14px;
+            color: #dc2626;
+            font-weight: 900;
+            filter: drop-shadow(0 1px 0 #ffffff);
+        }
+
+        /* باجی ئاگرینی HOT */
+        .yalla-hot-flame {
+            position: absolute;
+            top: -15px;
+            right: -8px;
+            background: linear-gradient(180deg, #fde047 0%, #f97316 45%, #dc2626 100%);
+            border: 2px solid #fef08a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 2px 8px 1px;
+            border-radius: 12px 12px 12px 2px;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.75);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            z-index: 4;
+        }
+
+        /* شریتی زاری جادوویی (Magic) */
+        .yalla-bar-frame {
+            position: relative;
+            background: linear-gradient(180deg, rgba(8, 37, 99, 0.92) 0%, rgba(5, 24, 71, 0.96) 100%);
+            border: 2.5px solid rgba(251, 191, 36, 0.72);
+            border-radius: 22px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow:
+                0 12px 26px rgba(0, 0, 0, 0.55),
+                inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .yalla-magic-check-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #071e54 0%, #041236 100%);
+            border: 2.5px solid #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.75);
+        }
+
+        .yalla-magic-check-btn i {
+            font-size: 27px;
+            color: #22c55e;
+            filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
+            transition: transform 0.15s ease;
+        }
+
+        .yalla-magic-center {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+        }
+
+        .yalla-magic-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+        }
+
+        /* شریتی بڕی گرەو (- 500 +) */
+        .yalla-bet-btn {
+            width: 58px;
+            height: 54px;
+            border-radius: 15px;
+            font-size: 30px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .yalla-bet-btn:active {
+            transform: translateY(2px);
+        }
+
+        .yalla-bet-btn.minus {
+            background: linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%);
+            border: 2.5px solid #cbd5e1;
+            border-bottom: 5px solid #334155;
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.45);
+        }
+
+        .yalla-bet-btn.plus {
+            background: linear-gradient(180deg, #ffe047 0%, #f59e0b 55%, #d97706 100%);
+            border: 2.5px solid #fef08a;
+            border-bottom: 5px solid #92400e;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(146, 64, 14, 0.9);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45), inset 0 2px 3px #ffffff;
+        }
+
+        .yalla-bet-well {
+            flex: 1;
+            margin: 0 12px;
+            height: 50px;
+            border-radius: 999px;
+            background: #04153d;
+            border: 2px solid rgba(59, 130, 246, 0.35);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 0 16px;
+        }
+
+        .yalla-gold-coin-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fffbeb 0%, #fde047 35%, #f59e0b 75%, #b45309 100%);
+            border: 2px solid #fef08a;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #92400e;
+            font-size: 18px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .yalla-bet-amount {
+            font-size: 27px;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        /* نووسینی خوارەوە پێش دوگمەی دەستپێکردن */
+        .yalla-exp-note {
+            text-align: center;
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #e0f2fe;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+            margin-top: -2px;
+        }
+
+        /* دوگمە زەبەلاحە زێڕینەکەی دەستپێکردن (Start) */
+        .yalla-giant-start-btn {
+            align-self: center;
+            width: 76%;
+            max-width: 320px;
+            height: 74px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #fff37a 0%, #fbbf24 42%, #f59e0b 78%, #d97706 100%);
+            border: 3px solid #fef9c3;
+            border-bottom: 7px solid #92400e;
+            color: #5c1904;
+            font-size: 28px;
             font-weight: 900;
             cursor: pointer;
-            box-shadow: 0 8px 22px rgba(255, 168, 0, 0.38);
-            transition: transform 0.14s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 14px 30px rgba(0, 0, 0, 0.65),
+                0 0 28px rgba(251, 191, 36, 0.55),
+                inset 0 3px 6px #ffffff;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
         }
-        .ms-start-btn:active { transform: scale(0.97); }
+
+        .yalla-giant-start-btn:active {
+            transform: translateY(4px);
+            border-bottom-width: 3px;
+        }
 
         /* =========================================================
-           ٣. یاریگای سەرەکیی لۆدۆ 4K
+           ٢. یاریگای سەرەکیی لۆدۆ 4K
            ========================================================= */
         .clean-arena-stage {
             position: relative;
@@ -674,9 +536,9 @@
         }
 
         .royal-mini-btn {
-            height: 32px;
-            min-width: 32px;
-            padding: 0 8px;
+            height: 34px;
+            min-width: 34px;
+            padding: 0 9px;
             border-radius: 11px;
             background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
             border: 1.5px solid #ffd000;
@@ -708,14 +570,14 @@
         }
 
         .turn-badge {
-            font-size: 10.5px;
+            font-size: 11px;
             font-weight: 900;
             color: #fde047;
             white-space: nowrap;
         }
 
         .status-text {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 800;
             color: #e0f2fe;
             white-space: nowrap;
@@ -1081,9 +943,9 @@
 
         .sub-modal-card, .win-modal-card {
             width: 100%;
-            max-width: 370px;
+            max-width: 380px;
             background: linear-gradient(160deg, #102a6b 0%, #071336 100%);
-            border: 2px solid #ffd000;
+            border: 2.5px solid #ffd000;
             border-radius: 26px;
             padding: 22px;
             box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9);
@@ -1092,10 +954,11 @@
 
         .win-btn {
             background: var(--gold-gradient);
-            color: #1a0f00;
+            color: #451a03;
             font-weight: 900;
-            font-size: 15px;
-            border: none;
+            font-size: 16px;
+            border: 2px solid #fef08a;
+            border-bottom: 4px solid #92400e;
             border-radius: 16px;
             padding: 12px;
             width: 100%;
@@ -1109,194 +972,186 @@
 <body>
 
     <!-- =========================================================
-         قۆناغی ١: لۆبیی شاهانەی لۆدۆ
+         قۆناغی ١: شاشەی ڕاستەوخۆی هەڵبژاردنی مۆدی ئۆنڵاین (هاوشێوەی یەڵا لۆدۆ)
          ========================================================= -->
-    <section id="ludoRoyalLobby" class="ludo-lobby-screen">
-        <div class="lobby-stage">
-            <div class="yk-top-header">
-                <button class="yk-back-btn" onclick="window.location.href='index.html'" title="گەڕانەوە بۆ سەرەکی">
-                    <i class="fa-solid fa-arrow-right"></i>
+    <section id="ludoVisualModeScreen" class="yalla-select-screen">
+        <!-- دوگمەی داخستنی سووری گۆشەی سەرەوە -->
+        <button class="yalla-red-close-ribbon" onclick="window.location.href='index.html'" title="گەڕانەوە">
+            <span>✖</span>
+        </button>
+
+        <div class="yalla-select-stage">
+            <!-- ٢ کارتە گەورەکەی ژمارەی یاریزانان (2 و 4) -->
+            <div class="yalla-players-grid">
+                <!-- کارتی ٢ یاریزان (١ بەرامبەر ١) -->
+                <button id="msCard2P" class="yalla-pcount-card selected" onclick="selectVisualPlayers(2)">
+                    <div class="yalla-pcount-art">
+                        <svg width="136" height="96" viewBox="0 0 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- پوولی سووری چەپ -->
+                            <circle cx="38" cy="40" r="22" fill="#dc2626" stroke="#fecaca" stroke-width="3"/>
+                            <circle cx="38" cy="40" r="14" fill="#991b1b" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 4"/>
+                            <!-- زاری زەردی ژێرەوە -->
+                            <rect x="20" y="54" width="22" height="22" rx="5" transform="rotate(-14 20 54)" fill="#facc15" stroke="#fef08a" stroke-width="2"/>
+                            <circle cx="29" cy="61" r="2.2" fill="#713f12"/>
+                            <circle cx="36" cy="67" r="2.2" fill="#713f12"/>
+                            <!-- زاری سەوزی ڕاست -->
+                            <rect x="88" y="42" width="25" height="25" rx="6" transform="rotate(18 88 42)" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+                            <circle cx="94" cy="52" r="2.3" fill="#ffffff"/>
+                            <circle cx="101" cy="59" r="2.3" fill="#ffffff"/>
+                            <circle cx="91" cy="62" r="2.3" fill="#ffffff"/>
+                            <!-- ژمارە ٢ـی ٣ ڕەهەندی شین -->
+                            <defs>
+                                <linearGradient id="num2Grad" x1="0" y1="10" x2="0" y2="84" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#e0f2fe"/>
+                                    <stop offset="45%" stop-color="#38bdf8"/>
+                                    <stop offset="100%" stop-color="#0284c7"/>
+                                </linearGradient>
+                            </defs>
+                            <text x="67" y="76" text-anchor="middle" font-family="Vazirmatn, sans-serif" font-weight="900" font-size="74" fill="#082f49" stroke="#082f49" stroke-width="10" stroke-linejoin="round">2</text>
+                            <text x="67" y="72" text-anchor="middle" font-family="Vazirmatn, sans-serif" font-weight="900" font-size="74" fill="url(#num2Grad)" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">2</text>
+                        </svg>
+                    </div>
+                    <span class="yalla-pcount-title">١ بەرامبەر ١</span>
                 </button>
 
-                <div class="yk-wallet-group">
-                    <div class="yk-wallet-pill">
-                        <button class="yk-plus-circle" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">+</button>
-                        <span id="lobbyDiamondTxt" data-wallet-diamonds>0</span>
-                        <i class="fa-solid fa-gem" style="color:#38bdf8; font-size:13px;"></i>
+                <!-- کارتی ٤ یاریزان -->
+                <button id="msCard4P" class="yalla-pcount-card" onclick="selectVisualPlayers(4)">
+                    <div class="yalla-pcount-art">
+                        <svg width="136" height="96" viewBox="0 0 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- زاری زەردی چەپ -->
+                            <rect x="18" y="34" width="25" height="25" rx="6" transform="rotate(-16 18 34)" fill="#facc15" stroke="#fef08a" stroke-width="2"/>
+                            <circle cx="28" cy="43" r="2.2" fill="#b91c1c"/>
+                            <circle cx="36" cy="49" r="2.2" fill="#713f12"/>
+                            <!-- زاری شینی ناوەڕاست -->
+                            <rect x="64" y="18" width="24" height="24" rx="6" transform="rotate(10 64 18)" fill="#3b82f6" stroke="#93c5fd" stroke-width="2"/>
+                            <circle cx="75" cy="30" r="2.3" fill="#ffffff"/>
+                            <!-- زاری سووری ڕاست -->
+                            <rect x="92" y="42" width="25" height="25" rx="6" transform="rotate(14 92 42)" fill="#ef4444" stroke="#fca5a5" stroke-width="2"/>
+                            <circle cx="99" cy="52" r="2.3" fill="#ffffff"/>
+                            <circle cx="106" cy="60" r="2.3" fill="#ffffff"/>
+                            <!-- ژمارە ٤ـی ٣ ڕەهەندی زێڕین -->
+                            <defs>
+                                <linearGradient id="num4Grad" x1="0" y1="10" x2="0" y2="84" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#fef9c3"/>
+                                    <stop offset="45%" stop-color="#facc15"/>
+                                    <stop offset="100%" stop-color="#d97706"/>
+                                </linearGradient>
+                            </defs>
+                            <text x="67" y="76" text-anchor="middle" font-family="Vazirmatn, sans-serif" font-weight="900" font-size="74" fill="#451a03" stroke="#451a03" stroke-width="10" stroke-linejoin="round">4</text>
+                            <text x="67" y="72" text-anchor="middle" font-family="Vazirmatn, sans-serif" font-weight="900" font-size="74" fill="url(#num4Grad)" stroke="#fef08a" stroke-width="3.5" stroke-linejoin="round">4</text>
+                        </svg>
                     </div>
-                    <div class="yk-wallet-pill">
-                        <button class="yk-plus-circle gold" onclick="if(window.YariWallet) YariWallet.openStore('gold')">+</button>
-                        <span id="lobbyGoldTxt" data-wallet-gold>0</span>
-                        <i class="fa-solid fa-coins" style="color:#fbbf24; font-size:13px;"></i>
-                    </div>
-                </div>
-
-                <div class="yk-profile-chip" onclick="window.location.href='profile.html'" title="پڕۆفایل">
-                    <img id="lobbyPlayerAvatar" src="images.png/controller.png" alt="">
-                    <span class="yk-lvl-badge">Lv.<b id="lobbyPlayerLevel">1</b></span>
-                </div>
+                    <span class="yalla-pcount-title">٤ یاریزان</span>
+                </button>
             </div>
 
-            <div class="yk-hero-banner">
-                <div class="yk-hero-info">
-                    <h1>لودۆی <span>شاهانە</span></h1>
-                    <p>کلاسیک • مۆدی تیر • ئۆنڵاین و بۆت</p>
-                    <button class="yk-gold-cta" onclick="openVisualModeSelector()">
-                        <span>ئێستا یاری بکە</span>
-                        <i class="fa-solid fa-chevron-left"></i>
+            <!-- چوارچێوەی هەڵبژاردنی مۆد (Select Mode) -->
+            <div class="yalla-gold-frame">
+                <div class="yalla-frame-header">
+                    <h2>جۆری یاری هەڵبژێرە</h2>
+                    <button class="yalla-q-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• کلاسیک: یاسای فەرمیی یەڵا لۆدۆ بە کۆکردنەوەی زاری ٦.\n• مۆدی تیر: تیری کورتبڕ، تیری پێچەوانە، مووشەک و زاری زیادە لەسەر تەختەکە چالاک دەبن.\n• خێرا: هەر یاریزانێک یەکەم داش بگەیەنێتە تاج دەبێتە براوە.\n• مامۆستا: ٢ داشی هاوڕەنگ بەیەکەوە دەبنە دیوار، و پێش چوونە ژوورەوە بۆ تاج دەبێت داشێکی بەرامبەر بکوژیت.')">?</button>
+                </div>
+
+                <div class="yalla-modes-grid">
+                    <button id="msStyleClassic" class="yalla-mode-pill" onclick="selectVisualStyle('classic')">
+                        <span class="yalla-corner-check"><i class="fa-solid fa-check"></i></span>
+                        <span>کلاسیک</span>
+                    </button>
+
+                    <button id="msStyleArrow" class="yalla-mode-pill selected" onclick="selectVisualStyle('arrow')">
+                        <span class="yalla-corner-check"><i class="fa-solid fa-check"></i></span>
+                        <span class="yalla-hot-flame"><i class="fa-solid fa-fire"></i> HOT</span>
+                        <span>مۆدی تیر</span>
+                    </button>
+
+                    <button id="msStyleQuick" class="yalla-mode-pill" onclick="selectVisualStyle('quick')">
+                        <span class="yalla-corner-check"><i class="fa-solid fa-check"></i></span>
+                        <span>خێرا</span>
+                    </button>
+
+                    <button id="msStyleMaster" class="yalla-mode-pill" onclick="selectVisualStyle('master')">
+                        <span class="yalla-corner-check"><i class="fa-solid fa-check"></i></span>
+                        <span>مامۆستا</span>
                     </button>
                 </div>
-                <div class="yk-hero-icon-box">
-                    <i class="fa-solid fa-dice"></i>
+            </div>
+
+            <!-- شریتی زاری جادوویی (Magic) -->
+            <div class="yalla-bar-frame">
+                <button class="yalla-magic-check-btn" onclick="toggleVisualMagicDice()" aria-label="زاری جادوویی">
+                    <i id="msMagicCheckMark" class="fa-solid fa-check"></i>
+                </button>
+
+                <div class="yalla-magic-center" onclick="toggleVisualMagicDice()">
+                    <svg width="52" height="52" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 12px rgba(250,204,21,0.85));">
+                        <rect x="7" y="7" width="40" height="40" rx="11" transform="rotate(-10 7 7)" fill="url(#magicDieG)" stroke="#fef9c3" stroke-width="2.5"/>
+                        <defs>
+                            <linearGradient id="magicDieG" x1="7" y1="7" x2="47" y2="47" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fffbeb"/>
+                                <stop offset="45%" stop-color="#facc15"/>
+                                <stop offset="100%" stop-color="#ca8a04"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="19" cy="18" r="3.4" fill="#b91c1c"/>
+                        <circle cx="33" cy="16" r="3.4" fill="#451a03"/>
+                        <circle cx="27" cy="27" r="3.8" fill="#b91c1c"/>
+                        <circle cx="21" cy="37" r="3.4" fill="#451a03"/>
+                        <circle cx="35" cy="35" r="3.4" fill="#b91c1c"/>
+                    </svg>
+                    <span class="yalla-magic-title">زاری جادوویی</span>
                 </div>
-            </div>
-<<!-- ٢ کارتە سەرەکییەکە -->
-            <div class="yk-modes-grid-2">
-                <button class="yk-game-card featured" onclick="openVisualModeSelector()">
-                    <span class="yk-card-badge"><i class="fa-solid fa-crown"></i></span>
-                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(255,208,0,0.28), rgba(217,119,6,0.14)); border-color:rgba(255,208,0,0.65); color:#fde047;">
-                        <i class="fa-solid fa-dice-six"></i>
-                    </div>
-                    <h3>٢ و ٤ یاریزان</h3>
-                    <span>کلاسیک و تیر</span>
-                </button>
 
-                <button class="yk-game-card" onclick="openLudoInfoModal('⚔️ یاری تیپ (2v2)', 'لەم مۆدەدا ٢ بەرامبەر ٢ یاری دەکەن؛ دەتوانیت لە شاشەی هەڵبژاردن ٤ یاریزان چالاک بکەیت.')">
-                    <span class="yk-card-badge" style="color:#38bdf8; border-color:rgba(56,189,248,0.55);"><i class="fa-solid fa-shield-halved"></i></span>
-                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(56,189,248,0.25), rgba(2,132,199,0.12)); border-color:rgba(56,189,248,0.55); color:#38bdf8;">
-                        <i class="fa-solid fa-user-group"></i>
-                    </div>
-                    <h3>یاری تیپ</h3>
-                    <span>٢ بەرامبەر ٢</span>
-                </button>
+                <button class="yalla-q-btn" onclick="openLudoInfoModal('زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت و هەروەها بە ٢ ئەڵماس زار هەڵبدەیتەوە!')">?</button>
             </div>
 
-            <!-- ٢ کارتە لاوەکییەکە -->
-            <div class="yk-modes-grid-2">
-                <button class="yk-game-card" onclick="openVisualModeSelector(10000)">
-                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(251,191,36,0.25), rgba(180,83,9,0.12)); border-color:rgba(251,191,36,0.5); color:#fbbf24;">
-                        <i class="fa-solid fa-trophy"></i>
-                    </div>
-                    <h3>پاڵەوانێتی</h3>
-                    <span>گرەوی بەرز</span>
-                </button>
+            <!-- شریتی بڕی گرەوی گۆڵد (- 500 +) -->
+            <div class="yalla-bar-frame">
+                <button class="yalla-bet-btn minus" onclick="changeVisualBet(-1)">−</button>
 
-                <button class="yk-game-card" onclick="startDirectOnlineMode()">
-                    <div class="yk-card-icon" style="background:linear-gradient(145deg, rgba(52,211,153,0.25), rgba(5,150,105,0.12)); border-color:rgba(52,211,153,0.5); color:#34d399;">
-                        <i class="fa-solid fa-earth-americas"></i>
-                    </div>
-                    <h3>ژووری تایبەت</h3>
-                    <span>لەگەڵ هاوڕێ</span>
-                </button>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- =========================================================
-         قۆناغی ٢: پەنجەرەی هەڵبژاردنی شێوازی یاری
-         ========================================================= -->
-    <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
-        <div class="mode-visual-stage">
-            <div class="ms-header-row">
-                <div class="ms-opponent-switch">
-                    <button id="msOppBot" class="ms-opp-opt active" onclick="setVisualOpponent('bot')">
-                        <i class="fa-solid fa-microchip"></i> دژی بۆت
-                    </button>
-                    <button id="msOppOnline" class="ms-opp-opt" onclick="setVisualOpponent('online')">
-                        <i class="fa-solid fa-globe"></i> ئۆنڵاین
-                    </button>
+                <div class="yalla-bet-well">
+                    <div class="yalla-gold-coin-icon">🪙</div>
+                    <span id="msBetAmountTxt" class="yalla-bet-amount">500</span>
                 </div>
-                <button class="ms-close-btn" onclick="closeVisualModeSelector()" aria-label="داخستن">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+
+                <button class="yalla-bet-btn plus" onclick="changeVisualBet(1)">+</button>
             </div>
 
-            <div class="ms-section-label">
-                <span>ژمارەی یاریزانان</span>
-            </div>
-            <div class="ms-players-row">
-                <button id="msCard2P" class="ms-player-card selected" onclick="selectVisualPlayers(2)">
-                    <i class="fa-solid fa-user-group"></i>
-                    <span>٢ یاریزان</span>
-                </button>
-                <button id="msCard4P" class="ms-player-card" onclick="selectVisualPlayers(4)">
-                    <i class="fa-solid fa-users"></i>
-                    <span>٤ یاریزان</span>
-                </button>
-            </div>
+            <div class="yalla-exp-note">یاریی ڕاستەوخۆی ئۆنڵاین • خەڵاتی دووقات چالاکە</div>
 
-            <div class="ms-section-label">
-                <span>جۆری یاری</span>
-                <!-- زانیاری یاسای مۆدی مامۆستا و تیر بۆ ڕوونکردنەوەی زیاتر (کێشەی ٩) -->
-                <button class="ms-help-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• هاتنی ٦: زارەکە هەڵدەگیرێت و دووبارە زار هەڵدەدەیتەوە.\n• ٣ شەش لەسەریەک: زارەکان دەسووتێن مەگەر ٢ ئەڵماس بدەیت.\n• مۆدی تیر: تیری کورتبڕ و مووشەک چالاک دەبن.\n• مۆدی مامۆستا: پێش چوونە ناو قەڵای تاج، دەبێت لانیکەم یەک داشی بەرامبەر بکوژیت، وە ٢ داشی بەیەکەوەبوو دەبنە دیوار.')">؟</button>
-            </div>
-            <div class="ms-styles-grid">
-                <button id="msStyleClassic" class="ms-style-btn selected" onclick="selectVisualStyle('classic')">
-                    <i class="fa-solid fa-dice-five" style="color:#ffd000;"></i> کلاسیک
-                </button>
-                <button id="msStyleArrow" class="ms-style-btn" onclick="selectVisualStyle('arrow')">
-                    <i class="fa-solid fa-location-arrow" style="color:#38bdf8;"></i> مۆدی تیر
-                </button>
-                <button id="msStyleQuick" class="ms-style-btn" onclick="selectVisualStyle('quick')">
-                    <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> خێرا
-                </button>
-                <button id="msStyleMaster" class="ms-style-btn" onclick="selectVisualStyle('master')">
-                    <i class="fa-solid fa-shield-halved" style="color:#a855f7;"></i> مامۆستا
-                </button>
-            </div>
-
-            <div class="ms-magic-row">
-                <button class="ms-magic-toggle" onclick="toggleVisualMagicDice()">
-                    <span class="ms-check-box"><span id="msMagicCheckMark" class="ms-magic-check-mark">✓</span></span>
-                    <span><i class="fa-solid fa-wand-magic-sparkles" style="color:#ffd000; margin-left:4px;"></i> زاری جادوویی</span>
-                </button>
-                <button class="ms-help-btn" onclick="openLudoInfoModal('زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت!')">؟</button>
-            </div>
-
-            <div class="ms-bet-bar">
-                <button class="ms-bet-step-btn" onclick="changeVisualBet(-1)">−</button>
-                <div class="ms-bet-display">
-                    <i class="fa-solid fa-coins" style="color:#fbbf24; font-size:16px;"></i>
-                    <span id="msBetAmountTxt">500</span>
-                </div>
-                <button class="ms-bet-step-btn" onclick="changeVisualBet(1)">+</button>
-            </div>
-
-            <button class="ms-start-btn" onclick="launchVisualSelectedMatch()">
-                <i class="fa-solid fa-play" style="margin-left:6px;"></i> دەستپێکردنی یاری
+            <!-- دوگمەی زەبەلاحی دەستپێکردن (Start) -->
+            <button class="yalla-giant-start-btn" onclick="launchVisualSelectedMatch()">
+                دەستپێکردن
             </button>
         </div>
     </section>
 
     <!-- =========================================================
-         قۆناغی ٣: یاریگای لۆدۆ 4K
+         قۆناغی ٢: یاریگای لۆدۆ 4K
          ========================================================= -->
     <main class="clean-arena-stage">
         <div class="arena-top-bar">
-            <button class="royal-mini-btn" onclick="backToLudoLobby()" title="لۆبی"><i class="fa-solid fa-house"></i></button>
+            <button class="royal-mini-btn" onclick="backToLudoLobby()" title="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button>
             <button class="royal-mini-btn" onclick="openLudoInfoModal('🏆 یاساکانی یەڵا لۆدۆ', '• هاتنی ٦: زارەکە کۆدەبێتەوە و دووبارە زار هەڵدەدەیتەوە پێش جووڵە.\n• ٣ شەش لەسەریەک: نۆرە دەسووتێنێت مەگەر بە ٢ ئەڵماس دوگمەی (2 💎) دابگریت.\n• کوشتن و تاج: هەر یەکەیان زارێکی زیادەت پێ دەبەخشێت.')" title="یاساکان"><i class="fa-solid fa-scroll"></i></button>
 
             <div class="arena-status-pill">
                 <span id="ludoTurnBadge" class="turn-badge">نۆرەی تۆیە (سوور)</span>
-                <span id="ludoStatusText" class="status-text">زارەکە هەڵبدە 🎲</span>
+                <span id="ludoStatusText" class="status-text">ئامادەی یاریی ئۆنڵاین 🎲</span>
             </div>
 
-            <button class="royal-mini-btn" onclick="openLudoOnlineLobby()" title="ئۆنڵاین"><i class="fa-solid fa-globe"></i></button>
-            <button class="royal-mini-btn" onclick="initLudoGame()" title="نوێکردنەوە"><i class="fa-solid fa-rotate-right"></i></button>
+            <button class="royal-mini-btn" onclick="openLudoOnlineLobby()" title="ژووری ئۆنڵاین"><i class="fa-solid fa-globe"></i></button>
         </div>
 
         <div class="opp-hud-row">
             <div id="ludoOppQueueTray" class="dice-queue-tray"></div>
             <div id="ludoOppDiceBox" class="dice-container" style="width:42px; height:42px; font-size:21px; border-color:#facc15;">🎲</div>
             <div class="player-meta-card">
-                <div id="ludoOppName" class="p-name">بۆتی شاهانە</div>
+                <div id="ludoOppName" class="p-name">ڕکابەری ئۆنڵاین</div>
                 <div style="display:flex; align-items:center; gap:5px; justify-content:space-between;">
                     <span id="ludoOppCrowns" class="p-crowns">تاج: 0/4 👑</span>
                     <span id="ludoOppTimer" class="timer-pill">15s</span>
                 </div>
             </div>
-            <div id="ludoPanelOpp" class="opp-avatar-ring">🤖</div>
+            <div id="ludoPanelOpp" class="opp-avatar-ring">👑</div>
         </div>
         <div id="ludoOppBubble" class="speech-bubble" style="top: 13.5%; right: 8%;"></div>
 
@@ -1349,24 +1204,25 @@
         </div>
     </main>
 
+    <!-- پەنجەرەی یاسا و زانیاری -->
     <div id="ludoModeSelectModal" class="sub-modal-backdrop hidden">
         <div class="sub-modal-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3 id="modeModalTitle" style="font-size:18px; font-weight:900; color:#ffd000;">✨ یاری کوردی</h3>
-                <button onclick="closeLudoModeModal()" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-weight:900;">✕</button>
+                <h3 id="modeModalTitle" style="font-size:19px; font-weight:900; color:#ffd000;">✨ یاری کوردی</h3>
+                <button onclick="closeLudoModeModal()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:34px; height:34px; border-radius:50%; cursor:pointer; font-weight:900;">✕</button>
             </div>
-            <p id="modeModalDesc" style="font-size:13px; color:#e2e8f0; line-height:1.8; white-space:pre-line; text-align:right; margin: 10px 0;"></p>
+            <p id="modeModalDesc" style="font-size:14px; color:#e2e8f0; line-height:1.85; white-space:pre-line; text-align:right; margin: 10px 0;"></p>
             <button class="win-btn" onclick="closeLudoModeModal()">باشە</button>
         </div>
     </div>
 
+    <!-- پەنجەرەی کۆتایی یاری -->
     <div id="ludoWinModal" class="win-modal-backdrop hidden">
         <div class="win-modal-card">
-            <div id="ludoWinIcon" style="font-size: 54px; margin-bottom: 8px;">🏆</div>
-            <h2 id="ludoWinTitle" style="font-size: 24px; font-weight: 900; color: #ffd000; margin-bottom: 6px;">پیرۆزە پاڵەوان!</h2>
-            <p id="ludoWinDesc" style="font-size: 13px; color: #cbd5e1; line-height: 1.6;"></p>
-            <button class="win-btn" onclick="closeLudoWinModal()">🔄 یارییەکی نوێ</button>
-            <button class="win-btn" style="background:rgba(255,255,255,0.12); color:#fff; margin-top:8px;" onclick="closeLudoWinModal(); backToLudoLobby();">🏰 گەڕانەوە بۆ لۆبی</button>
+            <div id="ludoWinIcon" style="font-size: 56px; margin-bottom: 8px;">🏆</div>
+            <h2 id="ludoWinTitle" style="font-size: 25px; font-weight: 900; color: #ffd000; margin-bottom: 6px;">پیرۆزە پاڵەوان!</h2>
+            <p id="ludoWinDesc" style="font-size: 14px; color: #cbd5e1; line-height: 1.65;"></p>
+            <button class="win-btn" onclick="closeLudoWinModal(); backToLudoLobby();">🔄 یارییەکی نوێ</button>
         </div>
     </div>
 
@@ -1379,9 +1235,9 @@
     <script>
         const LUDO_BET_LEVELS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
         window.ludoMatchConfig = {
-            opponent: 'bot',
+            opponent: 'online',
             players: 2,
-            style: 'classic',
+            style: 'arrow',
             magicDice: true,
             betIndex: 2
         };
@@ -1396,24 +1252,6 @@
                 return;
             }
             document.getElementById('magicDicePicker')?.classList.toggle('hidden');
-        }
-
-        function openVisualModeSelector(defaultBet) {
-            if (defaultBet) {
-                const idx = LUDO_BET_LEVELS.indexOf(defaultBet);
-                if (idx !== -1) window.ludoMatchConfig.betIndex = idx;
-            }
-            updateVisualModeUI();
-            document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden');
-        }
-
-        function closeVisualModeSelector() {
-            document.getElementById('ludoVisualModeScreen')?.classList.add('hidden');
-        }
-
-        function setVisualOpponent(type) {
-            window.ludoMatchConfig.opponent = type;
-            updateVisualModeUI();
         }
 
         function selectVisualPlayers(count) {
@@ -1441,8 +1279,7 @@
 
         function updateVisualModeUI() {
             const cfg = window.ludoMatchConfig;
-            document.getElementById('msOppBot')?.classList.toggle('active', cfg.opponent === 'bot');
-            document.getElementById('msOppOnline')?.classList.toggle('active', cfg.opponent === 'online');
+            cfg.opponent = 'online';
 
             document.getElementById('msCard2P')?.classList.toggle('selected', cfg.players === 2);
             document.getElementById('msCard4P')?.classList.toggle('selected', cfg.players === 4);
@@ -1460,9 +1297,9 @@
             if (betEl) betEl.textContent = betVal.toLocaleString('en-US');
         }
 
-        // چارەسەری کێشەی ٨ (نەبڕینی گرەو): پشکنینی بالانسی گۆڵد پێش دەستپێکردن
         function launchVisualSelectedMatch() {
             const cfg = window.ludoMatchConfig;
+            cfg.opponent = 'online';
             const betVal = LUDO_BET_LEVELS[cfg.betIndex] || 500;
 
             let currentGold = Number(localStorage.getItem('yk_gold') || localStorage.getItem('yk_player_gold') || 0);
@@ -1475,25 +1312,17 @@
                 return;
             }
 
-            // چارەسەری کێشەی ٧: سەیڤکردنی زانیارییەکان بۆ ئەوەی ئۆنڵاین و بۆت بیخوێننەوە
             localStorage.setItem('yk_ludo_config', JSON.stringify({
                 ...cfg,
+                opponent: 'online',
                 bet: betVal
             }));
 
-            closeVisualModeSelector();
-            document.getElementById('ludoRoyalLobby')?.classList.add('hidden-lobby');
+            document.getElementById('ludoVisualModeScreen')?.classList.add('hidden-screen');
 
-            if (cfg.opponent === 'online') {
-                if (typeof openLudoOnlineLobby === 'function') openLudoOnlineLobby();
-            } else {
-                if (typeof initLudoGame === 'function') initLudoGame();
+            if (typeof openLudoOnlineLobby === 'function') {
+                openLudoOnlineLobby();
             }
-        }
-
-        function startDirectOnlineMode() {
-            document.getElementById('ludoRoyalLobby')?.classList.add('hidden-lobby');
-            if (typeof openLudoOnlineLobby === 'function') openLudoOnlineLobby();
         }
 
         function openLudoInfoModal(title, msg) {
@@ -1509,117 +1338,55 @@
         function backToLudoLobby() {
             if (typeof ludoTurnInterval !== 'undefined') clearInterval(ludoTurnInterval);
             if (typeof ludoState !== 'undefined') ludoState.winner = 'paused';
-            
-            // ئەگەر لە ئۆنڵاین بوو و پەشیمان بووەوە، لە ژوورەکە دەریبهێنە
+
             if (window.isLudoOnline && window.YariOnline) {
                 YariOnline.leaveRoom();
             }
             window.isLudoOnline = false;
 
-            document.getElementById('ludoRoyalLobby')?.classList.remove('hidden-lobby');
+            document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden-screen');
         }
 
-        function formatLobbyNum(n) {
-            if (window.formatCompactNumber) return window.formatCompactNumber(n);
-            n = Number(n) || 0;
-            if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-            if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-            return String(n);
-        }
-
-        function updateLobbyCountersFromStorage() {
-            const gEl = document.getElementById('lobbyGoldTxt');
-            const dEl = document.getElementById('lobbyDiamondTxt');
-            const aEl = document.getElementById('lobbyPlayerAvatar');
-            const lEl = document.getElementById('lobbyPlayerLevel');
+        function syncPlayerProfileToArena() {
             const myBoardAv = document.getElementById('ludoPanelMe');
-
             const cachedAvatar = localStorage.getItem('yk_player_avatar');
-            const cachedLvl = parseInt(localStorage.getItem('yk_player_level') || '1', 10);
-            if (aEl && cachedAvatar) aEl.src = cachedAvatar;
             if (myBoardAv && cachedAvatar) {
                 myBoardAv.innerHTML = `<img src="${cachedAvatar}" alt="">`;
             }
-            if (lEl) lEl.textContent = cachedLvl;
 
-            let goldVal = Number(localStorage.getItem('yk_gold') || localStorage.getItem('yk_player_gold') || 0);
-            let diaVal = Number(localStorage.getItem('yk_diamonds') || localStorage.getItem('yk_player_diamonds') || 0);
+            const uid = localStorage.getItem('yk_player_uid');
+            const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
+            if (db && uid) {
+                db.ref(`players/${uid}`).on('value', snap => {
+                    const p = snap.val();
+                    if (!p) return;
 
-            if (window.YariWallet) {
-                if (typeof YariWallet.getBalance === 'function') {
-                    const bal = YariWallet.getBalance();
-                    if (bal) {
-                        if (bal.gold !== undefined) goldVal = Number(bal.gold);
-                        if (bal.diamonds !== undefined) diaVal = Number(bal.diamonds);
+                    if (p.avatar) {
+                        localStorage.setItem('yk_player_avatar', p.avatar);
+                        if (myBoardAv) myBoardAv.innerHTML = `<img src="${p.avatar}" alt="">`;
                     }
-                }
-                if (YariWallet.gold !== undefined) goldVal = Number(YariWallet.gold);
-                if (YariWallet.diamonds !== undefined) diaVal = Number(YariWallet.diamonds);
+                    if (p.name) {
+                        localStorage.setItem('yk_player_name', p.name);
+                        const myNameEl = document.getElementById('ludoMyName');
+                        if (myNameEl && !window.isLudoOnline) {
+                            myNameEl.textContent = p.name;
+                        }
+                    }
+                    if (p.gold !== undefined) {
+                        localStorage.setItem('yk_gold', String(p.gold));
+                        localStorage.setItem('yk_player_gold', String(p.gold));
+                    }
+                    if (p.diamonds !== undefined) {
+                        localStorage.setItem('yk_diamonds', String(p.diamonds));
+                        localStorage.setItem('yk_player_diamonds', String(p.diamonds));
+                    }
+                });
             }
-
-            if (gEl) gEl.textContent = formatLobbyNum(goldVal);
-            if (dEl) dEl.textContent = formatLobbyNum(diaVal);
-        }
-
-        let lobbyFirebaseBound = false;
-        function syncLobbyProfileUI() {
-            updateLobbyCountersFromStorage();
-
-            const tryBindFirebase = setInterval(() => {
-                if (lobbyFirebaseBound) {
-                    clearInterval(tryBindFirebase);
-                    return;
-                }
-
-                const uid = localStorage.getItem('yk_player_uid');
-                const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
-
-                if (db && uid) {
-                    lobbyFirebaseBound = true;
-                    clearInterval(tryBindFirebase);
-
-                    db.ref(`players/${uid}`).on('value', snap => {
-                        const p = snap.val();
-                        if (!p) return;
-
-                        const aEl = document.getElementById('lobbyPlayerAvatar');
-                        const lEl = document.getElementById('lobbyPlayerLevel');
-                        const gEl = document.getElementById('lobbyGoldTxt');
-                        const dEl = document.getElementById('lobbyDiamondTxt');
-                        const myBoardAv = document.getElementById('ludoPanelMe');
-
-                        if (p.avatar) {
-                            localStorage.setItem('yk_player_avatar', p.avatar);
-                            if (aEl) aEl.src = p.avatar;
-                            if (myBoardAv) myBoardAv.innerHTML = `<img src="${p.avatar}" alt="">`;
-                        }
-                        if (p.name) {
-                            localStorage.setItem('yk_player_name', p.name);
-                        }
-
-                        const xp = Number(p.xp) || 0;
-                        const level = p.level || Math.max(1, Math.floor(xp / 250) + 1);
-                        localStorage.setItem('yk_player_level', String(level));
-                        if (lEl) lEl.textContent = level;
-
-                        if (p.gold !== undefined) {
-                            localStorage.setItem('yk_gold', String(p.gold));
-                            if (gEl) gEl.textContent = formatLobbyNum(p.gold);
-                        }
-                        if (p.diamonds !== undefined) {
-                            localStorage.setItem('yk_diamonds', String(p.diamonds));
-                            if (dEl) dEl.textContent = formatLobbyNum(p.diamonds);
-                        }
-                    });
-                }
-            }, 300);
-
-            setInterval(updateLobbyCountersFromStorage, 1500);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            syncLobbyProfileUI();
             updateVisualModeUI();
+            syncPlayerProfileToArena();
         });
     </script>
 </body>
