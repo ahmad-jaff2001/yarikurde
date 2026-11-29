@@ -700,13 +700,24 @@ function initLudoPixi() {
   renderLudoTokens();
 }
 
+function getPerspectiveRotationRad() {
+  const me = ludoState.myColor || 'red';
+  if (me === 'yellow') return Math.PI;
+  if (me === 'green')  return -Math.PI / 2;
+  if (me === 'blue')   return Math.PI / 2;
+  return 0;
+}
+
 function refreshBoardOverlay() {
   if (!ludoPixiApp || !boardOverlayLayer) return;
   boardOverlayLayer.removeChildren();
   const tex = bakeBoardOverlayTexture();
   const sp = new PIXI.Sprite(tex);
+  sp.anchor.set(0.5);
+  sp.position.set(ludoPixiApp.screen.width / 2, ludoPixiApp.screen.height / 2);
   sp.width = ludoPixiApp.screen.width;
   sp.height = ludoPixiApp.screen.height;
+  sp.rotation = getPerspectiveRotationRad();
   boardOverlayLayer.addChild(sp);
 }
 
@@ -723,15 +734,29 @@ function getGlobalTrackIndex(color, step) {
   return (step + offset) % 52;
 }
 
+function applyPerspectivePoint(x, y) {
+  if (!ludoPixiApp) return { x, y };
+  const W = ludoPixiApp.screen.width;
+  const H = ludoPixiApp.screen.height;
+  const me = ludoState.myColor || 'red';
+  if (me === 'yellow') return { x: W - x, y: H - y };
+  if (me === 'green')  return { x: (y / H) * W, y: (1 - x / W) * H };
+  if (me === 'blue')   return { x: (1 - y / H) * W, y: (x / W) * H };
+  return { x, y };
+}
+
 function getStepPixelCoord(color, step, tokenIndex) {
   const { cw, ch } = getCellMetrics();
+  let rawX = 0;
+  let rawY = 0;
+  let key = '';
 
   if (step === -1) {
     const [sr, sc] = LUDO_BASE_SOCKETS[color][tokenIndex];
-    return { x: (sc + 0.5) * cw, y: (sr + 0.5) * ch, key: `base_${color}_${tokenIndex}` };
-  }
-
-  if (step >= 56) {
+    rawX = (sc + 0.5) * cw;
+    rawY = (sr + 0.5) * ch;
+    key = `base_${color}_${tokenIndex}`;
+  } else if (step >= 56) {
     const homeOffsets = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
     const [ox, oy] = homeOffsets[tokenIndex % 4];
     const centerTargets = {
@@ -741,20 +766,26 @@ function getStepPixelCoord(color, step, tokenIndex) {
       blue:   [7.5,  8.15]
     };
     const [cr, cc] = centerTargets[color] || [7.5, 7.5];
-    return { x: (cc + ox) * cw, y: (cr + oy) * ch, key: `home_${color}_${tokenIndex}` };
-  }
-
-  if (step >= 51) {
+    rawX = (cc + ox) * cw;
+    rawY = (cr + oy) * ch;
+    key = `home_${color}_${tokenIndex}`;
+  } else if (step >= 51) {
     const hIdx = step - 51;
     const [hr, hc] = LUDO_HOME_PATHS[color][hIdx];
-    return { x: (hc + 0.5) * cw, y: (hr + 0.5) * ch, key: `h_${color}_${hIdx}` };
+    rawX = (hc + 0.5) * cw;
+    rawY = (hr + 0.5) * ch;
+    key = `h_${color}_${hIdx}`;
+  } else {
+    const globalIdx = getGlobalTrackIndex(color, step);
+    const [r, c] = LUDO_MAIN_PATH[globalIdx];
+    rawX = (c + 0.5) * cw;
+    rawY = (r + 0.5) * ch;
+    key = `m_${globalIdx}`;
   }
 
-  const globalIdx = getGlobalTrackIndex(color, step);
-  const [r, c] = LUDO_MAIN_PATH[globalIdx];
-  return { x: (c + 0.5) * cw, y: (r + 0.5) * ch, key: `m_${globalIdx}` };
+  const pt = applyPerspectivePoint(rawX, rawY);
+  return { x: pt.x, y: pt.y, key };
 }
-
 function getActiveSelectedDieValue() {
   if (ludoState.diceQueue.length === 0) return null;
   if (ludoState.selectedQueueIdx < 0 || ludoState.selectedQueueIdx >= ludoState.diceQueue.length) {
