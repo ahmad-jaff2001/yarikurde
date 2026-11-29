@@ -51,9 +51,9 @@
                 radial-gradient(circle at 50% 78%, rgba(29, 78, 216, 0.5) 0%, transparent 65%),
                 linear-gradient(180deg, #0e4ab3 0%, #072972 52%, #041646 100%);
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
-            padding: 16px;
+            padding: 10px 14px;
             overflow-y: auto;
             transition: opacity 0.25s ease, transform 0.25s ease;
         }
@@ -64,17 +64,16 @@
             transform: scale(1.04);
         }
 
-        /* دوگمەی داخستنی سووری گۆشەی سەرەوە هاوشێوەی وێنەکە */
         .yalla-red-close-ribbon {
             position: fixed;
-            top: 18px;
+            top: 14px;
             right: 0;
-            width: 78px;
-            height: 54px;
+            width: 68px;
+            height: 46px;
             background: linear-gradient(180deg, #ff4b4b 0%, #c81e1e 58%, #991b1b 100%);
             border: 2.5px solid #fca5a5;
             border-right: none;
-            border-radius: 16px 0 0 16px;
+            border-radius: 14px 0 0 14px;
             clip-path: polygon(18% 0%, 100% 0%, 100% 100%, 18% 100%, 0% 50%);
             display: flex;
             align-items: center;
@@ -86,13 +85,11 @@
             transition: transform 0.14s ease;
         }
 
-        .yalla-red-close-ribbon:active {
-            transform: scale(0.93);
-        }
+        .yalla-red-close-ribbon:active { transform: scale(0.93); }
 
         .yalla-red-close-ribbon span {
             color: #fde047;
-            font-size: 28px;
+            font-size: 24px;
             font-weight: 900;
             line-height: 1;
             text-shadow: 0 3px 4px rgba(127, 29, 29, 0.9);
@@ -101,27 +98,27 @@
 
         .yalla-select-stage {
             width: 100%;
-            max-width: 440px;
+            max-width: 380px;
             display: flex;
             flex-direction: column;
-            gap: 18px;
-            padding: 36px 4px 14px;
+            gap: 10px;
+            padding: 24px 4px 12px;
+            margin: auto;
         }
 
-        /* ٢ کارتە گەورەکەی سەرەوە (2 - 1 ON 1 و 4 Players) */
         .yalla-players-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
+            gap: 12px;
             align-items: end;
-            margin-top: 10px;
-            margin-bottom: 6px;
+            margin-top: 14px;
+            margin-bottom: 2px;
         }
 
         .yalla-pcount-card {
             position: relative;
-            height: 132px;
-            border-radius: 22px;
+            height: 96px;
+            border-radius: 18px;
             background: linear-gradient(180deg, rgba(16, 58, 138, 0.92) 0%, rgba(10, 37, 94, 0.96) 100%);
             border: 2.5px solid rgba(96, 165, 250, 0.38);
             border-bottom: 5px solid rgba(5, 20, 58, 0.9);
@@ -131,7 +128,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: flex-end;
-            padding: 14px 10px 15px;
+            padding: 8px 8px 10px;
             box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 2px 3px rgba(255, 255, 255, 0.15);
             transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
@@ -150,26 +147,25 @@
                 inset 0 2px 5px rgba(255, 255, 255, 0.75);
         }
 
-        /* سێگۆشە درەوشاوەکەی ژێر کارتی هەڵبژێردراو */
         .yalla-pcount-card.selected::after {
             content: '';
             position: absolute;
-            bottom: -18px;
+            bottom: -15px;
             left: 50%;
             transform: translateX(-50%);
             width: 0;
             height: 0;
-            border-left: 15px solid transparent;
-            border-right: 15px solid transparent;
-            border-top: 15px solid #38bdf8;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 12px solid #38bdf8;
             filter: drop-shadow(0 4px 8px rgba(0, 210, 255, 0.85));
         }
 
         .yalla-pcount-art {
             position: absolute;
-            top: -34px;
+            top: -28px;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translateX(-50%) scale(0.76);
             width: 138px;
             height: 98px;
             display: flex;
@@ -180,27 +176,25 @@
         }
 
         .yalla-pcount-title {
-            font-size: 21px;
+            font-size: 16px;
             font-weight: 900;
             letter-spacing: 0.2px;
             text-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
             z-index: 2;
         }
 
-        /* چوارچێوە شووشەییەکانی ناوەڕاست بە لێواری زێڕین */
         .yalla-gold-frame {
             position: relative;
             background: linear-gradient(180deg, rgba(8, 37, 99, 0.92) 0%, rgba(5, 24, 71, 0.96) 100%);
             border: 2.5px solid rgba(251, 191, 36, 0.72);
-            border-radius: 26px;
-            padding: 18px 16px 20px;
+            border-radius: 20px;
+            padding: 12px 12px 14px;
             box-shadow:
                 0 14px 32px rgba(0, 0, 0, 0.58),
                 inset 0 2px 12px rgba(0, 0, 0, 0.55),
                 0 0 18px rgba(251, 191, 36, 0.14);
         }
 
-        /* درەوشانەوەی زێڕینی سەرەوەی چوارچێوەکە */
         .yalla-gold-frame::before {
             content: '';
             position: absolute;
@@ -216,25 +210,25 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            margin-bottom: 16px;
+            gap: 8px;
+            margin-bottom: 10px;
         }
 
         .yalla-frame-header h2 {
-            font-size: 22px;
+            font-size: 17px;
             font-weight: 900;
             color: #ffffff;
             text-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
         }
 
         .yalla-q-btn {
-            width: 34px;
-            height: 34px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%);
             border: 2px solid #bfdbfe;
             color: #ffffff;
-            font-size: 18px;
+            font-size: 15px;
             font-weight: 900;
             display: inline-flex;
             align-items: center;
@@ -244,26 +238,23 @@
             flex-shrink: 0;
         }
 
-        .yalla-q-btn:active {
-            transform: scale(0.92);
-        }
+        .yalla-q-btn:active { transform: scale(0.92); }
 
-        /* ٤ دوگمەی جۆری یاری (Classic, Arrow, Quick, Master) */
         .yalla-modes-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 14px;
+            gap: 10px;
         }
 
         .yalla-mode-pill {
             position: relative;
-            height: 64px;
-            border-radius: 18px;
+            height: 48px;
+            border-radius: 14px;
             background: linear-gradient(180deg, #2b8aff 0%, #0c59cf 55%, #0742a3 100%);
             border: 2.5px solid #7dd3fc;
-            border-bottom: 5.5px solid #04286b;
+            border-bottom: 5px solid #04286b;
             color: #ffffff;
-            font-size: 20px;
+            font-size: 16px;
             font-weight: 900;
             cursor: pointer;
             display: flex;
@@ -277,15 +268,12 @@
             transition: transform 0.12s ease, box-shadow 0.15s ease;
         }
 
-        .yalla-mode-pill:active {
-            transform: translateY(2px);
-        }
+        .yalla-mode-pill:active { transform: translateY(2px); }
 
-        /* دوگمەی هەڵبژێردراو بە ڕەنگی زێڕین و نیشانەی سوور لە گۆشەکەیدا */
         .yalla-mode-pill.selected {
             background: linear-gradient(180deg, #fff078 0%, #f59e0b 55%, #d97706 100%);
             border: 2.5px solid #fef9c3;
-            border-bottom: 5.5px solid #92400e;
+            border-bottom: 5px solid #92400e;
             color: #451a03;
             text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
             box-shadow:
@@ -299,39 +287,36 @@
             position: absolute;
             top: 0;
             left: 0;
-            width: 38px;
-            height: 38px;
+            width: 32px;
+            height: 32px;
             background: linear-gradient(135deg, #fef08a 0%, #fde047 50%, transparent 51%);
-            border-top-left-radius: 15px;
+            border-top-left-radius: 12px;
             pointer-events: none;
         }
 
-        .yalla-mode-pill.selected .yalla-corner-check {
-            display: block;
-        }
+        .yalla-mode-pill.selected .yalla-corner-check { display: block; }
 
         .yalla-corner-check i {
             position: absolute;
-            top: 5px;
-            left: 6px;
-            font-size: 14px;
+            top: 4px;
+            left: 5px;
+            font-size: 12px;
             color: #dc2626;
             font-weight: 900;
             filter: drop-shadow(0 1px 0 #ffffff);
         }
 
-        /* باجی ئاگرینی HOT */
         .yalla-hot-flame {
             position: absolute;
-            top: -15px;
-            right: -8px;
+            top: -13px;
+            right: -6px;
             background: linear-gradient(180deg, #fde047 0%, #f97316 45%, #dc2626 100%);
             border: 2px solid #fef08a;
             color: #ffffff;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 900;
-            padding: 2px 8px 1px;
-            border-radius: 12px 12px 12px 2px;
+            padding: 1px 7px;
+            border-radius: 10px 10px 10px 2px;
             box-shadow: 0 4px 12px rgba(220, 38, 38, 0.75);
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
             display: flex;
@@ -340,13 +325,12 @@
             z-index: 4;
         }
 
-        /* شریتی زاری جادوویی (Magic) */
         .yalla-bar-frame {
             position: relative;
             background: linear-gradient(180deg, rgba(8, 37, 99, 0.92) 0%, rgba(5, 24, 71, 0.96) 100%);
             border: 2.5px solid rgba(251, 191, 36, 0.72);
-            border-radius: 22px;
-            padding: 12px 18px;
+            border-radius: 18px;
+            padding: 8px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -356,9 +340,9 @@
         }
 
         .yalla-magic-check-btn {
-            width: 46px;
-            height: 46px;
-            border-radius: 13px;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
             background: linear-gradient(180deg, #071e54 0%, #041236 100%);
             border: 2.5px solid #3b82f6;
             display: flex;
@@ -369,7 +353,7 @@
         }
 
         .yalla-magic-check-btn i {
-            font-size: 27px;
+            font-size: 21px;
             color: #22c55e;
             filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
             transition: transform 0.15s ease;
@@ -378,23 +362,22 @@
         .yalla-magic-center {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 10px;
             cursor: pointer;
         }
 
         .yalla-magic-title {
-            font-size: 22px;
+            font-size: 17px;
             font-weight: 900;
             color: #ffffff;
             text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
         }
 
-        /* شریتی بڕی گرەو (- 500 +) */
         .yalla-bet-btn {
-            width: 58px;
-            height: 54px;
-            border-radius: 15px;
-            font-size: 30px;
+            width: 46px;
+            height: 42px;
+            border-radius: 12px;
+            font-size: 24px;
             font-weight: 900;
             display: flex;
             align-items: center;
@@ -403,14 +386,12 @@
             transition: transform 0.12s ease;
         }
 
-        .yalla-bet-btn:active {
-            transform: translateY(2px);
-        }
+        .yalla-bet-btn:active { transform: translateY(2px); }
 
         .yalla-bet-btn.minus {
             background: linear-gradient(180deg, #94a3b8 0%, #64748b 55%, #475569 100%);
             border: 2.5px solid #cbd5e1;
-            border-bottom: 5px solid #334155;
+            border-bottom: 4px solid #334155;
             color: #ffffff;
             box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.45);
         }
@@ -418,7 +399,7 @@
         .yalla-bet-btn.plus {
             background: linear-gradient(180deg, #ffe047 0%, #f59e0b 55%, #d97706 100%);
             border: 2.5px solid #fef08a;
-            border-bottom: 5px solid #92400e;
+            border-bottom: 4px solid #92400e;
             color: #ffffff;
             text-shadow: 0 2px 4px rgba(146, 64, 14, 0.9);
             box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45), inset 0 2px 3px #ffffff;
@@ -426,8 +407,8 @@
 
         .yalla-bet-well {
             flex: 1;
-            margin: 0 12px;
-            height: 50px;
+            margin: 0 10px;
+            height: 40px;
             border-radius: 999px;
             background: #04153d;
             border: 2px solid rgba(59, 130, 246, 0.35);
@@ -435,13 +416,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
-            padding: 0 16px;
+            gap: 10px;
+            padding: 0 12px;
         }
 
         .yalla-gold-coin-icon {
-            width: 36px;
-            height: 36px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             background: radial-gradient(circle at 30% 30%, #fffbeb 0%, #fde047 35%, #f59e0b 75%, #b45309 100%);
             border: 2px solid #fef08a;
@@ -450,56 +431,53 @@
             align-items: center;
             justify-content: center;
             color: #92400e;
-            font-size: 18px;
+            font-size: 14px;
             font-weight: 900;
             flex-shrink: 0;
         }
 
         .yalla-bet-amount {
-            font-size: 27px;
+            font-size: 21px;
             font-weight: 900;
             color: #ffffff;
             letter-spacing: 0.5px;
             text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
         }
 
-        /* نووسینی خوارەوە پێش دوگمەی دەستپێکردن */
         .yalla-exp-note {
             text-align: center;
-            font-size: 14.5px;
+            font-size: 12.5px;
             font-weight: 800;
             color: #e0f2fe;
             text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
-            margin-top: -2px;
         }
 
-        /* دوگمە زەبەلاحە زێڕینەکەی دەستپێکردن (Start) */
         .yalla-giant-start-btn {
             align-self: center;
-            width: 76%;
-            max-width: 320px;
-            height: 74px;
+            width: 72%;
+            max-width: 280px;
+            height: 54px;
             border-radius: 999px;
             background: linear-gradient(180deg, #fff37a 0%, #fbbf24 42%, #f59e0b 78%, #d97706 100%);
             border: 3px solid #fef9c3;
-            border-bottom: 7px solid #92400e;
+            border-bottom: 6px solid #92400e;
             color: #5c1904;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 900;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             box-shadow:
-                0 14px 30px rgba(0, 0, 0, 0.65),
-                0 0 28px rgba(251, 191, 36, 0.55),
+                0 12px 26px rgba(0, 0, 0, 0.65),
+                0 0 24px rgba(251, 191, 36, 0.55),
                 inset 0 3px 6px #ffffff;
             text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
             transition: transform 0.12s ease, box-shadow 0.12s ease;
         }
 
         .yalla-giant-start-btn:active {
-            transform: translateY(4px);
+            transform: translateY(3px);
             border-bottom-width: 3px;
         }
 
@@ -611,11 +589,7 @@
             flex-shrink: 0;
         }
 
-        .opp-avatar-ring img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        .opp-avatar-ring img { width: 100%; height: 100%; object-fit: cover; }
 
         .panel-active-turn {
             box-shadow: 0 0 20px #fde047, 0 0 8px #ffffff !important;
@@ -630,18 +604,8 @@
             box-shadow: 0 4px 10px rgba(0,0,0,0.5);
         }
 
-        .p-name {
-            font-size: 11px;
-            font-weight: 900;
-            color: #ffffff;
-            white-space: nowrap;
-        }
-
-        .p-crowns {
-            font-size: 10px;
-            font-weight: 800;
-            color: #fde047;
-        }
+        .p-name { font-size: 11px; font-weight: 900; color: #ffffff; white-space: nowrap; }
+        .p-crowns { font-size: 10px; font-weight: 800; color: #fde047; }
 
         #ludoBoard {
             position: absolute;
@@ -655,6 +619,7 @@
             z-index: 20;
             touch-action: none;
             overflow: hidden;
+            background: #ffffff;
         }
 
         #ludoBoard canvas {
@@ -688,11 +653,7 @@
             flex-shrink: 0;
         }
 
-        .my-avatar-ring img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        .my-avatar-ring img { width: 100%; height: 100%; object-fit: cover; }
 
         .dice-container {
             position: relative;
@@ -725,9 +686,7 @@
             100% { transform: rotate(360deg) scale(1); }
         }
 
-        .dice-rolling {
-            animation: diceSpin3D 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-        }
+        .dice-rolling { animation: diceSpin3D 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 
         .timer-pill {
             font-family: monospace;
@@ -842,10 +801,7 @@
             white-space: nowrap;
         }
 
-        .speech-bubble.show {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
+        .speech-bubble.show { opacity: 1; transform: translateY(0) scale(1); }
 
         .arena-bottom-bar {
             position: absolute;
@@ -947,9 +903,11 @@
             background: linear-gradient(160deg, #102a6b 0%, #071336 100%);
             border: 2.5px solid #ffd000;
             border-radius: 26px;
-            padding: 22px;
+            padding: 20px;
             box-shadow: 0 22px 55px rgba(0, 0, 0, 0.9);
             text-align: center;
+            max-height: 85dvh;
+            overflow-y: auto;
         }
 
         .win-btn {
@@ -960,69 +918,39 @@
             border: 2px solid #fef08a;
             border-bottom: 4px solid #92400e;
             border-radius: 16px;
-            padding: 12px;
+            padding: 11px;
             width: 100%;
             cursor: pointer;
             margin-top: 12px;
         }
 
         .hidden { display: none !important; }
-        /* ڕێکخستنەوەی قەبارە تا هەموو شاشەکە بە تەواوی دەربکەوێت */
-        .yalla-select-screen { align-items: flex-start; padding: 10px 14px; }
-        .yalla-select-stage { max-width: 380px; gap: 10px; padding: 24px 4px 10px; margin: auto; }
-        .yalla-players-grid { gap: 12px; margin-top: 14px; margin-bottom: 2px; }
-        .yalla-pcount-card { height: 96px; padding: 8px 8px 10px; border-radius: 18px; }
-        .yalla-pcount-art { top: -28px; transform: translateX(-50%) scale(0.76); }
-        .yalla-pcount-title { font-size: 16px; }
-        .yalla-gold-frame { padding: 12px 12px 14px; border-radius: 20px; }
-        .yalla-frame-header { margin-bottom: 10px; }
-        .yalla-frame-header h2 { font-size: 17px; }
-        .yalla-q-btn { width: 28px; height: 28px; font-size: 15px; }
-        .yalla-modes-grid { gap: 10px; }
-        .yalla-mode-pill { height: 48px; font-size: 16px; border-radius: 14px; }
-        .yalla-bar-frame { padding: 8px 14px; border-radius: 18px; }
-        .yalla-magic-check-btn { width: 38px; height: 38px; }
-        .yalla-magic-check-btn i { font-size: 21px; }
-        .yalla-magic-title { font-size: 17px; }
-        .yalla-bet-btn { width: 46px; height: 42px; font-size: 24px; border-radius: 12px; }
-        .yalla-bet-well { height: 40px; }
-        .yalla-gold-coin-icon { width: 28px; height: 28px; font-size: 14px; }
-        .yalla-bet-amount { font-size: 21px; }
-        .yalla-exp-note { font-size: 12.5px; }
-        .yalla-giant-start-btn { height: 54px; font-size: 22px; width: 72%; }
     </style>
 </head>
 <body>
 
     <!-- =========================================================
-         قۆناغی ١: شاشەی ڕاستەوخۆی هەڵبژاردنی مۆدی ئۆنڵاین (هاوشێوەی یەڵا لۆدۆ)
+         قۆناغی ١: شاشەی ڕاستەوخۆی هەڵبژاردنی مۆدی ئۆنڵاین
          ========================================================= -->
     <section id="ludoVisualModeScreen" class="yalla-select-screen">
-        <!-- دوگمەی داخستنی سووری گۆشەی سەرەوە -->
         <button class="yalla-red-close-ribbon" onclick="window.location.href='index.html'" title="گەڕانەوە">
             <span>✖</span>
         </button>
 
         <div class="yalla-select-stage">
-            <!-- ٢ کارتە گەورەکەی ژمارەی یاریزانان (2 و 4) -->
             <div class="yalla-players-grid">
-                <!-- کارتی ٢ یاریزان (١ بەرامبەر ١) -->
                 <button id="msCard2P" class="yalla-pcount-card selected" onclick="selectVisualPlayers(2)">
                     <div class="yalla-pcount-art">
                         <svg width="136" height="96" viewBox="0 0 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- پوولی سووری چەپ -->
                             <circle cx="38" cy="40" r="22" fill="#dc2626" stroke="#fecaca" stroke-width="3"/>
                             <circle cx="38" cy="40" r="14" fill="#991b1b" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 4"/>
-                            <!-- زاری زەردی ژێرەوە -->
                             <rect x="20" y="54" width="22" height="22" rx="5" transform="rotate(-14 20 54)" fill="#facc15" stroke="#fef08a" stroke-width="2"/>
                             <circle cx="29" cy="61" r="2.2" fill="#713f12"/>
                             <circle cx="36" cy="67" r="2.2" fill="#713f12"/>
-                            <!-- زاری سەوزی ڕاست -->
                             <rect x="88" y="42" width="25" height="25" rx="6" transform="rotate(18 88 42)" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
                             <circle cx="94" cy="52" r="2.3" fill="#ffffff"/>
                             <circle cx="101" cy="59" r="2.3" fill="#ffffff"/>
                             <circle cx="91" cy="62" r="2.3" fill="#ffffff"/>
-                            <!-- ژمارە ٢ـی ٣ ڕەهەندی شین -->
                             <defs>
                                 <linearGradient id="num2Grad" x1="0" y1="10" x2="0" y2="84" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#e0f2fe"/>
@@ -1037,22 +965,17 @@
                     <span class="yalla-pcount-title">١ بەرامبەر ١</span>
                 </button>
 
-                <!-- کارتی ٤ یاریزان -->
                 <button id="msCard4P" class="yalla-pcount-card" onclick="selectVisualPlayers(4)">
                     <div class="yalla-pcount-art">
                         <svg width="136" height="96" viewBox="0 0 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- زاری زەردی چەپ -->
                             <rect x="18" y="34" width="25" height="25" rx="6" transform="rotate(-16 18 34)" fill="#facc15" stroke="#fef08a" stroke-width="2"/>
                             <circle cx="28" cy="43" r="2.2" fill="#b91c1c"/>
                             <circle cx="36" cy="49" r="2.2" fill="#713f12"/>
-                            <!-- زاری شینی ناوەڕاست -->
                             <rect x="64" y="18" width="24" height="24" rx="6" transform="rotate(10 64 18)" fill="#3b82f6" stroke="#93c5fd" stroke-width="2"/>
                             <circle cx="75" cy="30" r="2.3" fill="#ffffff"/>
-                            <!-- زاری سووری ڕاست -->
                             <rect x="92" y="42" width="25" height="25" rx="6" transform="rotate(14 92 42)" fill="#ef4444" stroke="#fca5a5" stroke-width="2"/>
                             <circle cx="99" cy="52" r="2.3" fill="#ffffff"/>
                             <circle cx="106" cy="60" r="2.3" fill="#ffffff"/>
-                            <!-- ژمارە ٤ـی ٣ ڕەهەندی زێڕین -->
                             <defs>
                                 <linearGradient id="num4Grad" x1="0" y1="10" x2="0" y2="84" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#fef9c3"/>
@@ -1068,11 +991,10 @@
                 </button>
             </div>
 
-            <!-- چوارچێوەی هەڵبژاردنی مۆد (Select Mode) -->
             <div class="yalla-gold-frame">
                 <div class="yalla-frame-header">
                     <h2>جۆری یاری هەڵبژێرە</h2>
-                    <button class="yalla-q-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• کلاسیک: یاسای فەرمیی یەڵا لۆدۆ بە کۆکردنەوەی زاری ٦.\n• مۆدی تیر: تیری کورتبڕ، تیری پێچەوانە، مووشەک و زاری زیادە لەسەر تەختەکە چالاک دەبن.\n• خێرا: هەر یاریزانێک یەکەم داش بگەیەنێتە تاج دەبێتە براوە.\n• مامۆستا: ٢ داشی هاوڕەنگ بەیەکەوە دەبنە دیوار، و پێش چوونە ژوورەوە بۆ تاج دەبێت داشێکی بەرامبەر بکوژیت.')">?</button>
+                    <button class="yalla-q-btn" onclick="openLudoRulesModal()">?</button>
                 </div>
 
                 <div class="yalla-modes-grid">
@@ -1099,14 +1021,13 @@
                 </div>
             </div>
 
-            <!-- شریتی زاری جادوویی (Magic) -->
             <div class="yalla-bar-frame">
                 <button class="yalla-magic-check-btn" onclick="toggleVisualMagicDice()" aria-label="زاری جادوویی">
                     <i id="msMagicCheckMark" class="fa-solid fa-check"></i>
                 </button>
 
                 <div class="yalla-magic-center" onclick="toggleVisualMagicDice()">
-                    <svg width="52" height="52" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 12px rgba(250,204,21,0.85));">
+                    <svg width="42" height="42" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 10px rgba(250,204,21,0.85));">
                         <rect x="7" y="7" width="40" height="40" rx="11" transform="rotate(-10 7 7)" fill="url(#magicDieG)" stroke="#fef9c3" stroke-width="2.5"/>
                         <defs>
                             <linearGradient id="magicDieG" x1="7" y1="7" x2="47" y2="47" gradientUnits="userSpaceOnUse">
@@ -1127,7 +1048,6 @@
                 <button class="yalla-q-btn" onclick="openLudoInfoModal('زاری جادوویی', 'کاتێک زاری جادوویی چالاک بێت، لە ناو یارییەکەدا دەتوانیت ژمارەی دڵخوازی زار (١ تا ٦) هەڵبژێریت و هەروەها بە ٢ ئەڵماس زار هەڵبدەیتەوە!')">?</button>
             </div>
 
-            <!-- شریتی بڕی گرەوی گۆڵد (- 500 +) -->
             <div class="yalla-bar-frame">
                 <button class="yalla-bet-btn minus" onclick="changeVisualBet(-1)">−</button>
 
@@ -1141,7 +1061,6 @@
 
             <div class="yalla-exp-note">یاریی ڕاستەوخۆی ئۆنڵاین • خەڵاتی دووقات چالاکە</div>
 
-            <!-- دوگمەی زەبەلاحی دەستپێکردن (Start) -->
             <button class="yalla-giant-start-btn" onclick="launchVisualSelectedMatch()">
                 دەستپێکردن
             </button>
@@ -1154,7 +1073,7 @@
     <main class="clean-arena-stage">
         <div class="arena-top-bar">
             <button class="royal-mini-btn" onclick="backToLudoLobby()" title="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button>
-            <button class="royal-mini-btn" onclick="openLudoInfoModal('🏆 یاساکانی یەڵا لۆدۆ', '• هاتنی ٦: زارەکە کۆدەبێتەوە و دووبارە زار هەڵدەدەیتەوە پێش جووڵە.\n• ٣ شەش لەسەریەک: نۆرە دەسووتێنێت مەگەر بە ٢ ئەڵماس دوگمەی (2 💎) دابگریت.\n• کوشتن و تاج: هەر یەکەیان زارێکی زیادەت پێ دەبەخشێت.')" title="یاساکان"><i class="fa-solid fa-scroll"></i></button>
+            <button class="royal-mini-btn" onclick="openLudoRulesModal()" title="یاساکان"><i class="fa-solid fa-scroll"></i></button>
 
             <div class="arena-status-pill">
                 <span id="ludoTurnBadge" class="turn-badge">نۆرەی تۆیە (سوور)</span>
@@ -1231,10 +1150,10 @@
     <div id="ludoModeSelectModal" class="sub-modal-backdrop hidden">
         <div class="sub-modal-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3 id="modeModalTitle" style="font-size:19px; font-weight:900; color:#ffd000;">✨ یاری کوردی</h3>
-                <button onclick="closeLudoModeModal()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:34px; height:34px; border-radius:50%; cursor:pointer; font-weight:900;">✕</button>
+                <h3 id="modeModalTitle" style="font-size:18px; font-weight:900; color:#ffd000;">✨ یاساکانی لودۆ</h3>
+                <button onclick="closeLudoModeModal()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-weight:900;">✕</button>
             </div>
-            <p id="modeModalDesc" style="font-size:14px; color:#e2e8f0; line-height:1.85; white-space:pre-line; text-align:right; margin: 10px 0;"></p>
+            <p id="modeModalDesc" style="font-size:13px; color:#e2e8f0; line-height:1.85; white-space:pre-line; text-align:right; margin: 8px 0;"></p>
             <button class="win-btn" onclick="closeLudoModeModal()">باشە</button>
         </div>
     </div>
@@ -1242,18 +1161,19 @@
     <!-- پەنجەرەی کۆتایی یاری -->
     <div id="ludoWinModal" class="win-modal-backdrop hidden">
         <div class="win-modal-card">
-            <div id="ludoWinIcon" style="font-size: 56px; margin-bottom: 8px;">🏆</div>
-            <h2 id="ludoWinTitle" style="font-size: 25px; font-weight: 900; color: #ffd000; margin-bottom: 6px;">پیرۆزە پاڵەوان!</h2>
-            <p id="ludoWinDesc" style="font-size: 14px; color: #cbd5e1; line-height: 1.65;"></p>
-            <button class="win-btn" onclick="closeLudoWinModal(); backToLudoLobby();">🔄 یارییەکی نوێ</button>
+            <div id="ludoWinIcon" style="font-size: 54px; margin-bottom: 8px;">🏆</div>
+            <h2 id="ludoWinTitle" style="font-size: 24px; font-weight: 900; color: #ffd000; margin-bottom: 6px;">پیرۆزە پاڵەوان!</h2>
+            <p id="ludoWinDesc" style="font-size: 13.5px; color: #cbd5e1; line-height: 1.65;"></p>
+            <button class="win-btn" onclick="closeLudoWinModal()">🔄 یارییەکی نوێ</button>
         </div>
     </div>
 
-    <!-- سکریپتەکان -->
+    <!-- سکریپتەکان بە ڕیزبەندیی دروست -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="wallet-engine.js"></script>
     <script src="online-engine.js"></script>
+    <script src="wallet-engine.js"></script>
     <script src="ludo-engine.js"></script>
     <script>
         const LUDO_BET_LEVELS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
@@ -1264,6 +1184,18 @@
             magicDice: true,
             betIndex: 2
         };
+
+        function openLudoRulesModal() {
+            const rulesText =
+                '• دەرچوون لە ماڵ: تەنها بە ژمارە (٦) داش لە ماڵ دەردەچێت.\n' +
+                '• بردنەوە: دەبێت هەر ٤ داشەکەت پێش ڕکابەر بگەیەنیتە سێگۆشەی ناوەڕاست.\n' +
+                '• زاری شەشی سەر تەختە 🎲: گەر داشەکەت بچێتە سەری، زاری داهاتووت دڵنیا دەبێتە (٦) و نیشانەکە دەچێتە خانەیەکی تر.\n' +
+                '• ساروخ 🚀: گەر داشەکەت بچێتە سەری، بە خێرایی لە ١ تا ٨ خانە (بە هەڕەمەکی) دەتباتە پێش و شوێنی ساروخەکە دەگۆڕێت.\n' +
+                '• تیری کورتبڕ 🏹: گەر داشەکەت بچێتە سەر تیرێک، باز دەداتە پێش و نۆرەیەکی زیادەت پێ دەدات.\n' +
+                '• خانە ئەمنەکان ⭐: خانەی دەستپێک و ئەستێرەکان ئەمنن و کەس کەس ناکوژێت.\n' +
+                '• دوو داش لەسەریەک 🛡️: گەر ٢ داشی خۆت لە یەک خانەدا بن، ئەو خانەیە ئەمنە و ڕکابەر ناتوانێت لەسەری بنیشێتەوە.';
+            openLudoInfoModal('🏆 یاساکانی یاری لۆدۆ', rulesText);
+        }
 
         function toggleReactionsPopup() {
             document.getElementById('iceReactionsPopup')?.classList.toggle('hidden');
@@ -1320,7 +1252,7 @@
             if (betEl) betEl.textContent = betVal.toLocaleString('en-US');
         }
 
-       function launchVisualSelectedMatch() {
+        function launchVisualSelectedMatch() {
             const cfg = window.ludoMatchConfig;
             cfg.opponent = 'online';
             const betVal = LUDO_BET_LEVELS[cfg.betIndex] || 500;
@@ -1352,7 +1284,6 @@
 
             document.getElementById('ludoVisualModeScreen')?.classList.add('hidden-screen');
 
-            // کێشانی یاریگای لودۆ یەکسەر تا شاشەکە بەتاڵ نەبێت
             if (typeof initLudoPixi === 'function') {
                 initLudoPixi();
             }
@@ -1412,10 +1343,12 @@
                     if (p.gold !== undefined) {
                         localStorage.setItem('yk_gold', String(p.gold));
                         localStorage.setItem('yk_player_gold', String(p.gold));
+                        localStorage.setItem('yk_wallet_gold', String(p.gold));
                     }
                     if (p.diamonds !== undefined) {
                         localStorage.setItem('yk_diamonds', String(p.diamonds));
                         localStorage.setItem('yk_player_diamonds', String(p.diamonds));
+                        localStorage.setItem('yk_wallet_diamonds', String(p.diamonds));
                     }
                 });
             }
