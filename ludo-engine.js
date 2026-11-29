@@ -2269,6 +2269,9 @@ window.addEventListener('DOMContentLoaded', () => {
     magicDice: true,
     betIndex: 2
   };
+  setTimeout(() => {
+    if (typeof initLudoPixi === 'function') initLudoPixi();
+  }, 150);
 });
 
 window.addEventListener('beforeunload', () => {

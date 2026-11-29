@@ -967,6 +967,29 @@
         }
 
         .hidden { display: none !important; }
+        /* ڕێکخستنەوەی قەبارە تا هەموو شاشەکە بە تەواوی دەربکەوێت */
+        .yalla-select-screen { align-items: flex-start; padding: 10px 14px; }
+        .yalla-select-stage { max-width: 380px; gap: 10px; padding: 24px 4px 10px; margin: auto; }
+        .yalla-players-grid { gap: 12px; margin-top: 14px; margin-bottom: 2px; }
+        .yalla-pcount-card { height: 96px; padding: 8px 8px 10px; border-radius: 18px; }
+        .yalla-pcount-art { top: -28px; transform: translateX(-50%) scale(0.76); }
+        .yalla-pcount-title { font-size: 16px; }
+        .yalla-gold-frame { padding: 12px 12px 14px; border-radius: 20px; }
+        .yalla-frame-header { margin-bottom: 10px; }
+        .yalla-frame-header h2 { font-size: 17px; }
+        .yalla-q-btn { width: 28px; height: 28px; font-size: 15px; }
+        .yalla-modes-grid { gap: 10px; }
+        .yalla-mode-pill { height: 48px; font-size: 16px; border-radius: 14px; }
+        .yalla-bar-frame { padding: 8px 14px; border-radius: 18px; }
+        .yalla-magic-check-btn { width: 38px; height: 38px; }
+        .yalla-magic-check-btn i { font-size: 21px; }
+        .yalla-magic-title { font-size: 17px; }
+        .yalla-bet-btn { width: 46px; height: 42px; font-size: 24px; border-radius: 12px; }
+        .yalla-bet-well { height: 40px; }
+        .yalla-gold-coin-icon { width: 28px; height: 28px; font-size: 14px; }
+        .yalla-bet-amount { font-size: 21px; }
+        .yalla-exp-note { font-size: 12.5px; }
+        .yalla-giant-start-btn { height: 54px; font-size: 22px; width: 72%; }
     </style>
 </head>
 <body>
@@ -1297,14 +1320,23 @@
             if (betEl) betEl.textContent = betVal.toLocaleString('en-US');
         }
 
-        function launchVisualSelectedMatch() {
+       function launchVisualSelectedMatch() {
             const cfg = window.ludoMatchConfig;
             cfg.opponent = 'online';
             const betVal = LUDO_BET_LEVELS[cfg.betIndex] || 500;
 
-            let currentGold = Number(localStorage.getItem('yk_gold') || localStorage.getItem('yk_player_gold') || 0);
-            if (window.YariWallet && YariWallet.gold !== undefined) {
-                currentGold = Number(YariWallet.gold);
+            let currentGold = Number(
+                localStorage.getItem('yk_wallet_gold') ||
+                localStorage.getItem('yk_gold') ||
+                localStorage.getItem('yk_player_gold') ||
+                5000
+            );
+            if (window.YariWallet) {
+                if (typeof YariWallet.getBalance === 'function' && YariWallet.getBalance().gold !== undefined) {
+                    currentGold = Number(YariWallet.getBalance().gold);
+                } else if (YariWallet.gold !== undefined) {
+                    currentGold = Number(YariWallet.gold);
+                }
             }
 
             if (currentGold < betVal) {
@@ -1319,6 +1351,11 @@
             }));
 
             document.getElementById('ludoVisualModeScreen')?.classList.add('hidden-screen');
+
+            // کێشانی یاریگای لودۆ یەکسەر تا شاشەکە بەتاڵ نەبێت
+            if (typeof initLudoPixi === 'function') {
+                initLudoPixi();
+            }
 
             if (typeof openLudoOnlineLobby === 'function') {
                 openLudoOnlineLobby();
