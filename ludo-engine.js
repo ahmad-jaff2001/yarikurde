@@ -17,12 +17,7 @@ const LUDO_MAIN_PATH = [
   [14,7],[14,6]
 ];
 
-const LUDO_START_OFFSETS = {
-  red:    0,
-  green:  13,
-  yellow: 26,
-  blue:   39
-};
+const LUDO_START_OFFSETS = { red: 0, green: 13, yellow: 26, blue: 39 };
 
 const LUDO_HOME_PATHS = {
   red:    [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
@@ -83,12 +78,7 @@ const ludoState = {
     yellow: [-1, -1, -1, -1],
     blue:   [-1, -1, -1, -1]
   },
-  hasCaptured: {
-    red:    false,
-    green:  false,
-    yellow: false,
-    blue:   false
-  },
+  hasCaptured: { red: false, green: false, yellow: false, blue: false },
   winner: null
 };
 
@@ -112,9 +102,11 @@ let ludoRoomListener = null;
 let ludoLastSeq = -1;
 let ludoServerSeq = 0;
 let ludoOppDisplayName = 'هاوڕێ';
+let onlineMoveQueue = [];
+let isProcessingOnlineQueue = false;
 
 // ============================================================================
-// ١. سیستمی دەنگی Yalla Ludo (Zero-Latency Web Audio API)
+// ١. سیستمی دەنگی Yalla Ludo
 // ============================================================================
 let ludoAudioCtx = null;
 function playLudoSfx(type) {
@@ -207,7 +199,7 @@ function playLudoSfx(type) {
 }
 
 // ============================================================================
-// ٢. سیستمی ئەنیمەیشنی 120FPS (PixiJS Ticker)
+// ٢. سیستمی ئەنیمەیشنی 120FPS
 // ============================================================================
 function addLudoTween(config) {
   ludoTweens.push({
@@ -255,7 +247,7 @@ function updateLudo120FPSTicker(deltaMS) {
 }
 
 // ============================================================================
-// ٣. دروستکردنی پوول و تەختەی 4K Ultra-HD (2400x2400px)
+// ٣. دروستکردنی پوول و تەختەی 4K Ultra-HD
 // ============================================================================
 function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -648,7 +640,7 @@ function bakeBoardOverlayTexture() {
 }
 
 // ============================================================================
-// ٤. دامەزراندنی PixiJS v7 لەسەر تەختەکە (#ludoBoard)
+// ٤. دامەزراندنی PixiJS v7
 // ============================================================================
 function initLudoPixi() {
   const container = document.getElementById('ludoBoard');
@@ -1034,7 +1026,7 @@ function spawnGoldBurst(x, y) {
 }
 
 // ============================================================================
-// ٥. یاساکانی Yalla Ludo: کۆکردنەوەی زاری ٦ + سووتانی ٣ شەش + ٢ ئەڵماس
+// ٥. یاساکانی Yalla Ludo
 // ============================================================================
 function startLudoTurnTimer() {
   clearInterval(ludoTurnInterval);
@@ -1046,18 +1038,24 @@ function startLudoTurnTimer() {
       clearInterval(ludoTurnInterval);
       return;
     }
-    if (ludoState.isAnimating) return;
+    if (ludoState.isAnimating || isProcessingOnlineQueue) return;
 
     ludoState.turnTimerSec = Math.max(0, ludoState.turnTimerSec - 1);
     updateTimerPills();
 
-    if (ludoState.turnTimerSec === 0 && ludoState.turn === ludoState.myColor) {
-      if (ludoState.phase === 'BURN_DECISION') {
-        skipBurnedThreeSixes();
-      } else if (ludoState.phase === 'ROLLING') {
-        rollLudoDice();
-      } else if (ludoState.phase === 'MOVING') {
-        autoPlayNextQueuedDie(ludoState.myColor);
+    // چارەسەری کێشەی ٤ و ٥: کاتێک کات تەواو دەبێت لە ئۆنڵاین یان بۆت
+    if (ludoState.turnTimerSec === 0) {
+      if (ludoState.turn === ludoState.myColor) {
+        if (ludoState.phase === 'BURN_DECISION') {
+          skipBurnedThreeSixes();
+        } else if (ludoState.phase === 'ROLLING') {
+          rollLudoDice();
+        } else if (ludoState.phase === 'MOVING') {
+          autoPlayNextQueuedDie(ludoState.myColor);
+        }
+      } else if (isLudoOnline && ludoIsHost) {
+         // ئەگەر بەرامبەر کاتی تەواو بوو وە من هۆستم، من نۆرەی دەپەڕێنم
+         passLudoTurn();
       }
     }
   }, 1000);
@@ -1077,6 +1075,7 @@ function updateTimerPills() {
   }
 }
 
+// چارەسەری کێشەی ٩: یاسای دیواری مامۆستا بە دروستی
 function isPathBlockedInMasterMode(color, fromStep, toStep) {
   if (ludoState.style !== 'master' || fromStep < 0) return false;
   for (let s = fromStep + 1; s <= Math.min(toStep, 50); s++) {
@@ -1087,7 +1086,7 @@ function isPathBlockedInMasterMode(color, fromStep, toStep) {
       const countHere = ludoState.tokens[oppCol].filter(
         os => os >= 0 && os <= 50 && getGlobalTrackIndex(oppCol, os) === gIdx
       ).length;
-      if (countHere >= 2) return true;
+      if (countHere >= 2) return true; // دیواری بەرامبەر ڕێگرە
     }
   }
   return false;
@@ -1102,6 +1101,7 @@ function getValidLudoTokenIndices(color, diceVal) {
     } else {
       const nextStep = step + diceVal;
       if (nextStep <= 56) {
+        // چارەسەری کێشەی ٩: ناتوانیت بچیتە ناو ماڵەوە ئەگەر داشێکت نەکوشتبێت
         if (ludoState.style === 'master' && nextStep >= 51 && !ludoState.hasCaptured[color]) {
           return;
         }
@@ -1125,7 +1125,7 @@ function hasAnyValidMoveForQueue(color) {
 }
 
 function selectQueuedDieChip(qIdx) {
-  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'MOVING' || ludoState.isAnimating) return;
+  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'MOVING' || ludoState.isAnimating || isProcessingOnlineQueue) return;
   if (qIdx >= 0 && qIdx < ludoState.diceQueue.length) {
     ludoState.selectedQueueIdx = qIdx;
     renderDiceQueueTrays();
@@ -1164,22 +1164,35 @@ function renderDiceQueueTrays() {
 }
 
 function rollLudoDice() {
-  if (ludoState.isAnimating || ludoState.winner) return;
+  if (ludoState.isAnimating || ludoState.winner || isProcessingOnlineQueue) return;
   if (ludoState.turn !== ludoState.myColor) return;
   if (ludoState.phase !== 'ROLLING') return;
 
   performDiceRollAnimation(ludoState.myColor);
 }
 
+// چارەسەری کێشەی ٢: ناردنی زاری جادوویی بۆ بەرامبەر لە ئۆنڵاین
 function useMagicDiceNumber(chosenNum) {
   document.getElementById('magicDicePicker')?.classList.add('hidden');
-  if (ludoState.isAnimating || ludoState.winner) return;
+  if (ludoState.isAnimating || ludoState.winner || isProcessingOnlineQueue) return;
   if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'ROLLING') return;
+  
   const val = Math.max(1, Math.min(6, Number(chosenNum) || 6));
-  performDiceRollAnimation(ludoState.myColor, val);
+  
+  if (isLudoOnline && ludoRoomRef) {
+    ludoServerSeq++;
+    ludoLastSeq = ludoServerSeq;
+    ludoRoomRef.update({
+      seq: ludoServerSeq,
+      lastAction: { type: 'magic_roll', by: ludoMySeat, val: val }
+    });
+  }
+  
+  performDiceRollAnimation(ludoState.myColor, val, true);
 }
 
-function performDiceRollAnimation(color, forcedVal = null) {
+// چارەسەری کێشەی ١٠: لابردنی زاری دەستکاریکراو (Rigged Dice) بۆ ڕەوایی تەواو
+function performDiceRollAnimation(color, forcedVal = null, isMagic = false) {
   ludoState.isAnimating = true;
   playLudoSfx('dice');
 
@@ -1193,16 +1206,15 @@ function performDiceRollAnimation(color, forcedVal = null) {
   setTimeout(() => {
     let val = forcedVal;
     if (!val) {
-      const allInBase = ludoState.tokens[color].every(s => s === -1);
-      val = Math.floor(Math.random() * 6) + 1;
-      if (allInBase && val !== 6 && Math.random() < 0.30) val = 6;
+      val = Math.floor(Math.random() * 6) + 1; // ١٠٠٪ هەڕەمەکی و ڕەوا
     }
 
     ludoState.diceValue = val;
     ludoState.diceQueue.push(val);
     ludoState.isAnimating = false;
 
-    if (isLudoOnline && color === ludoState.myColor && !forcedVal && ludoRoomRef) {
+    // چارەسەری کێشەی ٢: ناردنی زاری ئاسایی (نەک جادوویی چونکە ئەوە پێشتر نێردراوە)
+    if (isLudoOnline && color === ludoState.myColor && !isMagic && ludoRoomRef) {
       ludoServerSeq++;
       ludoLastSeq = ludoServerSeq;
       ludoRoomRef.update({
@@ -1237,7 +1249,10 @@ function performDiceRollAnimation(color, forcedVal = null) {
           }, 11500);
         } else {
           updateLudoHUD('🔥 ٣ شەشی لەسەریەک بۆ بەرامبەر! سووتا');
-          setTimeout(passLudoTurn, 1100);
+          // چارەسەری کێشەی ٦: تەنها هۆست بۆی هەیە نۆرە بپەڕێنێت لە ئۆنڵاین تا تێک نەچێت
+          if (!isLudoOnline || ludoIsHost) {
+            setTimeout(passLudoTurn, 1100);
+          }
         }
         return;
       }
@@ -1276,7 +1291,7 @@ function performDiceRollAnimation(color, forcedVal = null) {
 
     if (!hasAnyValidMoveForQueue(color)) {
       updateLudoHUD(`ژمارە (${ludoState.diceQueue.join(' + ')}) هات — جووڵە نییە`);
-      if (!isLudoOnline || color === ludoState.myColor) {
+      if (!isLudoOnline || (isLudoOnline && ludoIsHost)) {
         setTimeout(passLudoTurn, 950);
       }
       return;
@@ -1332,8 +1347,9 @@ function deductPlayerDiamonds(amount) {
   return true;
 }
 
+// چارەسەری کێشەی ٢: ناردنی زاری ٢ ئەڵماس بۆ بەرامبەر لە ئۆنڵاین
 function useTwoDiamondsReroll() {
-  if (ludoState.turn !== ludoState.myColor || ludoState.isAnimating || ludoState.winner) return;
+  if (ludoState.turn !== ludoState.myColor || ludoState.isAnimating || ludoState.winner || isProcessingOnlineQueue) return;
 
   if (ludoState.phase === 'BURN_DECISION') {
     if (!deductPlayerDiamonds(2)) {
@@ -1355,7 +1371,17 @@ function useTwoDiamondsReroll() {
     updateLudoHUD('💎 ٢ ئەڵماس درا! زاری سێیەم هەڵدەدرێتەوە...');
 
     const safeVal = Math.floor(Math.random() * 5) + 1;
-    performDiceRollAnimation(ludoState.myColor, safeVal);
+    
+    if (isLudoOnline && ludoRoomRef) {
+      ludoServerSeq++;
+      ludoLastSeq = ludoServerSeq;
+      ludoRoomRef.update({
+        seq: ludoServerSeq,
+        lastAction: { type: 'diamond_reroll', by: ludoMySeat, val: safeVal }
+      });
+    }
+
+    performDiceRollAnimation(ludoState.myColor, safeVal, true);
     return;
   }
 
@@ -1372,7 +1398,17 @@ function useTwoDiamondsReroll() {
     ludoState.diceRolled = false;
     renderDiceQueueTrays();
     updateLudoHUD('💎 ٢ ئەڵماس درا! زارەکە هەڵدەدرێتەوە...');
-    performDiceRollAnimation(ludoState.myColor);
+    
+    if (isLudoOnline && ludoRoomRef) {
+      ludoServerSeq++;
+      ludoLastSeq = ludoServerSeq;
+      ludoRoomRef.update({
+        seq: ludoServerSeq,
+        lastAction: { type: 'diamond_reroll_normal', by: ludoMySeat }
+      });
+    }
+    
+    performDiceRollAnimation(ludoState.myColor, null, true);
   }
 }
 
@@ -1400,7 +1436,7 @@ function checkAutoMoveForHuman(color) {
 }
 
 function autoPlayNextQueuedDie(color) {
-  if (ludoState.winner || ludoState.isAnimating) return;
+  if (ludoState.winner || ludoState.isAnimating || isProcessingOnlineQueue) return;
   if (ludoState.diceQueue.length === 0) {
     finishOrContinueTurn(color);
     return;
@@ -1562,6 +1598,7 @@ function executeLudoTokenMove(color, tokenIdx) {
   });
 }
 
+// چارەسەری کێشەی ٩: پشکنینی دروستی مووشەک و تیرەکان بۆ ئەوەی نەچێتە سەر یەکتری
 function checkArrowModeSpecialTile(color, tokenIdx, currentStep, callback) {
   if (ludoState.style !== 'arrow' || currentStep < 0 || currentStep > 50) {
     callback(currentStep);
@@ -1582,7 +1619,9 @@ function checkArrowModeSpecialTile(color, tokenIdx, currentStep, callback) {
     if (nextStep > currentStep) {
       playLudoSfx('arrow');
       updateLudoHUD('🏹 تیری پێچەوانە! بازدانی خێرا');
-      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => callback(nextStep));
+      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => {
+         checkArrowModeSpecialTile(color, tokenIdx, nextStep, callback); // پشکنینی دووبارە
+      });
       return;
     }
   }
@@ -1593,7 +1632,9 @@ function checkArrowModeSpecialTile(color, tokenIdx, currentStep, callback) {
     if (nextStep > currentStep) {
       playLudoSfx('arrow');
       updateLudoHUD('🏹 تیری کورتبڕ! بازدانی خێرا');
-      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => callback(nextStep));
+      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => {
+         checkArrowModeSpecialTile(color, tokenIdx, nextStep, callback);
+      });
       return;
     }
   }
@@ -1604,7 +1645,9 @@ function checkArrowModeSpecialTile(color, tokenIdx, currentStep, callback) {
     if (nextStep > currentStep) {
       playLudoSfx('arrow');
       updateLudoHUD('🚀 مووشەکی خێرا! +٤ هەنگاو');
-      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => callback(nextStep));
+      animateTokenHopPath(color, tokenIdx, currentStep, nextStep, () => {
+         checkArrowModeSpecialTile(color, tokenIdx, nextStep, callback);
+      });
       return;
     }
   }
@@ -1612,6 +1655,7 @@ function checkArrowModeSpecialTile(color, tokenIdx, currentStep, callback) {
   callback(currentStep);
 }
 
+// چارەسەری کێشەی ٤: دڵنیابوون لەوەی یارییەکە ناوەستێت دوای تەواوبوونی زارەکان
 function finishOrContinueTurn(color) {
   if (ludoState.diceQueue.length > 0) {
     if (hasAnyValidMoveForQueue(color)) {
@@ -1633,7 +1677,7 @@ function finishOrContinueTurn(color) {
 
       if (color === ludoState.myColor) {
         checkAutoMoveForHuman(color);
-      } else if (ludoState.mode === 'bot') {
+      } else if (ludoState.mode === 'bot' || (isLudoOnline && ludoState.turnTimerSec === 0 && ludoIsHost)) {
         setTimeout(() => autoPlayNextQueuedDie(color), 500);
       }
       return;
@@ -1659,11 +1703,16 @@ function finishOrContinueTurn(color) {
 
     if (color !== ludoState.myColor && ludoState.mode === 'bot') {
       setTimeout(() => performDiceRollAnimation(color), 700);
+    } else if (isLudoOnline && color !== ludoState.myColor && ludoState.turnTimerSec === 0 && ludoIsHost) {
+      setTimeout(() => passLudoTurn(), 1000);
     }
     return;
   }
 
-  passLudoTurn();
+  // ئەگەر ئۆنڵاین بوو وە نۆرەی من بوو یان هۆست بووم، بیدە بەوی تر
+  if (!isLudoOnline || color === ludoState.myColor || ludoIsHost) {
+      passLudoTurn();
+  }
 }
 
 function passLudoTurn() {
@@ -1693,7 +1742,8 @@ function passLudoTurn() {
   );
   renderLudoTokens();
 
-  if (isLudoOnline && ludoRoomRef) {
+  // چارەسەری کێشەی ٦: تەنها ئەو کەسەی نۆرەی دەپەڕێت بۆی هەیە بنێرێت
+  if (isLudoOnline && ludoRoomRef && (ludoState.turn !== ludoState.myColor || ludoIsHost)) {
     ludoServerSeq++;
     ludoLastSeq = ludoServerSeq;
     ludoRoomRef.set({
@@ -1878,7 +1928,17 @@ function showLudoWinModal(iWon) {
 
 function closeLudoWinModal() {
   document.getElementById('ludoWinModal')?.classList.add('hidden');
-  initLudoGame();
+  
+  if (isLudoOnline && window.YariOnline) {
+      YariOnline.leaveRoom();
+  }
+  
+  // گەڕانەوە بۆ لۆبی دوای بردنەوە
+  if (typeof backToLudoLobby === 'function') {
+      backToLudoLobby();
+  } else {
+      initLudoGame();
+  }
 }
 
 function loadSavedMatchConfig() {
@@ -1917,6 +1977,8 @@ function initLudoGame() {
   clearTimeout(burnDecisionTimeout);
   document.getElementById('threeSixBurnBanner')?.classList.add('hidden');
   document.getElementById('ludoRerollBtn')?.classList.remove('burn-alert');
+  onlineMoveQueue = [];
+  isProcessingOnlineQueue = false;
 
   if (isLudoOnline) {
     if (ludoIsHost && ludoRoomRef) {
@@ -1989,7 +2051,7 @@ function initLudoGame() {
 }
 
 // ============================================================================
-// ٧. سیستمی یاری ئۆنڵاین (online-engine.js)
+// ٧. سیستمی یاری ئۆنڵاین 
 // ============================================================================
 function openLudoOnlineLobby() {
   if (!window.YariOnline) {
@@ -2011,11 +2073,16 @@ function openLudoOnlineLobby() {
 
 function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   loadSavedMatchConfig();
+  
+  // چارەسەری کێشەی ١: پێدانی گۆڕاوی ئۆنڵاین بە پەنجەرەکە تا قفڵ نەبێت
+  window.isLudoOnline = true;
   isLudoOnline = true;
   ludoIsHost = isHost;
   ludoMySeat = mySeat;
   ludoLastSeq = -1;
   ludoServerSeq = 0;
+  onlineMoveQueue = [];
+  isProcessingOnlineQueue = false;
 
   const myCol = mySeat === 0 ? 'red' : 'yellow';
   const me = YariOnline.getPlayer();
@@ -2059,6 +2126,7 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   }
   ludoRoomRef = ykDB.ref(`rooms/ludo/${roomCode}/state`);
 
+  // چارەسەری کێشەی ٧: یەکخستنی مۆدی یاری لەلایەن هۆستەوە
   if (isHost) {
     ludoRoomRef.set({
       turn: 'red',
@@ -2067,6 +2135,8 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
       diceRolled: false,
       tokens: ludoState.tokens,
       winner: null,
+      style: ludoState.style,
+      betAmount: ludoState.betAmount,
       seq: 1,
       lastAction: { type: 'start', by: -1 }
     });
@@ -2075,6 +2145,14 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   ludoRoomListener = ludoRoomRef.on('value', snap => {
     const st = snap.val();
     if (!st || !st.tokens) return;
+    
+    // ئەگەر میوان بوو، مۆدی یارییەکە لە هۆست وەربگرە
+    if (!isHost && st.style && st.style !== ludoState.style) {
+        ludoState.style = st.style;
+        ludoState.betAmount = st.betAmount;
+        refreshBoardOverlay();
+    }
+    
     applyOnlineLudoSnapshot(st);
   });
 }
@@ -2103,6 +2181,37 @@ function pushOnlineLudoMoveState(color, tokenIdx, fromStep, toStep, capturedInfo
   });
 }
 
+// چارەسەری کێشەی ٣: خستنەڕیزی جووڵە خێراکانی ئۆنڵاین تا داشەکان پێکدادان نەکەن
+function processNextOnlineMove() {
+    if (onlineMoveQueue.length === 0) {
+        isProcessingOnlineQueue = false;
+        return;
+    }
+    isProcessingOnlineQueue = true;
+    const act = onlineMoveQueue.shift();
+
+    ludoState.isAnimating = true;
+    animateTokenHopPath(act.color, act.tokenIdx, act.fromStep, act.toStep, () => {
+      if (act.toStep === 56) {
+        playLudoSfx('home');
+        const pt = getStepPixelCoord(act.color, 56, act.tokenIdx);
+        spawnGoldBurst(pt.x, pt.y);
+      }
+      if (act.captured) {
+        playLudoSfx('capture');
+        const pt = getStepPixelCoord(act.color, act.toStep, act.tokenIdx);
+        spawnGoldBurst(pt.x, pt.y);
+        animateCapturedTokenFlight(act.captured.oppColor, act.captured.idx, act.captured.fromStep, () => {
+          ludoState.isAnimating = false;
+          processNextOnlineMove();
+        });
+      } else {
+        ludoState.isAnimating = false;
+        processNextOnlineMove();
+      }
+    });
+}
+
 function applyOnlineLudoSnapshot(st) {
   if (st.seq === ludoLastSeq) return;
   ludoLastSeq = st.seq;
@@ -2117,9 +2226,16 @@ function applyOnlineLudoSnapshot(st) {
     return;
   }
 
-  if (fromOpp && act.type === 'roll') {
+  // چارەسەری کێشەی ٢: وەرگرتنی زاری جادوویی و زاری ٢ ئەڵماس
+  if (fromOpp && (act.type === 'roll' || act.type === 'magic_roll' || act.type === 'diamond_reroll')) {
     const oppColor = ludoState.myColor === 'red' ? 'yellow' : 'red';
-    performDiceRollAnimation(oppColor, act.val);
+    performDiceRollAnimation(oppColor, act.val, true);
+    return;
+  }
+  
+  if (fromOpp && act.type === 'diamond_reroll_normal') {
+    const oppColor = ludoState.myColor === 'red' ? 'yellow' : 'red';
+    performDiceRollAnimation(oppColor, null, true);
     return;
   }
 
@@ -2153,26 +2269,12 @@ function applyOnlineLudoSnapshot(st) {
   };
 
   if (fromOpp && act.type === 'move') {
-    ludoState.isAnimating = true;
-    animateTokenHopPath(act.color, act.tokenIdx, act.fromStep, act.toStep, () => {
-      if (act.toStep === 56) {
-        playLudoSfx('home');
-        const pt = getStepPixelCoord(act.color, 56, act.tokenIdx);
-        spawnGoldBurst(pt.x, pt.y);
+      // ئەگەر جووڵەیەک هات، بیخە ڕیزەوە بۆ ئەوەی پێکدادان نەکەن
+      onlineMoveQueue.push(act);
+      syncBoardState(); // سەرەتا ژمارەکان تازە بکەرەوە
+      if (!isProcessingOnlineQueue) {
+          processNextOnlineMove();
       }
-      if (act.captured) {
-        playLudoSfx('capture');
-        const pt = getStepPixelCoord(act.color, act.toStep, act.tokenIdx);
-        spawnGoldBurst(pt.x, pt.y);
-        animateCapturedTokenFlight(act.captured.oppColor, act.captured.idx, act.captured.fromStep, () => {
-          ludoState.isAnimating = false;
-          syncBoardState();
-        });
-      } else {
-        ludoState.isAnimating = false;
-        syncBoardState();
-      }
-    });
   } else {
     syncBoardState();
   }

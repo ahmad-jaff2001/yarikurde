@@ -12,7 +12,7 @@
 
     <style>
         :root {
-            --bg-dark: #041028;
+            --bg-dark: #040818;
             --gold: #ffb800;
             --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
             --text-main: #ffffff;
@@ -27,7 +27,8 @@
             -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
-body {
+
+        body {
             background-color: #040818;
             background-image: url('background.png'), url('images.png/background.png');
             background-size: cover;
@@ -40,6 +41,9 @@ body {
             overflow: hidden;
         }
 
+        /* =========================================================
+           ١. لۆبیی شاهانەی لۆدۆ (هاوشێوەی دیزاینی Homeـی ئەپەکە)
+           ========================================================= */
         .ludo-lobby-screen {
             position: fixed;
             inset: 0;
@@ -162,7 +166,7 @@ body {
             color: #fde047;
         }
 
-        /* بانەری سەرەکی لۆدۆ هاوشێوەی بانەری ژووری دەنگی لە Home */
+        /* بانەری سەرەکی لۆدۆ */
         .yk-hero-banner {
             position: relative;
             background:
@@ -229,7 +233,7 @@ body {
             box-shadow: 0 0 24px rgba(255, 208, 0, 0.2);
         }
 
-        /* تۆڕی کارتە سەرەکییەکان (٢ کارتە گەورەکە + ٣ کارتە بچووکەکە) */
+        /* تۆڕی کارتە سەرەکییەکان */
         .yk-modes-grid-2 {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -311,7 +315,7 @@ body {
             font-weight: 600;
         }
 
-        /* شریتی خوارەوە هاوشێوەی Dockـی Home */
+        /* شریتی خوارەوە */
         .yk-bottom-dock {
             position: fixed;
             bottom: 12px;
@@ -359,6 +363,9 @@ body {
             box-shadow: 0 4px 14px rgba(255, 176, 0, 0.4);
         }
 
+        /* =========================================================
+           ٢. پەنجەرەی هەڵبژاردنی شێوازی یاری (مۆدێرن و سادە)
+           ========================================================= */
         .mode-visual-backdrop {
             position: fixed;
             inset: 0;
@@ -393,6 +400,7 @@ body {
             gap: 13px;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(139, 92, 246, 0.16);
         }
+
         .ms-header-row {
             display: flex;
             align-items: center;
@@ -621,6 +629,9 @@ body {
         }
         .ms-start-btn:active { transform: scale(0.97); }
 
+        /* =========================================================
+           ٣. یاریگای سەرەکیی لۆدۆ 4K
+           ========================================================= */
         .clean-arena-stage {
             position: relative;
             height: 100dvh;
@@ -638,7 +649,6 @@ body {
             overflow: hidden;
         }
 
-        /* شریتی دوگمەکانی سەرەوە */
         .arena-top-bar {
             position: absolute;
             top: 1.2%;
@@ -702,7 +712,6 @@ body {
             max-width: 100%;
         }
 
-        /* پانێڵی ڕکابەر لە سەرەوە-ڕاست (تەنیشت قەڵای زەرد) */
         .opp-hud-row {
             position: absolute;
             top: 7.4%;
@@ -760,7 +769,7 @@ body {
             color: #fde047;
         }
 
-       #ludoBoard {
+        #ludoBoard {
             position: absolute;
             top: 16.8%;
             left: 3.7%;
@@ -780,7 +789,6 @@ body {
             height: 100% !important;
         }
 
-        /* پانێڵی یاریزان لە خوارەوە-چەپ (لە ژێر قەڵای سوور) */
         .my-hud-row {
             position: absolute;
             top: 79.4%;
@@ -859,7 +867,6 @@ body {
             text-align: center;
         }
 
-        /* شریتی زارە کۆبووەوەکان (Dice Queue: 6 + 6 + 2) */
         .dice-queue-tray {
             display: flex;
             align-items: center;
@@ -891,7 +898,6 @@ body {
             box-shadow: 0 0 12px rgba(250, 204, 21, 0.95);
         }
 
-        /* دوگمەی هەڵدانەوەی زار بە ٢ ئەڵماس لە خوارەوە-ڕاست */
         .reroll-diamond-btn {
             position: absolute;
             top: 80.2%;
@@ -924,7 +930,6 @@ body {
             100% { transform: scale(1.1); }
         }
 
-        /* ئاگادارکردنەوەی سووتانی ٣ شەش لەسەریەک */
         .three-six-banner {
             position: absolute;
             top: 74.0%;
@@ -945,7 +950,6 @@ body {
             white-space: nowrap;
         }
 
-        /* بڵقی قسەکردن و ئیمۆجی */
         .speech-bubble {
             position: absolute;
             background: #ffffff;
@@ -969,7 +973,6 @@ body {
             transform: translateY(0) scale(1);
         }
 
-        /* ٣ دوگمەکەی خوارەوە */
         .arena-bottom-bar {
             position: absolute;
             bottom: 1.8%;
@@ -1026,7 +1029,6 @@ body {
             cursor: pointer;
         }
 
-        /* پەنجەرەی زاری جادوویی */
         .magic-dice-picker {
             position: absolute;
             bottom: 9.5%;
@@ -1053,7 +1055,6 @@ body {
             cursor: pointer;
         }
 
-        /* مۆداڵەکان */
         .sub-modal-backdrop, .win-modal-backdrop {
             position: fixed;
             inset: 0;
@@ -1095,12 +1096,11 @@ body {
 </head>
 <body>
 
-   <!-- =========================================================
-         قۆناغی ١: لۆبیی شاهانەی لۆدۆ (دیزاینی پاک هاوشێوەی Home)
+    <!-- =========================================================
+         قۆناغی ١: لۆبیی شاهانەی لۆدۆ
          ========================================================= -->
     <section id="ludoRoyalLobby" class="ludo-lobby-screen">
         <div class="lobby-stage">
-            <!-- شریتی سەرەوە -->
             <div class="yk-top-header">
                 <button class="yk-back-btn" onclick="window.location.href='index.html'" title="گەڕانەوە بۆ سەرەکی">
                     <i class="fa-solid fa-arrow-right"></i>
@@ -1125,7 +1125,6 @@ body {
                 </div>
             </div>
 
-            <!-- بانەری سەرەکی -->
             <div class="yk-hero-banner">
                 <div class="yk-hero-info">
                     <h1>لودۆی <span>شاهانە</span></h1>
@@ -1140,7 +1139,6 @@ body {
                 </div>
             </div>
 
-            <!-- ٢ کارتە سەرەکییەکە -->
             <div class="yk-modes-grid-2">
                 <button class="yk-game-card featured" onclick="openVisualModeSelector()">
                     <span class="yk-card-badge"><i class="fa-solid fa-crown"></i></span>
@@ -1157,7 +1155,6 @@ body {
                 </button>
             </div>
 
-            <!-- ٣ کارتە لاوەکییەکە -->
             <div class="yk-modes-grid-3">
                 <button class="yk-game-card" onclick="openVisualModeSelector(10000)">
                     <div class="yk-card-icon"><i class="fa-solid fa-trophy"></i></div>
@@ -1178,7 +1175,6 @@ body {
                 </button>
             </div>
 
-            <!-- شریتی خوارەوە هاوشێوەی ئەپەکە -->
             <nav class="yk-bottom-dock">
                 <button class="yk-dock-item" onclick="window.location.href='index.html'">
                     <i class="fa-solid fa-house"></i>
@@ -1204,7 +1200,10 @@ body {
         </div>
     </section>
 
-  <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
+    <!-- =========================================================
+         قۆناغی ٢: پەنجەرەی هەڵبژاردنی شێوازی یاری
+         ========================================================= -->
+    <section id="ludoVisualModeScreen" class="mode-visual-backdrop hidden">
         <div class="mode-visual-stage">
             <div class="ms-header-row">
                 <div class="ms-opponent-switch">
@@ -1236,7 +1235,8 @@ body {
 
             <div class="ms-section-label">
                 <span>جۆری یاری</span>
-                <button class="ms-help-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• کاتێک ٦ دێت ڕاستەوخۆ ناجوڵێت؛ زارەکە هەڵدەگیرێت و دووبارە فڕێ دەدەیتەوە تا ژمارەیەکی تر دێت، پاشان هەموویان بەیەکەوە یاری پێ دەکەیت.\n• ئەگەر ٣ جار لەسەریەک ٦ بێت زارەکان دەسووتێن، تەنها ئەگەر بە ٢ ئەڵماس زاری سێیەم هەڵبدەیتەوە.\n• مۆدی تیر: تیری کورتبڕ و پێچەوانە لەناو ڕێڕەوی یاریگاکەدا چالاک دەبن.')">؟</button>
+                <!-- زانیاری یاسای مۆدی مامۆستا و تیر بۆ ڕوونکردنەوەی زیاتر (کێشەی ٩) -->
+                <button class="ms-help-btn" onclick="openLudoInfoModal('یاساکانی یاری لۆدۆ', '• هاتنی ٦: زارەکە هەڵدەگیرێت و دووبارە زار هەڵدەدەیتەوە.\n• ٣ شەش لەسەریەک: زارەکان دەسووتێن مەگەر ٢ ئەڵماس بدەیت.\n• مۆدی تیر: تیری کورتبڕ و مووشەک چالاک دەبن.\n• مۆدی مامۆستا: پێش چوونە ناو قەڵای تاج، دەبێت لانیکەم یەک داشی بەرامبەر بکوژیت، وە ٢ داشی بەیەکەوەبوو دەبنە دیوار.')">؟</button>
             </div>
             <div class="ms-styles-grid">
                 <button id="msStyleClassic" class="ms-style-btn selected" onclick="selectVisualStyle('classic')">
@@ -1275,25 +1275,24 @@ body {
             </button>
         </div>
     </section>
+
     <!-- =========================================================
-         قۆناغی ٣: یاریگای لۆدۆ (ludo-board-clean.png)
+         قۆناغی ٣: یاریگای لۆدۆ 4K
          ========================================================= -->
     <main class="clean-arena-stage">
-        <!-- شریتی سەرەوە + نۆرە -->
         <div class="arena-top-bar">
-            <button class="royal-mini-btn" onclick="backToLudoLobby()" title="لۆبی">🏠</button>
-            <button class="royal-mini-btn" onclick="openLudoInfoModal('🏆 یاساکانی یەڵا لۆدۆ', '• هاتنی ٦: زارەکە کۆدەبێتەوە و دووبارە زار هەڵدەدەیتەوە پێش جووڵە.\n• ٣ شەش لەسەریەک: نۆرە دەسووتێنێت مەگەر بە ٢ ئەڵماس دوگمەی (2 💎) دابگریت.\n• کوشتن و تاج: هەر یەکەیان زارێکی زیادەت پێ دەبەخشێت.')" title="یاساکان">📜</button>
+            <button class="royal-mini-btn" onclick="backToLudoLobby()" title="لۆبی"><i class="fa-solid fa-house"></i></button>
+            <button class="royal-mini-btn" onclick="openLudoInfoModal('🏆 یاساکانی یەڵا لۆدۆ', '• هاتنی ٦: زارەکە کۆدەبێتەوە و دووبارە زار هەڵدەدەیتەوە پێش جووڵە.\n• ٣ شەش لەسەریەک: نۆرە دەسووتێنێت مەگەر بە ٢ ئەڵماس دوگمەی (2 💎) دابگریت.\n• کوشتن و تاج: هەر یەکەیان زارێکی زیادەت پێ دەبەخشێت.')" title="یاساکان"><i class="fa-solid fa-scroll"></i></button>
 
             <div class="arena-status-pill">
                 <span id="ludoTurnBadge" class="turn-badge">نۆرەی تۆیە (سوور)</span>
                 <span id="ludoStatusText" class="status-text">زارەکە هەڵبدە 🎲</span>
             </div>
 
-            <button class="royal-mini-btn" onclick="openLudoOnlineLobby()" title="ئۆنڵاین">🌍</button>
-            <button class="royal-mini-btn" onclick="initLudoGame()" title="نوێکردنەوە">🔄</button>
+            <button class="royal-mini-btn" onclick="openLudoOnlineLobby()" title="ئۆنڵاین"><i class="fa-solid fa-globe"></i></button>
+            <button class="royal-mini-btn" onclick="initLudoGame()" title="نوێکردنەوە"><i class="fa-solid fa-rotate-right"></i></button>
         </div>
 
-        <!-- پڕۆفایل و زاری ڕکابەر لە سەرەوە-ڕاست (تەنیشت قەڵای زەرد) -->
         <div class="opp-hud-row">
             <div id="ludoOppQueueTray" class="dice-queue-tray"></div>
             <div id="ludoOppDiceBox" class="dice-container" style="width:42px; height:42px; font-size:21px; border-color:#facc15;">🎲</div>
@@ -1308,16 +1307,13 @@ body {
         </div>
         <div id="ludoOppBubble" class="speech-bubble" style="top: 13.5%; right: 8%;"></div>
 
-        <!-- تەختەی ١٥×١٥ی PixiJS ڕێک لەسەر تەختە چوارگۆشەکەی ناو وێنەکە -->
         <div id="ludoBoard"></div>
 
-        <!-- ئاگادارکردنەوەی سووتانی ٣ شەش لەسەریەک -->
         <div id="threeSixBurnBanner" class="three-six-banner hidden">
             <span>🔥 ٣ شەش هات! دوگمەی (2 💎) دابگرە</span>
             <button onclick="skipBurnedThreeSixes()" style="background:rgba(0,0,0,0.35); border:1px solid #fff; color:#fff; border-radius:8px; padding:2px 8px; font-size:11px; font-weight:800; cursor:pointer;">پەڕاندن</button>
         </div>
 
-        <!-- پڕۆفایل و زاری یاریزان لە خوارەوە-چەپ (تەنیشت قەڵای سوور) -->
         <div id="ludoMyBubble" class="speech-bubble" style="top: 74.5%; left: 6%;"></div>
         <div class="my-hud-row">
             <div id="ludoPanelMe" class="my-avatar-ring panel-active-turn">🔥</div>
@@ -1332,12 +1328,10 @@ body {
             </div>
         </div>
 
-        <!-- دوگمەی هەڵدانەوەی زار بە ٢ ئەڵماس -->
         <button id="ludoRerollBtn" class="reroll-diamond-btn" onclick="useTwoDiamondsReroll()" title="هەڵدانەوەی زار بە ٢ ئەڵماس">
-            <span>🔄 2</span><span>💎</span>
+            <span>🔄 2</span><i class="fa-solid fa-gem" style="color:#7dd3fc; margin-right: 2px;"></i>
         </button>
 
-        <!-- هەڵبژێرەری زاری جادوویی -->
         <div id="magicDicePicker" class="magic-dice-picker hidden">
             <button class="magic-num-btn" onclick="useMagicDiceNumber(1)">1</button>
             <button class="magic-num-btn" onclick="useMagicDiceNumber(2)">2</button>
@@ -1347,11 +1341,10 @@ body {
             <button class="magic-num-btn" onclick="useMagicDiceNumber(6)">6</button>
         </div>
 
-        <!-- ٣ دوگمەکەی خوارەوە -->
         <div class="arena-bottom-bar">
-            <button class="arena-dock-btn" onclick="toggleMagicDicePickerPopup()">✨ زاری جادوویی</button>
-            <button class="arena-dock-btn" onclick="toggleReactionsPopup()">😊 ئیمۆجی</button>
-            <button class="arena-dock-btn" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">💎 کۆگا</button>
+            <button class="arena-dock-btn" onclick="toggleMagicDicePickerPopup()"><i class="fa-solid fa-wand-magic-sparkles" style="color:#ffd000;"></i> زاری جادوویی</button>
+            <button class="arena-dock-btn" onclick="toggleReactionsPopup()"><i class="fa-solid fa-face-smile" style="color:#ffd000;"></i> ئیمۆجی</button>
+            <button class="arena-dock-btn" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')"><i class="fa-solid fa-store" style="color:#38bdf8;"></i> کۆگا</button>
         </div>
 
         <div id="iceReactionsPopup" class="reactions-popup hidden">
@@ -1363,7 +1356,6 @@ body {
         </div>
     </main>
 
-    <!-- پەنجەرەی زانیاری -->
     <div id="ludoModeSelectModal" class="sub-modal-backdrop hidden">
         <div class="sub-modal-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -1375,7 +1367,6 @@ body {
         </div>
     </div>
 
-    <!-- پەنجەرەی بردنەوە -->
     <div id="ludoWinModal" class="win-modal-backdrop hidden">
         <div class="win-modal-card">
             <div id="ludoWinIcon" style="font-size: 54px; margin-bottom: 8px;">🏆</div>
@@ -1408,7 +1399,7 @@ body {
 
         function toggleMagicDicePickerPopup() {
             if (!window.ludoMatchConfig.magicDice) {
-                openLudoInfoModal('✨ زاری جادوویی', 'زاری جادوویی لەم دەستەدا چالاک نەکراوە.');
+                openLudoInfoModal('زاری جادوویی', 'زاری جادوویی لەم دەستەدا چالاک نەکراوە.');
                 return;
             }
             document.getElementById('magicDicePicker')?.classList.toggle('hidden');
@@ -1476,9 +1467,22 @@ body {
             if (betEl) betEl.textContent = betVal.toLocaleString('en-US');
         }
 
+        // چارەسەری کێشەی ٨ (نەبڕینی گرەو): پشکنینی بالانسی گۆڵد پێش دەستپێکردن
         function launchVisualSelectedMatch() {
             const cfg = window.ludoMatchConfig;
             const betVal = LUDO_BET_LEVELS[cfg.betIndex] || 500;
+
+            let currentGold = Number(localStorage.getItem('yk_gold') || localStorage.getItem('yk_player_gold') || 0);
+            if (window.YariWallet && YariWallet.gold !== undefined) {
+                currentGold = Number(YariWallet.gold);
+            }
+
+            if (currentGold < betVal) {
+                openLudoInfoModal('بەشی پێویست گۆڵدت نییە', `بۆ ئەم دەستە پێویستت بە ${betVal.toLocaleString('en-US')} گۆڵد هەیە لە جزدانەکەتدا!`);
+                return;
+            }
+
+            // چارەسەری کێشەی ٧: سەیڤکردنی زانیارییەکان بۆ ئەوەی ئۆنڵاین و بۆت بیخوێننەوە
             localStorage.setItem('yk_ludo_config', JSON.stringify({
                 ...cfg,
                 bet: betVal
@@ -1512,6 +1516,13 @@ body {
         function backToLudoLobby() {
             if (typeof ludoTurnInterval !== 'undefined') clearInterval(ludoTurnInterval);
             if (typeof ludoState !== 'undefined') ludoState.winner = 'paused';
+            
+            // ئەگەر لە ئۆنڵاین بوو و پەشیمان بووەوە، لە ژوورەکە دەریبهێنە
+            if (window.isLudoOnline && window.YariOnline) {
+                YariOnline.leaveRoom();
+            }
+            window.isLudoOnline = false;
+
             document.getElementById('ludoRoyalLobby')?.classList.remove('hidden-lobby');
         }
 
