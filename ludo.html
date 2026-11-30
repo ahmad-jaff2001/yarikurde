@@ -1308,6 +1308,11 @@ if (typeof loadSavedMatchConfig === 'function') {
 
        function backToLudoLobby() {
             if (typeof ludoTurnInterval !== 'undefined') clearInterval(ludoTurnInterval);
+            if (typeof burnDecisionTimeout !== 'undefined') clearTimeout(burnDecisionTimeout);
+            if (typeof queueWatchdogTimer !== 'undefined') clearTimeout(queueWatchdogTimer);
+            if (typeof flushAllPendingTweens === 'function') flushAllPendingTweens();
+            if (typeof onlineEventQueue !== 'undefined') onlineEventQueue = [];
+            if (typeof isProcessingOnlineQueue !== 'undefined') isProcessingOnlineQueue = false;
             if (typeof ludoState !== 'undefined') ludoState.winner = 'paused';
             if (typeof clearDieChoiceBubble === 'function') clearDieChoiceBubble();
 
