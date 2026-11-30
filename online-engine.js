@@ -1,6 +1,6 @@
-// ==========================================
-// YARI KURDI - CENTRAL ONLINE MULTIPLAYER ENGINE
-// ==========================================
+// ============================================================================
+// YARI KURDI - CENTRAL 3D ONLINE MATCHMAKING & MULTIPLAYER ENGINE
+// ============================================================================
 
 const firebaseConfig = {
     apiKey: "AIzaSyDt7to-7ofdESfV0U1NoQdOJBJ7NCMTroI",
@@ -18,6 +18,7 @@ if (!firebase.apps.length) {
 }
 
 const ykDB = firebase.database();
+window.ykDB = ykDB;
 
 window.YariOnline = (function () {
     let currentRoomRef = null;
@@ -29,6 +30,49 @@ window.YariOnline = (function () {
     let roomListener = null;
     let lobbyCallbacks = null;
     let matchStarted = false;
+    let reelNameTimer = null;
+    let cancelSearchFlag = false;
+
+    const SCROLL_NAMES = [
+        'کوردۆ', 'شێرکۆ', 'ئاریان', 'ژیار', 'ڕێبین', 'کاروان',
+        'سۆران', 'هەڵۆ', 'دانا', 'هێمن', 'باران', 'شاد', 'زانا', 'ڕامان'
+    ];
+
+    const SCROLL_AVATARS = [
+        { bg: 'linear-gradient(135deg,#f59e0b,#b45309)', icon: 'fa-crown', color: '#fffbeb' },
+        { bg: 'linear-gradient(135deg,#0ea5e9,#1d4ed8)', icon: 'fa-bolt', color: '#e0f2fe' },
+        { bg: 'linear-gradient(135deg,#ec4899,#9d174d)', icon: 'fa-fire', color: '#fce7f3' },
+        { bg: 'linear-gradient(135deg,#10b981,#047857)', icon: 'fa-shield-halved', color: '#d1fae5' },
+        { bg: 'linear-gradient(135deg,#8b5cf6,#4c1d95)', icon: 'fa-chess-knight', color: '#ede9fe' },
+        { bg: 'linear-gradient(135deg,#ef4444,#991b1b)', icon: 'fa-dragon', color: '#fee2e2' }
+    ];
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = String(str || '');
+        return div.innerHTML.replace(/"/g, '&quot;');
+    }
+
+    function playMatchFoundSfx() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                gain.gain.setValueAtTime(0.18, now + i * 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + i * 0.06);
+                osc.stop(now + i * 0.06 + 0.24);
+            });
+        } catch (e) {}
+    }
 
     function getPlayer() {
         let uid = localStorage.getItem('yk_player_uid');
@@ -44,6 +88,7 @@ window.YariOnline = (function () {
     }
 
     async function leaveRoom() {
+        clearInterval(reelNameTimer);
         if (currentRoomRef) {
             if (roomListener) currentRoomRef.off('value', roomListener);
             if (stateListener) currentRoomRef.child('state').off('value', stateListener);
@@ -70,7 +115,7 @@ window.YariOnline = (function () {
         let exists = true;
 
         while (exists) {
-            code = Math.floor(1000 + Math.random() * 9000).toString();
+            code = Math.floor(100000 + Math.random() * 900000).toString();
             const snap = await ykDB.ref(`rooms/${gameType}/${code}`).once('value');
             exists = snap.exists();
         }
@@ -109,12 +154,12 @@ window.YariOnline = (function () {
 
     async function joinRoom(gameType, code) {
         await leaveRoom();
-        const cleanCode = code.trim();
+        const cleanCode = String(code || '').trim();
         const ref = ykDB.ref(`rooms/${gameType}/${cleanCode}`);
         const snap = await ref.once('value');
 
         if (!snap.exists()) {
-            throw new Error('ئەم کۆدی ژوورە بوونی نییە!');
+            throw new Error('ژوورەکە نەدۆزرایەوە!');
         }
 
         const room = snap.val();
@@ -158,29 +203,40 @@ window.YariOnline = (function () {
     }
 
     async function quickMatch(gameType, maxPlayers = 2, initialState = {}) {
+        const me = getPlayer();
         const snap = await ykDB.ref(`rooms/${gameType}`).orderByChild('status').equalTo('waiting').once('value');
         const now = Date.now();
         let targetCode = null;
 
         if (snap.exists()) {
             snap.forEach(child => {
+                if (targetCode) return;
                 const r = child.val();
-                const count = r.players ? Object.keys(r.players).length : 0;
-                const isFresh = !r.createdAt || (now - r.createdAt < 10 * 60 * 1000);
-                if (!targetCode && count < (r.maxPlayers || maxPlayers) && isFresh) {
+                if (!r || !r.players) return;
+                const roomMax = Number(r.maxPlayers) || 2;
+                const playerList = Object.values(r.players);
+                const onlineCount = playerList.filter(p => p && p.online !== false).length;
+                const isFresh = !r.createdAt || (now - r.createdAt < 5 * 60 * 1000);
+                const notMine = r.hostId !== me.uid;
+
+                if (roomMax === Number(maxPlayers) && playerList.length < roomMax && onlineCount > 0 && isFresh && notMine) {
                     targetCode = child.key;
                 }
             });
         }
 
         if (targetCode) {
-            return await joinRoom(gameType, targetCode);
+            try {
+                return await joinRoom(gameType, targetCode);
+            } catch (e) {
+                return await createRoom(gameType, maxPlayers, initialState);
+            }
         } else {
             return await createRoom(gameType, maxPlayers, initialState);
         }
     }
 
-   async function startMatch(initialState = null) {
+    async function startMatch(initialState = null) {
         if (!currentRoomRef || !isHost) return;
         currentRoomRef.onDisconnect().cancel();
         const me = getPlayer();
@@ -190,6 +246,7 @@ window.YariOnline = (function () {
         if (initialState) updates.state = initialState;
         await currentRoomRef.update(updates);
     }
+
     async function updateState(newState) {
         if (!currentRoomRef) return;
         await currentRoomRef.child('state').update(newState);
@@ -228,187 +285,478 @@ window.YariOnline = (function () {
         const style = document.createElement('style');
         style.id = 'yk-online-styles';
         style.textContent = `
-            .yk-modal-backdrop {
-                position: fixed; inset: 0; background: rgba(5, 3, 15, 0.88);
-                backdrop-filter: blur(10px); z-index: 99999;
-                display: flex; align-items: center; justify-content: center;
-                padding: 16px; font-family: 'Vazirmatn', sans-serif; direction: rtl;
+            .yk-mm-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 999998;
+                background:
+                    radial-gradient(circle at 50% 22%, rgba(56, 189, 248, 0.28) 0%, transparent 55%),
+                    radial-gradient(circle at 50% 82%, rgba(139, 92, 246, 0.24) 0%, transparent 60%),
+                    linear-gradient(180deg, #0b2466 0%, #061238 55%, #030716 100%);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                gap: 22px;
+                font-family: 'Vazirmatn', sans-serif;
+                direction: rtl;
+                color: #ffffff;
+                animation: ykMmFadeIn 0.24s ease-out;
             }
-            .yk-modal-card {
-                width: 100%; max-width: 400px; background: #120d2b;
-                border: 1.5px solid rgba(255, 184, 0, 0.45); border-radius: 26px;
-                padding: 22px; color: #fff; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
-                text-align: center; position: relative;
+            @keyframes ykMmFadeIn {
+                from { opacity: 0; transform: scale(1.03); }
+                to   { opacity: 1; transform: scale(1); }
             }
-            .yk-close-btn {
-                position: absolute; top: 14px; left: 14px; width: 34px; height: 34px;
-                border-radius: 50%; border: none; background: rgba(255,255,255,0.1);
-                color: #fff; font-size: 16px; cursor: pointer;
+            .yk-mm-header-pill {
+                background: linear-gradient(180deg, rgba(18, 28, 72, 0.94), rgba(8, 14, 42, 0.96));
+                border: 2px solid #ffd000;
+                border-bottom: 4px solid #b45309;
+                border-radius: 999px;
+                padding: 9px 24px;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-size: 16px;
+                font-weight: 900;
+                color: #ffe680;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 22px rgba(255, 184, 0, 0.32);
             }
-            .yk-title { font-size: 21px; font-weight: 900; color: #ffd000; margin-bottom: 6px; }
-            .yk-sub { font-size: 13px; color: #a49ec8; margin-bottom: 18px; }
-            .yk-btn {
-                width: 100%; padding: 13px; border-radius: 16px; border: none;
-                font-family: 'Vazirmatn', sans-serif; font-size: 15px; font-weight: 800;
-                cursor: pointer; margin-bottom: 10px; transition: transform 0.15s;
+            .yk-mm-stage-2p {
+                width: 100%;
+                max-width: 400px;
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                align-items: center;
+                gap: 12px;
             }
-            .yk-btn:active { transform: scale(0.97); }
-            .yk-btn-gold { background: linear-gradient(135deg, #ffd000, #ff8800); color: #1a0f00; }
-            .yk-btn-purple { background: rgba(139, 92, 246, 0.25); border: 1.5px solid #a855f7; color: #fff; }
-            .yk-btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
-            .yk-join-row { display: flex; gap: 8px; margin-top: 8px; }
-            .yk-input {
-                flex: 1; padding: 12px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.2);
-                background: rgba(0,0,0,0.4); color: #ffd000; font-size: 18px; font-weight: 900;
-                text-align: center; letter-spacing: 4px; outline: none;
+            .yk-mm-stage-4p {
+                width: 100%;
+                max-width: 380px;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
             }
-            .yk-code-box {
-                background: rgba(255, 184, 0, 0.12); border: 1.5px dashed #ffb800;
-                border-radius: 18px; padding: 14px; margin: 12px 0;
+            .yk-mm-card {
+                position: relative;
+                background: linear-gradient(180deg, rgba(30, 58, 138, 0.72) 0%, rgba(10, 20, 58, 0.94) 100%);
+                border: 2px solid rgba(125, 211, 252, 0.5);
+                border-bottom: 5px solid #040d29;
+                border-radius: 26px;
+                padding: 18px 10px 15px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+                box-shadow:
+                    0 18px 36px rgba(0, 0, 0, 0.72),
+                    inset 0 2px 6px rgba(255, 255, 255, 0.25);
+                transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
             }
-            .yk-code-num { font-size: 32px; font-weight: 900; color: #ffd000; letter-spacing: 6px; }
-            .yk-players-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
-            .yk-player-item {
-                display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06);
-                padding: 8px 12px; border-radius: 14px;
+            .yk-mm-card.found {
+                border-color: #fde047;
+                border-bottom-color: #b45309;
+                transform: scale(1.04);
+                box-shadow:
+                    0 0 32px rgba(250, 204, 21, 0.55),
+                    0 18px 38px rgba(0, 0, 0, 0.78),
+                    inset 0 2px 8px rgba(255, 255, 255, 0.45);
             }
-            .yk-player-item img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #ffd000; }
-            .yk-error { color: #ff5277; font-size: 13px; font-weight: 700; margin-top: 8px; min-height: 18px; }
+            .yk-mm-av-frame {
+                position: relative;
+                width: 90px;
+                height: 90px;
+                border-radius: 50%;
+                border: 3.5px solid #fde047;
+                overflow: hidden;
+                background: #071230;
+                box-shadow: 0 0 24px rgba(250, 204, 21, 0.5), inset 0 0 14px rgba(0, 0, 0, 0.85);
+            }
+            .yk-mm-av-frame img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+            .yk-mm-reel {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                will-change: transform;
+            }
+            .yk-mm-reel.spinning {
+                animation: ykSlotScroll 0.46s linear infinite;
+                filter: blur(0.6px);
+            }
+            .yk-mm-reel-cell {
+                width: 90px;
+                height: 90px;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 36px;
+            }
+            .yk-mm-reel-cell img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            @keyframes ykSlotScroll {
+                0%   { transform: translateY(0); }
+                100% { transform: translateY(-540px); }
+            }
+            .yk-mm-name {
+                font-size: 14px;
+                font-weight: 900;
+                color: #ffffff;
+                max-width: 126px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                text-align: center;
+                text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+            }
+            .yk-mm-tag {
+                font-size: 10.5px;
+                font-weight: 800;
+                padding: 2px 10px;
+                border-radius: 999px;
+                background: rgba(16, 185, 129, 0.2);
+                border: 1px solid rgba(52, 211, 153, 0.5);
+                color: #6ee7b7;
+            }
+            .yk-mm-tag.searching {
+                background: rgba(56, 189, 248, 0.16);
+                border-color: rgba(125, 211, 252, 0.45);
+                color: #bae6fd;
+            }
+            .yk-mm-vs {
+                width: 58px;
+                height: 58px;
+                border-radius: 50%;
+                background: linear-gradient(180deg, #fff37a 0%, #f59e0b 55%, #b45309 100%);
+                border: 3px solid #fef9c3;
+                color: #451a03;
+                font-size: 21px;
+                font-weight: 900;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 0 30px rgba(251, 191, 36, 0.85), 0 10px 20px rgba(0, 0, 0, 0.72);
+                animation: ykVsPulse 0.9s ease-in-out infinite alternate;
+            }
+            @keyframes ykVsPulse {
+                from { transform: scale(1); }
+                to   { transform: scale(1.12); }
+            }
+            .yk-mm-status {
+                font-size: 15.5px;
+                font-weight: 900;
+                color: #e0f2fe;
+                text-align: center;
+                text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+                min-height: 24px;
+            }
+            .yk-mm-actions {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+            .yk-mm-btn-cancel {
+                background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+                border: 2px solid #fca5a5;
+                border-bottom: 5px solid #7f1d1d;
+                color: #ffffff;
+                font-family: 'Vazirmatn', sans-serif;
+                font-size: 15px;
+                font-weight: 900;
+                padding: 11px 34px;
+                border-radius: 999px;
+                cursor: pointer;
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+                transition: transform 0.14s ease;
+            }
+            .yk-mm-btn-cancel:active {
+                transform: translateY(3px) scale(0.96);
+                border-bottom-width: 2px;
+            }
+            .yk-mm-btn-start {
+                background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+                border: 2px solid #bbf7d0;
+                border-bottom: 5px solid #14532d;
+                color: #052e16;
+                font-family: 'Vazirmatn', sans-serif;
+                font-size: 15px;
+                font-weight: 900;
+                padding: 11px 28px;
+                border-radius: 999px;
+                cursor: pointer;
+                box-shadow: 0 10px 24px rgba(22, 163, 74, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.55);
+                display: none;
+            }
         `;
         document.head.appendChild(style);
     }
 
-    function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart }) {
-        injectLobbyStyles();
-        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart };
-
-        const existing = document.getElementById('ykOnlineModal');
-        if (existing) existing.remove();
-
-        const modal = document.createElement('div');
-        modal.id = 'ykOnlineModal';
-        modal.className = 'yk-modal-backdrop';
-        modal.innerHTML = `
-            <div class="yk-modal-card">
-                <button class="yk-close-btn" id="ykCloseModal">✕</button>
-                <div class="yk-title">🌐 یاری ئۆنڵاین - ${gameTitle}</div>
-                <div class="yk-sub">لەگەڵ هاوڕێکانت یان یاریزانانی تر پێکەوە یاری بکە</div>
-
-                <div id="ykLobbyMenu">
-                    <button class="yk-btn yk-btn-gold" id="ykQuickBtn">⚡ یاری خێرا (Quick Match)</button>
-                    <button class="yk-btn yk-btn-purple" id="ykCreateBtn">➕ دروستکردنی ژووری نوێ</button>
-                    <div class="yk-join-row">
-                        <input type="tel" maxlength="4" class="yk-input" id="ykCodeInput" placeholder="کۆدی ژوور">
-                        <button class="yk-btn yk-btn-green" style="width:auto; padding:0 20px; margin:0;" id="ykJoinBtn">چوونەژوور</button>
-                    </div>
-                    <div class="yk-error" id="ykLobbyErr"></div>
-                </div>
-
-                <div id="ykWaitingRoom" style="display:none;">
-                    <div class="yk-code-box">
-                        <div style="font-size:12px; color:#a49ec8;">ئەم کۆدە بدە بە هاوڕێکەت:</div>
-                        <div class="yk-code-num" id="ykDisplayCode">----</div>
-                        <button class="yk-btn yk-btn-purple" style="padding:6px 14px; font-size:12px; width:auto; margin:6px 0 0;" id="ykCopyCodeBtn">📋 کۆپیکردنی کۆد</button>
-                    </div>
-                    <div class="yk-players-list" id="ykPlayersList"></div>
-                    <div style="font-size:13px; color:#a49ec8; margin-bottom:10px;" id="ykWaitStatus">چاوەڕێی هاتنی یاریزانین...</div>
-                    <button class="yk-btn yk-btn-green" id="ykStartNowBtn" style="display:none;">▶ دەستپێکردنی یاری</button>
-                </div>
+    function buildReelMarkup() {
+        const items = [...SCROLL_AVATARS, ...SCROLL_AVATARS.slice(0, 2)];
+        return items.map(av => `
+            <div class="yk-mm-reel-cell" style="background:${av.bg}; color:${av.color};">
+                <i class="fa-solid ${av.icon}"></i>
             </div>
-        `;
-        document.body.appendChild(modal);
-
-        const errEl = document.getElementById('ykLobbyErr');
-        document.getElementById('ykCloseModal').onclick = async () => {
-            await leaveRoom();
-            modal.remove();
-        };
-
-        document.getElementById('ykQuickBtn').onclick = async () => {
-            errEl.textContent = 'گەڕان بەدوای یاریزاندا...';
-            try {
-                const res = await quickMatch(gameType, maxPlayers, initialState);
-                enterWaitingView(res.code);
-            } catch (e) { errEl.textContent = e.message; }
-        };
-
-        document.getElementById('ykCreateBtn').onclick = async () => {
-            errEl.textContent = 'دروستکردنی ژوور...';
-            try {
-                const res = await createRoom(gameType, maxPlayers, initialState);
-                enterWaitingView(res.code);
-            } catch (e) { errEl.textContent = e.message; }
-        };
-
-        document.getElementById('ykJoinBtn').onclick = async () => {
-            const codeVal = document.getElementById('ykCodeInput').value.trim();
-            if (codeVal.length !== 4) {
-                errEl.textContent = 'تکایە کۆدە ٤ ژمارەییەکە بنووسە!';
-                return;
-            }
-            errEl.textContent = 'چوونە ناو ژوور...';
-            try {
-                const res = await joinRoom(gameType, codeVal);
-                enterWaitingView(res.code);
-            } catch (e) { errEl.textContent = e.message; }
-        };
+        `).join('');
     }
 
-    function enterWaitingView(code) {
-        document.getElementById('ykLobbyMenu').style.display = 'none';
-        document.getElementById('ykWaitingRoom').style.display = 'block';
-        document.getElementById('ykDisplayCode').textContent = code;
+    function closeLobby() {
+        clearInterval(reelNameTimer);
+        const modal = document.getElementById('ykOnlineModal');
+        if (modal) modal.remove();
+    }
 
-        document.getElementById('ykCopyCodeBtn').onclick = () => {
-            navigator.clipboard?.writeText(code);
-            document.getElementById('ykCopyCodeBtn').textContent = '✅ کۆپی کرا!';
+    async function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart, onCancel }) {
+        injectLobbyStyles();
+        cancelSearchFlag = false;
+        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart, onCancel };
+
+        closeLobby();
+
+        const me = getPlayer();
+        const is4P = Number(maxPlayers) > 2;
+        const modal = document.createElement('div');
+        modal.id = 'ykOnlineModal';
+        modal.className = 'yk-mm-backdrop';
+
+        if (!is4P) {
+            modal.innerHTML = `
+                <div class="yk-mm-header-pill">
+                    <i class="fa-solid fa-crown" style="color:#ffd000;"></i>
+                    <span>${escapeHtml(gameTitle || 'یاری ئۆنڵاین')}</span>
+                </div>
+
+                <div class="yk-mm-stage-2p">
+                    <div class="yk-mm-card found">
+                        <div class="yk-mm-av-frame">
+                            <img src="${escapeHtml(me.avatar)}" onerror="this.src='images.png/controller.png'" alt="">
+                        </div>
+                        <div class="yk-mm-name">${escapeHtml(me.name)}</div>
+                        <span class="yk-mm-tag">ئامادەیت</span>
+                    </div>
+
+                    <div class="yk-mm-vs">VS</div>
+
+                    <div class="yk-mm-card" id="ykMmOppCard">
+                        <div class="yk-mm-av-frame">
+                            <div class="yk-mm-reel spinning" id="ykMmOppReel">${buildReelMarkup()}</div>
+                        </div>
+                        <div class="yk-mm-name" id="ykMmOppName">دەگەڕێت...</div>
+                        <span class="yk-mm-tag searching" id="ykMmOppTag">گەڕان...</span>
+                    </div>
+                </div>
+
+                <div class="yk-mm-status" id="ykMmStatus">🔍 بەدوای ڕکابەرێکی ئۆنڵایندا دەگەڕێت...</div>
+
+                <div class="yk-mm-actions">
+                    <button class="yk-mm-btn-cancel" id="ykMmCancelBtn">هەڵوەشاندنەوە ✖</button>
+                </div>
+            `;
+        } else {
+            let slotsHtml = `
+                <div class="yk-mm-card found">
+                    <div class="yk-mm-av-frame">
+                        <img src="${escapeHtml(me.avatar)}" onerror="this.src='images.png/controller.png'" alt="">
+                    </div>
+                    <div class="yk-mm-name">${escapeHtml(me.name)}</div>
+                    <span class="yk-mm-tag">ئامادەیت</span>
+                </div>
+            `;
+            for (let i = 1; i < maxPlayers; i++) {
+                slotsHtml += `
+                    <div class="yk-mm-card" id="ykMmSlotCard_${i}">
+                        <div class="yk-mm-av-frame">
+                            <div class="yk-mm-reel spinning" id="ykMmSlotReel_${i}">${buildReelMarkup()}</div>
+                        </div>
+                        <div class="yk-mm-name" id="ykMmSlotName_${i}">دەگەڕێت...</div>
+                        <span class="yk-mm-tag searching" id="ykMmSlotTag_${i}">گەڕان...</span>
+                    </div>
+                `;
+            }
+
+            modal.innerHTML = `
+                <div class="yk-mm-header-pill">
+                    <i class="fa-solid fa-crown" style="color:#ffd000;"></i>
+                    <span>${escapeHtml(gameTitle || 'یاری ئۆنڵاین')} (${maxPlayers} یاریزان)</span>
+                </div>
+
+                <div class="yk-mm-stage-4p">${slotsHtml}</div>
+
+                <div class="yk-mm-status" id="ykMmStatus">🔍 بەدوای یاریزاناندا دەگەڕێت (1 / ${maxPlayers})...</div>
+
+                <div class="yk-mm-actions">
+                    <button class="yk-mm-btn-start" id="ykMmStartNowBtn">▶ دەستپێکردن ئێستا</button>
+                    <button class="yk-mm-btn-cancel" id="ykMmCancelBtn">هەڵوەشاندنەوە ✖</button>
+                </div>
+            `;
+        }
+
+        document.body.appendChild(modal);
+
+        // جووڵەی خێرای ناوەکان هاوشێوەی 8 Ball Pool
+        let tick = 0;
+        clearInterval(reelNameTimer);
+        reelNameTimer = setInterval(() => {
+            tick++;
+            if (!is4P) {
+                const nm = document.getElementById('ykMmOppName');
+                const reel = document.getElementById('ykMmOppReel');
+                if (nm && reel && reel.classList.contains('spinning')) {
+                    nm.textContent = SCROLL_NAMES[tick % SCROLL_NAMES.length];
+                }
+            } else {
+                for (let i = 1; i < maxPlayers; i++) {
+                    const nm = document.getElementById(`ykMmSlotName_${i}`);
+                    const reel = document.getElementById(`ykMmSlotReel_${i}`);
+                    if (nm && reel && reel.classList.contains('spinning')) {
+                        nm.textContent = SCROLL_NAMES[(tick + i * 3) % SCROLL_NAMES.length];
+                    }
+                }
+            }
+        }, 95);
+
+        document.getElementById('ykMmCancelBtn').onclick = async () => {
+            cancelSearchFlag = true;
+            await leaveRoom();
+            closeLobby();
+            if (typeof onCancel === 'function') {
+                onCancel();
+            } else {
+                const ludoLobby = document.getElementById('ludoVisualModeScreen');
+                if (ludoLobby) ludoLobby.classList.remove('hidden-screen');
+            }
         };
 
-        const startBtn = document.getElementById('ykStartNowBtn');
-        startBtn.onclick = () => startMatch();
+        const startBtn = document.getElementById('ykMmStartNowBtn');
+        if (startBtn) {
+            startBtn.onclick = () => startMatch();
+        }
+
+        try {
+            const res = await quickMatch(gameType, maxPlayers, initialState);
+            if (cancelSearchFlag) {
+                await leaveRoom();
+                return;
+            }
+            watchMatchmakingRoom(res.code, maxPlayers);
+        } catch (err) {
+            const st = document.getElementById('ykMmStatus');
+            if (st) st.textContent = '⚠️ کێشەیەک لە پەیوەندیی سێرڤەر ڕوویدا، دووبارە هەوڵبدەرەوە.';
+        }
+    }
+
+    function watchMatchmakingRoom(code, maxPlayers) {
+        if (!currentRoomRef) return;
+        const me = getPlayer();
+        const is4P = Number(maxPlayers) > 2;
 
         roomListener = currentRoomRef.on('value', snap => {
             if (!snap.exists()) {
-                const modal = document.getElementById('ykOnlineModal');
-                if (modal) modal.remove();
+                if (!matchStarted) {
+                    closeLobby();
+                    if (lobbyCallbacks && typeof lobbyCallbacks.onCancel === 'function') {
+                        lobbyCallbacks.onCancel();
+                    }
+                }
                 return;
             }
+
             const room = snap.val();
             const players = Object.values(room.players || {}).sort((a, b) => a.seat - b.seat);
+            const opponents = players.filter(p => p.uid !== me.uid);
+            const statusEl = document.getElementById('ykMmStatus');
 
-            const listEl = document.getElementById('ykPlayersList');
-            if (listEl) {
-                listEl.innerHTML = players.map(p => `
-                    <div class="yk-player-item">
-                        <img src="${p.avatar || 'images.png/controller.png'}" alt="">
-                        <div style="flex:1; text-align:right; font-weight:800;">${p.name} ${p.uid === room.hostId ? '👑' : ''}</div>
-                        <div style="font-size:12px; color:#00e676;">● ئامادەیە</div>
-                    </div>
-                `).join('');
+            if (!is4P) {
+                if (opponents.length > 0) {
+                    const opp = opponents[0];
+                    const oppCard = document.getElementById('ykMmOppCard');
+                    const oppReel = document.getElementById('ykMmOppReel');
+                    const oppName = document.getElementById('ykMmOppName');
+                    const oppTag = document.getElementById('ykMmOppTag');
+
+                    if (oppCard) oppCard.classList.add('found');
+                    if (oppReel) {
+                        oppReel.classList.remove('spinning');
+                        oppReel.innerHTML = `<div class="yk-mm-reel-cell"><img src="${escapeHtml(opp.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" alt=""></div>`;
+                    }
+                    if (oppName) oppName.textContent = opp.name || 'ڕکابەر';
+                    if (oppTag) {
+                        oppTag.classList.remove('searching');
+                        oppTag.textContent = 'دۆزرایەوە';
+                    }
+                }
+            } else {
+                for (let i = 1; i < maxPlayers; i++) {
+                    const opp = opponents[i - 1];
+                    const card = document.getElementById(`ykMmSlotCard_${i}`);
+                    const reel = document.getElementById(`ykMmSlotReel_${i}`);
+                    const nameEl = document.getElementById(`ykMmSlotName_${i}`);
+                    const tagEl = document.getElementById(`ykMmSlotTag_${i}`);
+
+                    if (opp) {
+                        if (card) card.classList.add('found');
+                        if (reel) {
+                            reel.classList.remove('spinning');
+                            reel.innerHTML = `<div class="yk-mm-reel-cell"><img src="${escapeHtml(opp.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" alt=""></div>`;
+                        }
+                        if (nameEl) nameEl.textContent = opp.name || 'یاریزان';
+                        if (tagEl) {
+                            tagEl.classList.remove('searching');
+                            tagEl.textContent = 'ئامادەیە';
+                        }
+                    }
+                }
+
+                if (statusEl && room.status === 'waiting') {
+                    statusEl.textContent = `🔍 بەدوای یاریزاناندا دەگەڕێت (${players.length} / ${maxPlayers})...`;
+                }
+
+                const startBtn = document.getElementById('ykMmStartNowBtn');
+                if (startBtn) {
+                    startBtn.style.display = (isHost && players.length >= 2 && room.status === 'waiting') ? 'inline-block' : 'none';
+                }
             }
 
-            if (isHost && players.length >= 2) {
-                startBtn.style.display = 'block';
-            }
-
-            if (isHost && players.length >= (room.maxPlayers || 2) && room.status === 'waiting') {
+            if (isHost && players.length >= (room.maxPlayers || maxPlayers) && room.status === 'waiting') {
                 startMatch();
             }
 
             if (room.status === 'playing' && !matchStarted) {
                 matchStarted = true;
+                clearInterval(reelNameTimer);
                 currentRoomRef.onDisconnect().cancel();
-                const modal = document.getElementById('ykOnlineModal');
-                if (modal) modal.remove();
-                if (lobbyCallbacks && lobbyCallbacks.onGameStart) {
-                    lobbyCallbacks.onGameStart({
-                        roomCode: code,
-                        isHost: isHost,
-                        mySeat: mySeat,
-                        players: players,
-                        state: room.state || {}
-                    });
-                }
+
+                const cancelBtn = document.getElementById('ykMmCancelBtn');
+                const startBtn = document.getElementById('ykMmStartNowBtn');
+                if (cancelBtn) cancelBtn.style.display = 'none';
+                if (startBtn) startBtn.style.display = 'none';
+                if (statusEl) statusEl.textContent = '🔥 ڕکابەر دۆزرایەوە! یاری دەستپێدەکات...';
+                playMatchFoundSfx();
+
+                setTimeout(() => {
+                    closeLobby();
+                    if (lobbyCallbacks && lobbyCallbacks.onGameStart) {
+                        lobbyCallbacks.onGameStart({
+                            roomCode: code,
+                            isHost: isHost,
+                            mySeat: mySeat,
+                            players: players,
+                            state: room.state || {}
+                        });
+                    }
+                }, 900);
             }
         });
     }
@@ -425,6 +773,7 @@ window.YariOnline = (function () {
         leaveRoom,
         submitScore,
         openLobby,
+        closeLobby,
         getInfo: () => ({ currentCode, mySeat, isHost, currentGame })
     };
 })();
