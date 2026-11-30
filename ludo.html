@@ -1284,6 +1284,9 @@
 
             document.getElementById('ludoVisualModeScreen')?.classList.add('hidden-screen');
 
+if (typeof loadSavedMatchConfig === 'function') {
+                loadSavedMatchConfig();
+            }
             if (typeof initLudoPixi === 'function') {
                 initLudoPixi();
             }
@@ -1303,14 +1306,21 @@
             document.getElementById('ludoModeSelectModal')?.classList.add('hidden');
         }
 
-        function backToLudoLobby() {
+       function backToLudoLobby() {
             if (typeof ludoTurnInterval !== 'undefined') clearInterval(ludoTurnInterval);
             if (typeof ludoState !== 'undefined') ludoState.winner = 'paused';
+            if (typeof clearDieChoiceBubble === 'function') clearDieChoiceBubble();
+
+            if (typeof ludoRoomRef !== 'undefined' && ludoRoomRef && typeof ludoRoomListener !== 'undefined' && ludoRoomListener) {
+                ludoRoomRef.off('value', ludoRoomListener);
+                ludoRoomListener = null;
+            }
 
             if (window.isLudoOnline && window.YariOnline) {
                 YariOnline.leaveRoom();
             }
             window.isLudoOnline = false;
+            if (typeof isLudoOnline !== 'undefined') isLudoOnline = false;
 
             document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden-screen');
         }
