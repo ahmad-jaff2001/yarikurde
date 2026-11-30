@@ -2567,9 +2567,7 @@ function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
         ludoState.selectedQueueIdx = 0;
         ludoState.consecutiveSixes = 0;
         ludoState.bonusRolls = 0;
-        ludoState.rerollCount = 0;
-updateRerollButtonUI();
-```[cite: 15, 18]
+  
         ludoState.diceRolled = false;
 
         startLudoTurnTimer();
@@ -3042,6 +3040,8 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   ludoState.selectedQueueIdx = 0;
   ludoState.consecutiveSixes = 0;
   ludoState.bonusRolls = 0;
+  ludoState.rerollCount = 0;
+  updateRerollButtonUI();
   ludoState.diceRolled = false;
   ludoState.isAnimating = false;
   ludoState.dynamicTiles = { diceSixIdx: d6Start, rocketIdx: rkStart };
