@@ -400,18 +400,37 @@
     function enterRoom(roomId) {
         window.location.href = `voice-room.html?roomId=${encodeURIComponent(roomId)}`;
     }
-
-    function syncRoomsFromFirebase() {
-       
+async function syncRoomsFromFirebase() {
         const localRooms = getSavedRooms();
         renderRoomsList(localRooms);
 
         if (window.firebase && firebase.apps.length) {
-            firebase.database().ref('voice_rooms_list').on('value', (snap) => {
+            const db = firebase.database();
+            try {
+                const flagSnap = await db.ref('system_migrations/rooms_reset_v2').once('value');
+                if (flagSnap.val() !== true) {
+                    const [liveSnap, listSnap] = await Promise.all([
+                        db.ref('voice_rooms_live').once('value'),
+                        db.ref('voice_rooms_list').once('value')
+                    ]);
+                    const updates = {};
+                    Object.keys(liveSnap.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_live/${rId}/stats`] = {
+                            xp: 0, totalDiamonds: 0, redScore: 0, blueScore: 0, pkEndTime: 0
+                        };
+                    });
+                    Object.keys(listSnap.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_list/${rId}/level`] = 1;
+                    });
+                    updates['system_migrations/rooms_reset_v2'] = true;
+                    await db.ref().update(updates);
+                }
+            } catch (e) {}
+
+            db.ref('voice_rooms_list').on('value', (snap) => {
                 const val = snap.val();
                 if (val) {
                     const serverList = Object.values(val);
-                    // تێکەڵکردنی ژووری فەرمی و ژوورە دروستکراوەکانی سێرڤەر بێ سڕینەوە
                     const mergedMap = {};
                     [...DEFAULT_ROOMS, ...localRooms, ...serverList].forEach(r => {
                         mergedMap[r.id] = r;
@@ -423,7 +442,6 @@
             });
         }
     }
-
     window.addEventListener('DOMContentLoaded', syncRoomsFromFirebase);
 </script>
 </body>

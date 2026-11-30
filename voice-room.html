@@ -301,21 +301,22 @@
             z-index: 10;
             margin: 0 6px;
             border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(255, 184, 0, 0.14);
-            background: rgba(10, 5, 24, 0.14);
-            backdrop-filter: blur(1.5px);
+            overflow: visible;
+            border: none;
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
             transition: all 0.35s ease;
         }
 
         .pk-arena-container.pk-active {
-            border-color: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             background: linear-gradient(270deg,
                 rgba(190, 18, 60, 0.46) 0%,
                 rgba(136, 19, 55, 0.34) 49.5%,
                 rgba(29, 78, 216, 0.34) 50.5%,
                 rgba(30, 58, 138, 0.48) 100%);
-            backdrop-filter: blur(6px);
+            backdrop-filter: blur(4px);
         }
 
         .pk-score-header {
@@ -394,22 +395,33 @@
             position: relative;
         }
 
-      .seat-avatar-wrap {
+    .seat-avatar-wrap {
             position: relative;
-            width: 41px;
-            height: 41px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
-            background: rgba(12, 6, 30, 0.88);
-            border: 1.5px solid rgba(255, 184, 0, 0.45);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72);
+            background:
+                radial-gradient(circle at 30% 24%, rgba(255, 240, 170, 0.28) 0%, rgba(36, 16, 78, 0.55) 55%, rgba(10, 4, 24, 0.78) 100%);
+            border: 2px solid #ffd452;
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.72),
+                0 0 12px rgba(255, 184, 0, 0.28),
+                inset 0 2px 5px rgba(255, 255, 255, 0.38),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.65);
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
 
-        .seat-avatar-wrap i {
-            color: rgba(255, 224, 102, 0.88) !important;
-            font-size: 13px !important;
+        .seat-cell:active .seat-avatar-wrap {
+            transform: scale(0.92);
+        }
+
+        .seat-3d-mic-svg {
+            width: 24px;
+            height: 24px;
+            filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.75));
         }
 
         .seat-cell.host-seat .seat-avatar-wrap {
@@ -952,8 +964,7 @@
             justify-content: center;
             padding: 12px;
             direction: rtl;
-            font-family: 'Vazirmatn', sans-serif;
-            color: #fff;
+font-family: 'Vazirmatn', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;            color: #fff;
         }
         #ykRoomHubOverlay.open { display: flex; }
 
@@ -1182,7 +1193,7 @@
     <!-- ١. بەشی سەرەوە -->
     <div>
         <div class="top-bar">
-            <div class="room-identity" onclick="openRoomLevelModal()">
+         <div class="room-identity" onclick="openRoomHubModal('profile')"></div>
                 <img id="roomHostAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt="">
                 <div style="overflow:hidden;">
                     <div class="room-title-txt" id="roomTitleDisplay">دیوەخانی شاهانەی کوردی 👑</div>
@@ -1422,19 +1433,11 @@
         { level: 75, mics: 18, cols: 6, title: 'میرنشینی یاری کوردی', perk: 'کردنەوەی تەواوی ١٨ مایکەکە' },
         { level: 99, mics: 18, cols: 6, title: 'ئیمپراتۆری ئەفسانەیی', perk: '👑 تاجی ئەفسانەیی ٣ ساڵەی دیوەخان' }
     ];
-
-    // هاوکێشەی XP: تا Lv.15 گونجاوە (٢٦,٠٠٠ XP)، لە Lv.15 بۆ Lv.99 دەگاتە ٩,٤٠٠,٠٠٠ XP (زیاتر لە ٣ ساڵ)
+// سیستمی زۆر قورس: Lv.2 = 1,000 XP، Lv.10 = 175,000 XP، Lv.99 = ~48,000,000 XP
     function getXPForLevel(lvl) {
         if (lvl <= 1) return 0;
-        const earlyCurve = {
-            2: 250, 3: 600, 4: 1100, 5: 1800, 6: 2700, 7: 3800,
-            8: 5200, 9: 6800, 10: 8800, 11: 11200, 12: 14000,
-            13: 17500, 14: 21500, 15: 26000
-        };
-        if (earlyCurve[lvl] !== undefined) return earlyCurve[lvl];
-        return Math.floor(26000 + Math.pow(lvl - 15, 2.35) * 280);
+        return Math.floor(1000 * Math.pow(lvl - 1, 2.35));
     }
-
     function computeLevelFromXP(xp) {
         let lvl = 1;
         for (let i = 2; i <= 99; i++) {
@@ -1557,45 +1560,19 @@
         return false;
     }
 
-    function injectTopRoomLiveStrip() {
-        const idEl = document.getElementById('roomIdDisplay');
-        if (!idEl || document.getElementById('ykRoomTopPills')) return;
+   function injectTopRoomLiveStrip() {
+        const oldStrip = document.getElementById('ykRoomTopPills');
+        if (oldStrip) oldStrip.remove();
 
-        const titleEl = idEl.previousElementSibling;
-        if (titleEl && titleEl.innerText) {
+        const titleEl = document.getElementById('roomTitleDisplay');
+        if (titleEl) {
             titleEl.innerText = cleanBrokenChars(titleEl.innerText) || 'دیوەخانی شاهانە';
         }
 
-        const headerContainer = idEl.parentElement;
-        if (headerContainer) {
-            headerContainer.style.cursor = 'pointer';
-            headerContainer.onclick = (e) => {
-                if (e.target.closest('button')) return;
-                openRoomHubModal('profile');
-            };
+        const identityBox = document.querySelector('.room-identity');
+        if (identityBox) {
+            identityBox.onclick = () => openRoomHubModal('profile');
         }
-
-        const strip = document.createElement('div');
-        strip.id = 'ykRoomTopPills';
-        strip.className = 'yk-room-top-pills';
-        strip.innerHTML = `
-            <span class="yk-r-pill" onclick="event.stopPropagation(); openRoomHubModal('members')">
-                <span class="yk-live-dot"></span>
-                ئێستا: <b id="ykTopLiveCount" style="color:#34d399;">1</b>
-            </span>
-            <span class="yk-r-pill" onclick="event.stopPropagation(); openRoomHubModal('members')">
-                <i class="fa-solid fa-users" style="color:#ffd000; font-size:10px;"></i>
-                ئەندام: <b id="ykTopMemberCount" style="color:#ffd000;">0</b>
-            </span>
-            <span class="yk-r-pill" onclick="event.stopPropagation(); openRoomHubModal('profile')">
-                <i class="fa-solid fa-crown" style="color:#ffd000; font-size:10px;"></i>
-                پڕۆفایل
-            </span>
-            <button id="ykTopJoinBtn" class="yk-join-mini-btn" onclick="event.stopPropagation(); toggleJoinCurrentRoom()">
-                <i class="fa-solid fa-plus"></i> جۆین
-            </button>
-        `;
-        idEl.insertAdjacentElement('afterend', strip);
         updateLiveRoomHeaderBadges();
     }
 
@@ -2013,6 +1990,34 @@
     let onlineUsersList = [];
     const joinTimestamp = Date.now();
 
+   function get3DGoldMicSVG() {
+        return `
+            <svg class="seat-3d-mic-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="micGoldBody" x1="18" y1="8" x2="46" y2="42" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#fffbeb"/>
+                        <stop offset="35%" stop-color="#fde047"/>
+                        <stop offset="75%" stop-color="#f59e0b"/>
+                        <stop offset="100%" stop-color="#92400e"/>
+                    </linearGradient>
+                    <linearGradient id="micStandGold" x1="16" y1="30" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="55%" stop-color="#d97706"/>
+                        <stop offset="100%" stop-color="#78350f"/>
+                    </linearGradient>
+                </defs>
+                <rect x="21" y="7" width="22" height="31" rx="11" fill="url(#micGoldBody)" stroke="#fffbeb" stroke-width="2"/>
+                <line x1="25" y1="15" x2="39" y2="15" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                <line x1="24" y1="21" x2="40" y2="21" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                <line x1="25" y1="27" x2="39" y2="27" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                <ellipse cx="27" cy="14" rx="2.5" ry="5" fill="#ffffff" opacity="0.55"/>
+                <path d="M14 29C14 39 22 46 32 46C42 46 50 39 50 29" stroke="url(#micStandGold)" stroke-width="4.5" stroke-linecap="round"/>
+                <line x1="32" y1="46" x2="32" y2="56" stroke="url(#micStandGold)" stroke-width="4.5" stroke-linecap="round"/>
+                <rect x="21" y="54" width="22" height="5" rx="2.5" fill="url(#micGoldBody)" stroke="#78350f" stroke-width="1.2"/>
+            </svg>
+        `;
+    }
+
     function render18Seats() {
         const grid = document.getElementById('mics18Grid');
         const banner = document.getElementById('entranceBanner');
@@ -2030,7 +2035,7 @@
 
             const innerAvatar = s.occupied
                 ? `<img src="${s.avatar || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" alt="">`
-                : `<i class="fa-solid fa-microphone" style="color:rgba(255,255,255,0.28); font-size:12px;"></i>`;
+                : get3DGoldMicSVG();
 
             const lvlBadge = s.occupied ? `<span class="seat-lvl-tag">${s.index === 0 ? '👑' : 'Lv.' + (s.level || 1)}</span>` : '';
             const micStatus = s.occupied ? `<div class="seat-mic-badge"><i class="fa-solid ${s.muted ? 'fa-microphone-slash' : 'fa-microphone'}" style="color:${s.muted ? '#fb7185' : '#4ade80'};"></i></div>` : '';
@@ -2161,7 +2166,44 @@
     });
 
   let serverConnected = false;
+async function runOneTimeRoomsResetV2() {
+        if (!window.firebase || !firebase.apps.length) return;
+        const db = firebase.database();
+        const flagRef = db.ref('system_migrations/rooms_reset_v2');
+        try {
+            const flagSnap = await flagRef.once('value');
+            if (flagSnap.val() === true) return;
 
+            const [liveSnap, listSnap] = await Promise.all([
+                db.ref('voice_rooms_live').once('value'),
+                db.ref('voice_rooms_list').once('value')
+            ]);
+
+            const updates = {};
+            const liveVal = liveSnap.val() || {};
+            Object.keys(liveVal).forEach(rId => {
+                updates[`voice_rooms_live/${rId}/stats`] = {
+                    xp: 0,
+                    totalDiamonds: 0,
+                    redScore: 0,
+                    blueScore: 0,
+                    pkEndTime: 0
+                };
+            });
+
+            const listVal = listSnap.val() || {};
+            Object.keys(listVal).forEach(rId => {
+                updates[`voice_rooms_list/${rId}/level`] = 1;
+            });
+
+            updates['system_migrations/rooms_reset_v2'] = true;
+            await db.ref().update(updates);
+
+            const localRooms = JSON.parse(localStorage.getItem('yk_permanent_rooms') || '[]');
+            localRooms.forEach(r => { r.level = 1; });
+            localStorage.setItem('yk_permanent_rooms', JSON.stringify(localRooms));
+        } catch (e) {}
+    }
     function connectRoomToServer() {
         if (!window.firebase || !firebase.apps.length) {
             initialServerLoadDone = true;
@@ -2175,6 +2217,7 @@
             }
             if (serverConnected) return;
             serverConnected = true;
+            runOneTimeRoomsResetV2();
 
             me.uid = user.uid;
             me.name = localStorage.getItem('yk_player_name') || user.displayName || 'یاریزان';
@@ -2794,7 +2837,10 @@ function renderRealAudience(users) {
             }
         });
 
-        if (gift.currency === 'diamonds') roomStats.totalDiamonds += totalCost;
+        if (gift.currency === 'diamonds') {
+            roomStats.totalDiamonds += totalCost;
+            roomStats.xp += Math.floor(totalCost * 0.5);
+        }
 
         updateRoomStatsUI();
         syncRoomStatsToServer();
