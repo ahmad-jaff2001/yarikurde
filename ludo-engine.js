@@ -1704,6 +1704,21 @@ function getDisplayNameForColor(col) {
   return ludoOppDisplayName || 'هاوڕێ';
 }
 
+let hasReceivedInitialStart = false;
+let animUnlockWatchdog = null;
+
+function forceUnlockAnimationIfStuck() {
+  clearTimeout(animUnlockWatchdog);
+  animUnlockWatchdog = setTimeout(() => {
+    if (ludoState.isAnimating && !isProcessingOnlineQueue) {
+      ludoState.isAnimating = false;
+      window.activeAnimatingTokenKey = null;
+      renderLudoTokens();
+      updateLudoHUD(ludoState.turn === ludoState.myColor ? 'نۆرەی تۆیە — زارەکە هەڵبدە 🎲' : `نۆرەی ${getDisplayNameForColor(ludoState.turn)}ـە...`);
+    }
+  }, 2500);
+}
+
 function startLudoTurnTimer() {
   clearInterval(ludoTurnInterval);
   ludoState.turnTimerSec = 15;
@@ -1714,7 +1729,11 @@ function startLudoTurnTimer() {
       clearInterval(ludoTurnInterval);
       return;
     }
-    if (ludoState.isAnimating || isProcessingOnlineQueue) return;
+
+    if (ludoState.isAnimating || isProcessingOnlineQueue) {
+      forceUnlockAnimationIfStuck();
+      return;
+    }
 
     ludoState.turnTimerSec = ludoState.turnTimerSec - 1;
     updateTimerPills();
@@ -1729,13 +1748,14 @@ function startLudoTurnTimer() {
           autoPlayNextQueuedDie(ludoState.myColor);
         }
       }
-    } else if (isLudoOnline && ludoState.turnTimerSec <= -5) {
-      // تەنها گەر خەتی ڕکابەر پچڕا و ٥ چرکەی زیادەش نەهاتەوە، نۆرەکە دەگوازرێتەوە
+    } else if (isLudoOnline && ludoState.turnTimerSec <= -3) {
+      // گەر ڕکابەر بۆ ٣ چرکەی زیادەش نەجووڵا، نۆرەکە بە دڵنیایی دەگوازرێتەوە
+      ludoState.isAnimating = false;
+      isProcessingOnlineQueue = false;
       passLudoTurn();
     }
   }, 1000);
 }
-
 function updateTimerPills() {
   const myT = document.getElementById('ludoMyTimer');
   const oppT = document.getElementById('ludoOppTimer');
@@ -2807,19 +2827,21 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   isLudoOnline = true;
   ludoIsHost = isHost;
   ludoMySeat = mySeat;
+  hasReceivedInitialStart = false;
   lastProcessedActionId = '';
   latestServerSnapshot = null;
   onlineEventQueue = [];
   isProcessingOnlineQueue = false;
   clearTimeout(queueWatchdogTimer);
+  clearTimeout(animUnlockWatchdog);
   window.activeAnimatingTokenKey = null;
 
-  const totalPlayers = (players && players.length > 2) ? 4 : ludoState.playerCount;
+  const totalPlayers = (Array.isArray(players) && players.length > 2) ? 4 : ludoState.playerCount;
   ludoState.playerCount = totalPlayers;
-  assignSeatsAndColors(totalPlayers, mySeat, players);
+  assignSeatsAndColors(totalPlayers, mySeat, Array.isArray(players) ? players : []);
 
   const me = YariOnline.getPlayer();
-  const opp = (players || []).find(p => p.seat !== mySeat) || { name: 'هاوڕێ', avatar: '' };
+  const opp = (Array.isArray(players) ? players : []).find(p => p.seat !== mySeat) || { name: 'هاوڕێ', avatar: '' };
   ludoOppDisplayName = opp.name || 'هاوڕێ';
 
   const d6Start = pickRandomDynamicTileIndex();
@@ -2871,6 +2893,7 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   if (isHost) {
     const startAid = makeOnlineActionId();
     lastProcessedActionId = startAid;
+    hasReceivedInitialStart = true;
     ludoRoomRef.set({
       turn: 'red',
       phase: 'ROLLING',
@@ -2885,7 +2908,7 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
       style: ludoState.style,
       betAmount: ludoState.betAmount,
       playerCount: ludoState.activeColors.length,
-      lastAction: { id: startAid, type: 'start', by: -1 }
+      lastAction: { id: startAid, type: 'start', by: ludoMySeat }
     });
   }
 
@@ -2904,7 +2927,7 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
       }
       if (st.playerCount && st.playerCount !== ludoState.activeColors.length) {
         ludoState.playerCount = Number(st.playerCount) === 4 ? 4 : 2;
-        assignSeatsAndColors(ludoState.playerCount, ludoMySeat, players);
+        assignSeatsAndColors(ludoState.playerCount, ludoMySeat, Array.isArray(players) ? players : []);
         needBoardRedraw = true;
       }
       if (needBoardRedraw) {
@@ -2915,6 +2938,42 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
 
     applyOnlineLudoSnapshot(st);
   });
+}
+
+function applyOnlineLudoSnapshot(st) {
+  const act = st.lastAction || {};
+  if (!act.id || act.id === lastProcessedActionId) return;
+
+  // ڕێگریکردن لە گەڕانەوەی داتای کۆنی سەرەتا دوای دەستپێکردنی یارییەکە!
+  if (act.type === 'start') {
+    if (hasReceivedInitialStart) return;
+    hasReceivedInitialStart = true;
+  }
+
+  lastProcessedActionId = act.id;
+  const fromOpp = (act.by !== undefined && act.by !== -1 && act.by !== ludoMySeat);
+
+  if (fromOpp && act.type === 'reaction') {
+    showSpeechBubble('ludoOppBubble', act.text);
+    playLudoSfx('hop');
+    return;
+  }
+
+  if (!fromOpp && act.type !== 'start') return;
+
+  latestServerSnapshot = st;
+
+  if (fromOpp && (act.type === 'roll' || act.type === 'roll_no_move' || act.type === 'move' || act.type === 'pass')) {
+    onlineEventQueue.push({ act, snapshot: st });
+    if (!isProcessingOnlineQueue) {
+      processNextOnlineQueueEvent();
+    }
+    return;
+  }
+
+  if (!isProcessingOnlineQueue) {
+    applySyncedBoardData(st);
+  }
 }
 
 function pushOnlineLudoMoveState(color, tokenIdx, animSteps, capturedInfo) {
