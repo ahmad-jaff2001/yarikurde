@@ -2939,9 +2939,71 @@ function createInitialTokensMap() {
   };
 }
 
-// ============================================================================
-// ٨. سیستمی ژووری ئۆنڵاین و ڕیزبەندیی فایربەیس (Zero Turn-Lock Architecture)
-// ============================================================================
+let poolMatchNameTimer = null;
+
+function showPoolMatchmakingScreen() {
+  const overlay = document.getElementById('ludoMatchmakingOverlay');
+  if (!overlay) return;
+
+  const me = (window.YariOnline && typeof YariOnline.getPlayer === 'function')
+    ? YariOnline.getPlayer()
+    : {
+        name: localStorage.getItem('yk_player_name') || 'تۆ',
+        avatar: localStorage.getItem('yk_player_avatar') || 'images.png/controller.png'
+      };
+
+  const myAv = document.getElementById('poolMyAvatar');
+  const myNm = document.getElementById('poolMyName');
+  const prizeEl = document.getElementById('poolMatchPrizeTxt');
+  const reel = document.getElementById('poolOppReel');
+  const oppNm = document.getElementById('poolOppName');
+  const statusEl = document.getElementById('poolMatchStatusTxt');
+
+  const bet = Number(ludoState.betAmount) || 500;
+  const playersCount = (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2;
+  if (prizeEl) prizeEl.textContent = (bet * playersCount).toLocaleString('en-US');
+  if (myAv) myAv.src = me.avatar || 'images.png/controller.png';
+  if (myNm) myNm.textContent = me.name || 'تۆ';
+  if (statusEl) statusEl.textContent = '🔍 بەدوای ڕکابەرێکدا دەگەڕێت...';
+
+  const fakeIcons = ['👑', '🦁', '🦅', '🔥', '🎯', '👑', '🦁', '🦅'];
+  const fakeNames = ['کوردۆ', 'شێرکۆ', 'ئاریان', 'ژیار', 'ڕێبین', 'کاروان', 'سۆران', 'هەڵۆ'];
+
+  if (reel) {
+    reel.classList.add('spinning');
+    reel.innerHTML = fakeIcons.map(ic => `<div class="pool-opp-reel-item">${ic}</div>`).join('');
+  }
+
+  clearInterval(poolMatchNameTimer);
+  let nameIdx = 0;
+  poolMatchNameTimer = setInterval(() => {
+    if (oppNm) oppNm.textContent = fakeNames[nameIdx % fakeNames.length];
+    nameIdx++;
+  }, 110);
+
+  overlay.classList.remove('hidden');
+}
+
+function cancelPoolMatchmaking() {
+  clearInterval(poolMatchNameTimer);
+  document.getElementById('ludoMatchmakingOverlay')?.classList.add('hidden');
+
+  if (window.YariOnline) {
+    if (typeof YariOnline.leaveRoom === 'function') YariOnline.leaveRoom();
+    if (typeof YariOnline.closeLobby === 'function') YariOnline.closeLobby();
+  }
+
+  // داخستنی هەر پەنجەرەیەکی شاراوەی لۆبی
+  document.querySelectorAll('button').forEach(b => {
+    if (b.textContent.trim() === '✕' || b.textContent.trim() === '×') {
+      const parentTxt = b.parentElement ? b.parentElement.textContent : '';
+      if (parentTxt.includes('یاری ئۆنڵاین')) b.click();
+    }
+  });
+
+  document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden-screen');
+}
+
 function openLudoOnlineLobby(autoQuickMatch = false) {
   if (!window.YariOnline) {
     if (typeof openLudoInfoModal === 'function') {
@@ -2950,13 +3012,42 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
     return;
   }
 
+  if (autoQuickMatch) {
+    showPoolMatchmakingScreen();
+  }
+
   YariOnline.openLobby({
     gameType: 'ludo',
     gameTitle: 'لودۆی شاهانە',
     maxPlayers: (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2,
     initialState: { started: false },
     onGameStart: ({ roomCode, isHost, mySeat, players }) => {
-      startLudoOnlineSession(roomCode, isHost, mySeat, players);
+      clearInterval(poolMatchNameTimer);
+      const overlay = document.getElementById('ludoMatchmakingOverlay');
+
+      if (overlay && !overlay.classList.contains('hidden')) {
+        const opp = (Array.isArray(players) ? players : []).find(p => p.seat !== mySeat) || { name: 'ڕکابەر', avatar: '' };
+        const reel = document.getElementById('poolOppReel');
+        const oppNm = document.getElementById('poolOppName');
+        const statusEl = document.getElementById('poolMatchStatusTxt');
+
+        if (reel) {
+          reel.classList.remove('spinning');
+          reel.innerHTML = opp.avatar
+            ? `<div class="pool-opp-reel-item"><img src="${opp.avatar}" onerror="this.src='images.png/controller.png'" alt=""></div>`
+            : `<div class="pool-opp-reel-item">👑</div>`;
+        }
+        if (oppNm) oppNm.textContent = opp.name || 'ڕکابەر';
+        if (statusEl) statusEl.textContent = '🔥 ڕکابەر دۆزرایەوە! یاری دەستپێدەکات...';
+        playLudoSfx('six');
+
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          startLudoOnlineSession(roomCode, isHost, mySeat, players);
+        }, 850);
+      } else {
+        startLudoOnlineSession(roomCode, isHost, mySeat, players);
+      }
     }
   });
 
@@ -2970,15 +3061,14 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
       );
       if (quickBtn) {
         quickBtn.click();
-      } else if (tries < 15) {
+      } else if (tries < 20) {
         tries++;
-        setTimeout(autoClickQuick, 25);
+        setTimeout(autoClickQuick, 30);
       }
     };
     requestAnimationFrame(autoClickQuick);
   }
 }
-
 function assignSeatsAndColors(playerCount, mySeat, playersList) {
   if (playerCount === 4) {
     ludoState.activeColors = ['red', 'green', 'yellow', 'blue'];
