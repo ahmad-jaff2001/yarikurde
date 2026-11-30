@@ -1781,8 +1781,16 @@ function updateTimerPills() {
   }
 }
 
+const ARROW_TILE_INDICES = [4, 5, 17, 18, 30, 31, 43, 44, 48, 9, 22, 35];
+
+function isMultiTokenAllowedTile(globalIdx) {
+  if (LUDO_SAFE_INDICES.includes(globalIdx)) return true;
+  if (ludoState.style === 'arrow' && ARROW_TILE_INDICES.includes(globalIdx)) return true;
+  return false;
+}
+
 function isCellProtectedByOpponentStack(color, targetGlobalIdx) {
-  if (LUDO_SAFE_INDICES.includes(targetGlobalIdx)) return false;
+  if (isMultiTokenAllowedTile(targetGlobalIdx)) return false;
   for (const oppCol of ludoState.activeColors) {
     if (oppCol === color) continue;
     const countHere = ludoState.tokens[oppCol].filter(
@@ -1793,13 +1801,12 @@ function isCellProtectedByOpponentStack(color, targetGlobalIdx) {
   return false;
 }
 
-function isPathBlockedByOpponentStack(color, fromStep, toStep) {
-  if (fromStep < 0) return false;
-  for (let s = fromStep + 1; s <= Math.min(toStep, 50); s++) {
-    const gIdx = getGlobalTrackIndex(color, s);
-    if (isCellProtectedByOpponentStack(color, gIdx)) return true;
-  }
-  return false;
+function isNormalCellFullByOwnStack(color, targetGlobalIdx) {
+  if (isMultiTokenAllowedTile(targetGlobalIdx)) return false;
+  const myCountHere = ludoState.tokens[color].filter(
+    s => s >= 0 && s <= 50 && getGlobalTrackIndex(color, s) === targetGlobalIdx
+  ).length;
+  return myCountHere >= 2;
 }
 
 function getValidLudoTokenIndices(color, diceVal) {
@@ -1814,9 +1821,11 @@ function getValidLudoTokenIndices(color, diceVal) {
         if (ludoState.style === 'master' && nextStep >= 51 && !ludoState.hasCaptured[color]) {
           return;
         }
-        // دیواری ٢ داشی ڕکابەر: نە دەنیشێتەوە نە بەسەریدا تێپەڕێت
-        if (isPathBlockedByOpponentStack(color, step, nextStep)) {
-          return;
+        // تەنها خانەی نیشتنەوە دەپشکنین — بازدان بەسەر ٢ داشدا هەمیشە ڕێگەپێدراوە!
+        if (nextStep >= 0 && nextStep <= 50) {
+          const targetGlobal = getGlobalTrackIndex(color, nextStep);
+          if (isCellProtectedByOpponentStack(color, targetGlobal)) return;
+          if (isNormalCellFullByOwnStack(color, targetGlobal)) return;
         }
         valid.push(idx);
       }
@@ -2029,8 +2038,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
         ludoState.selectedQueueIdx = 0;
         ludoState.consecutiveSixes = 0;
         ludoState.bonusRolls = 0;
-       ludoState.rerollCount = 0;
-  updateRerollButtonUI();
+  
         ludoState.diceRolled = false;
 
         startLudoTurnTimer();
@@ -2559,6 +2567,9 @@ function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
         ludoState.selectedQueueIdx = 0;
         ludoState.consecutiveSixes = 0;
         ludoState.bonusRolls = 0;
+        ludoState.rerollCount = 0;
+updateRerollButtonUI();
+```[cite: 15, 18]
         ludoState.diceRolled = false;
 
         startLudoTurnTimer();
@@ -2590,11 +2601,10 @@ function checkSpecialTilesAfterLanding(color, tokenIdx, currentStep, animSteps, 
 
   const gIdx = getGlobalTrackIndex(color, currentStep);
 
-  // ١. زاری شەشی 3Dـی جووڵاو (🎲6)
+  // ١. زاری شەشی 3Dـی جووڵاو (🎲6): لە نۆرەی داهاتووتدا دوای جووڵەی بەرامبەر دڵنیا ٦ـت بۆ دێت
   if (gIdx === ludoState.dynamicTiles.diceSixIdx) {
     playLudoSfx('six');
     ludoState.guaranteedNextSix[color] = true;
-    ludoState.bonusRolls++;
     ludoState.dynamicTiles.diceSixIdx = pickRandomDynamicTileIndex([
       gIdx,
       ludoState.dynamicTiles.rocketIdx
@@ -2602,7 +2612,7 @@ function checkSpecialTilesAfterLanding(color, tokenIdx, currentStep, animSteps, 
     const pt = getStepPixelCoord(color, currentStep, tokenIdx);
     spawnGoldBurst(pt.x, pt.y);
     renderDynamicSpecialTiles();
-    updateLudoHUD('🎲 زاری شەشت گرت! زاری داهاتووت دڵنیا دەبێتە ٦!');
+    updateLudoHUD('🎲 زاری شەشت گرت! لە نۆرەی داهاتووتدا دڵنیا ٦ـت بۆ دێت!');
   }
 
   // ٢. ساروخی 3Dـی جووڵاو (🚀): داشەکە دەچێتە ناو ساروخەکە و ١ تا ٨ خانە دەفڕێت و پاشان لە شوێنێکی تر دروست دەبێتەوە
