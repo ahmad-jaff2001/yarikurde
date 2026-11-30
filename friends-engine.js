@@ -1,5 +1,5 @@
 // =============================================================================
-// YARI KURDI - LIVE FRIENDS & NOTIFICATIONS ENGINE (CLEAN & FIXED)
+// YARI KURDI - UNIFIED FRIENDS, MESSAGES & NOTIFICATIONS ENGINE
 // =============================================================================
 
 (function () {
@@ -10,6 +10,7 @@
         myLevel: 1,
         activeTab: 'friends',
         friendsMap: {},
+        inboxList: [],
         incomingRequests: {},
         outgoingRequests: {},
         notificationsMap: {},
@@ -28,7 +29,7 @@
     function escapeHtml(str) {
         const div = document.createElement('div');
         div.textContent = String(str || '');
-        return div.innerHTML.replace(/"/g, '"');
+        return div.innerHTML.replace(/"/g, '&quot;');
     }
 
     function formatTimeAgo(ts) {
@@ -38,6 +39,38 @@
         if (diff < 3600) return Math.floor(diff / 60) + ' خولەک پێش ئێستا';
         if (diff < 86400) return Math.floor(diff / 3600) + ' کاتژمێر پێش ئێستا';
         return Math.floor(diff / 86400) + ' ڕۆژ پێش ئێستا';
+    }
+
+    function formatChatTime(ts) {
+        if (!ts) return '';
+        const date = new Date(ts);
+        const today = new Date();
+        const isToday = date.getDate() === today.getDate() &&
+            date.getMonth() === today.getMonth() &&
+            date.getFullYear() === today.getFullYear();
+        if (isToday) {
+            let h = date.getHours();
+            const m = String(date.getMinutes()).padStart(2, '0');
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return h + ':' + m + ' ' + ampm;
+        }
+        const diffDays = Math.floor((today - date) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) return 'دوێنێ';
+        if (diffDays < 7) {
+            const days = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
+            return days[date.getDay()];
+        }
+        return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    }
+
+    function getUnreadMessagesCount() {
+        return state.inboxList.reduce(function (sum, chat) {
+            if (chat && chat.senderUid !== state.myUid && chat.unread > 0) {
+                return sum + Number(chat.unread || 0);
+            }
+            return sum;
+        }, 0);
     }
 
     function showToast(msg) {
@@ -56,10 +89,12 @@
 
     function updateAllBadges() {
         const reqCount = Object.keys(state.incomingRequests).length;
+        const unreadMsgs = getUnreadMessagesCount();
         const unreadNotifs = Object.values(state.notificationsMap).filter(function (n) {
             return n && !n.read && n.type !== 'friend_request';
         }).length;
         const totalBellCount = reqCount + unreadNotifs;
+        const totalNavBadge = reqCount + unreadMsgs;
 
         document.querySelectorAll('.fa-bell').forEach(function (bellIcon) {
             const btn = bellIcon.closest('button, a, div') || bellIcon.parentElement;
@@ -82,15 +117,15 @@
         const friendsNav = document.getElementById('ykNavFriendsTrigger');
         if (friendsNav) {
             let fBadge = friendsNav.querySelector('.yk-nav-req-dot');
-            if (reqCount > 0) {
+            if (totalNavBadge > 0) {
                 if (!fBadge) {
                     fBadge = document.createElement('span');
                     fBadge.className = 'yk-nav-req-dot';
-                    fBadge.style.cssText = 'position:absolute;top:4px;right:14px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center;';
+                    fBadge.style.cssText = 'position:absolute;top:2px;right:10px;min-width:18px;height:18px;padding:0 5px;border-radius:10px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #0d091f;z-index:5;';
                     if (getComputedStyle(friendsNav).position === 'static') friendsNav.style.position = 'relative';
                     friendsNav.appendChild(fBadge);
                 }
-                fBadge.innerText = String(reqCount);
+                fBadge.innerText = totalNavBadge > 99 ? '99+' : String(totalNavBadge);
             } else if (fBadge) {
                 fBadge.remove();
             }
@@ -126,6 +161,20 @@
             updateAllBadges();
         });
 
+        db.ref('inbox/' + uid).on('value', function (snap) {
+            const data = snap.val() || {};
+            const arr = [];
+            Object.keys(data).forEach(function (partnerUid) {
+                const p = data[partnerUid];
+                if (p && p.lastMessageTs) {
+                    arr.push(Object.assign({ partnerUid: partnerUid }, p));
+                }
+            });
+            arr.sort(function (a, b) { return b.lastMessageTs - a.lastMessageTs; });
+            state.inboxList = arr;
+            updateAllBadges();
+        });
+
         db.ref('friendRequests/' + uid).on('value', function (snap) {
             state.incomingRequests = snap.val() || {};
             updateAllBadges();
@@ -147,6 +196,21 @@
             const overlay = document.getElementById('ykFriendsOverlay');
             if (overlay && overlay.classList.contains('open')) renderModalContent();
         });
+    }
+
+    function openChatWithUser(uid) {
+        if (!uid) return;
+        const f = state.friendsMap[uid] || {};
+        const inb = state.inboxList.find(function (c) { return c.partnerUid === uid; }) || {};
+        const p = (state.allPlayersCache && state.allPlayersCache[uid]) || state.onlineMap[uid] || {};
+        const name = inb.partnerName || f.name || p.name || 'یاریزان';
+        const avatar = inb.partnerAvatar || f.avatar || p.avatar || 'images.png/controller.png';
+
+        if (window.YariChat && typeof YariChat.openWith === 'function') {
+            YariChat.openWith(uid, name, avatar);
+        } else {
+            showToast('بەشی نامەکان ئامادە دەکرێت...');
+        }
     }
 
     async function sendFriendRequest(targetUid) {
@@ -318,10 +382,10 @@
 
     function renderPlayerActionBtn(uid) {
         if (state.friendsMap[uid]) {
-            return '<span class="yk-f-pill-done"><i class="fa-solid fa-user-check"></i> هاوڕێن</span>';
+            return '<button class="yk-f-btn-chat" onclick="event.stopPropagation(); YariFriends.openChat(\'' + uid + '\')"><i class="fa-solid fa-paper-plane"></i> نامە</button>';
         }
         if (state.incomingRequests[uid]) {
-            return '<button class="yk-f-btn-accept" onclick="event.stopPropagation(); YariFriends.accept(\'' + uid + '\')"><i class="fa-solid fa-check"></i> پەسەندکردن</button>';
+            return '<button class="yk-f-btn-accept" onclick="event.stopPropagation(); YariFriends.accept(\'' + uid + '\')"><i class="fa-solid fa-check"></i> پەسەند</button>';
         }
         if (state.outgoingRequests[uid]) {
             return '<button class="yk-f-btn-pending" onclick="event.stopPropagation(); YariFriends.cancel(\'' + uid + '\')"><i class="fa-solid fa-clock"></i> نێردراوە</button>';
@@ -402,33 +466,42 @@
             '#ykFriendsOverlay{position:fixed;inset:0;background:rgba(3,2,10,0.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:999992;display:none;align-items:flex-end;justify-content:center;direction:rtl;font-family:Vazirmatn,sans-serif;color:#fff;}' +
             '@media (min-width:520px){#ykFriendsOverlay{align-items:center;padding:16px;}}' +
             '#ykFriendsOverlay.open{display:flex;}' +
-            '.yk-f-sheet{width:100%;max-width:460px;height:86dvh;max-height:720px;background:#0d091f;border-top:2px solid #ffb800;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -15px 55px rgba(0,0,0,0.96);}' +
+            '.yk-f-sheet{width:100%;max-width:460px;height:88dvh;max-height:740px;background:#0d091f;border-top:2px solid #ffb800;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -15px 55px rgba(0,0,0,0.96);}' +
             '@media (min-width:520px){.yk-f-sheet{border:2px solid #ffb800;border-radius:24px;}}' +
             '.yk-f-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;background:linear-gradient(180deg,#1b1240 0%,#0d091f 100%);border-bottom:1px solid rgba(255,255,255,0.08);}' +
-            '.yk-f-title{font-size:18px;font-weight:900;color:#ffd000;display:flex;align-items:center;gap:8px;}' +
+            '.yk-f-title{font-size:17.5px;font-weight:900;color:#ffd000;display:flex;align-items:center;gap:8px;}' +
             '.yk-f-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:#1b143b;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;}' +
-            '.yk-f-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 14px;background:#080514;border-bottom:1px solid rgba(255,255,255,0.07);}' +
-            '.yk-f-tab{padding:9px 4px;border-radius:12px;border:1px solid rgba(255,255,255,0.07);background:#151030;color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;}' +
+            '.yk-f-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:10px 10px;background:#080514;border-bottom:1px solid rgba(255,255,255,0.07);}' +
+            '.yk-f-tab{position:relative;padding:8px 3px;border-radius:12px;border:1px solid rgba(255,255,255,0.07);background:#151030;color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;}' +
             '.yk-f-tab.active{background:linear-gradient(135deg,#ffd000,#ff8800);border-color:#ffe066;color:#140a00;font-weight:900;}' +
-            '.yk-f-tab-badge{background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:9px;}' +
-            '.yk-f-body{padding:14px 16px 24px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
+            '.yk-f-tab-badge{background:#ef4444;color:#fff;font-size:9.5px;font-weight:900;padding:1px 5px;border-radius:9px;}' +
+            '.yk-f-body{padding:14px 14px 24px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}' +
             '.yk-f-search-wrap{display:flex;align-items:center;gap:8px;background:#151030;border:1.5px solid rgba(255,184,0,0.45);border-radius:14px;padding:9px 13px;}' +
             '.yk-f-search-wrap input{flex:1;background:transparent;border:none;outline:none;color:#fff;font-size:13px;font-family:inherit;}' +
             '.yk-f-sec-title{font-size:11.5px;font-weight:900;color:#fbbf24;display:flex;align-items:center;gap:6px;padding:2px 4px;}' +
             '.yk-f-online-dot{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;}' +
             '.yk-f-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#151030;border:1px solid rgba(255,255,255,0.08);padding:10px 12px;border-radius:15px;cursor:pointer;}' +
-            '.yk-f-user{display:flex;align-items:center;gap:10px;min-width:0;}' +
+            '.yk-f-row.unread{border-color:rgba(56,189,248,0.55);background:rgba(14,116,144,0.18);}' +
+            '.yk-f-user{display:flex;align-items:center;gap:10px;min-width:0;flex:1;}' +
             '.yk-f-av-wrap{position:relative;width:44px;height:44px;flex-shrink:0;}' +
             '.yk-f-av-wrap img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:1.5px solid #ffb800;background:#0d091f;}' +
             '.yk-f-av-dot{position:absolute;bottom:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#64748b;border:2px solid #151030;}' +
             '.yk-f-av-dot.online{background:#10b981;box-shadow:0 0 6px #10b981;}' +
             '.yk-f-name{font-size:13.5px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-            '.yk-f-meta{font-size:11px;color:#94a3b8;margin-top:2px;}' +
+            '.yk-f-meta{font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+            '.yk-f-meta.unread{color:#e0f2fe;font-weight:800;}' +
+            '.yk-f-quick-strip{display:flex;align-items:flex-start;gap:12px;padding:4px 2px 10px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;}' +
+            '.yk-f-quick-strip::-webkit-scrollbar{display:none;}' +
+            '.yk-f-quick-item{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px;flex-shrink:0;cursor:pointer;}' +
+            '.yk-f-quick-ring{position:relative;width:52px;height:52px;border-radius:50%;padding:2px;background:linear-gradient(135deg,#38bdf8,#a855f7,#ffd000);}' +
+            '.yk-f-quick-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #0d091f;}' +
+            '.yk-f-quick-name{font-size:10.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center;}' +
+            '.yk-f-btn-chat{padding:7px 11px;border-radius:10px;border:none;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(2,132,199,0.4);}' +
             '.yk-f-btn-add{padding:7px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#ffd000,#ff8800);color:#140a00;font-size:11.5px;font-weight:900;cursor:pointer;flex-shrink:0;}' +
             '.yk-f-btn-pending{padding:7px 11px;border-radius:10px;border:1px solid rgba(255,184,0,0.45);background:rgba(255,184,0,0.12);color:#ffd000;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;}' +
-            '.yk-f-pill-done{padding:6px 10px;border-radius:10px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#34d399;font-size:11px;font-weight:800;flex-shrink:0;}' +
             '.yk-f-btn-accept{padding:7px 11px;border-radius:10px;border:none;background:#10b981;color:#041f14;font-size:11.5px;font-weight:900;cursor:pointer;}' +
             '.yk-f-btn-decline{padding:7px 10px;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:11.5px;font-weight:800;cursor:pointer;}' +
+            '.yk-f-unread-pill{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#0ea5e9;color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;}' +
             '.yk-f-empty{text-align:center;padding:32px 14px;color:#94a3b8;font-size:12.5px;line-height:1.8;}' +
             '.yk-f-empty i{display:block;font-size:26px;color:#64748b;margin-bottom:8px;}';
         document.head.appendChild(style);
@@ -449,6 +522,7 @@
             .filter(function (n) { return n && n.type !== 'friend_request'; })
             .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
 
+        const unreadMsgsCount = getUnreadMessagesCount();
         const totalAlertCount = reqList.length + notifList.filter(function (n) { return !n.read; }).length;
         let bodyHtml = '';
 
@@ -458,7 +532,7 @@
                     '<div class="yk-f-empty">' +
                         '<i class="fa-solid fa-user-group"></i>' +
                         'هێشتا هیچ هاوڕێیەکت نییە.<br>' +
-                        'بڕۆ بەشی <b>زیادکردن (Add)</b> و داواکاری بۆ هاوڕێکانت بنێرە.' +
+                        'بڕۆ بەشی <b>زیادکردن</b> و داواکاری بۆ هاوڕێکانت بنێرە.' +
                         '<div style="margin-top:14px;">' +
                             '<button class="yk-f-btn-add" style="padding:10px 22px;font-size:13px;" onclick="YariFriends.setTab(\'add\')">' +
                                 '<i class="fa-solid fa-user-plus"></i> گەڕان و زیادکردنی هاوڕێ' +
@@ -474,19 +548,68 @@
                                 '<img src="' + escapeHtml(f.avatar || 'images.png/controller.png') + '" onerror="this.src=\'images.png/controller.png\'" alt="">' +
                                 '<span class="yk-f-av-dot ' + (isOnline ? 'online' : '') + '"></span>' +
                             '</div>' +
-                            '<div>' +
+                            '<div style="min-width:0;">' +
                                 '<div class="yk-f-name">' + escapeHtml(f.name || 'یاریزان') + '</div>' +
                                 '<div class="yk-f-meta" style="color:' + (isOnline ? '#34d399' : '#94a3b8') + ';">' +
                                     (isOnline ? 'ئێستا ئۆنڵاینە' : 'ئۆفڵاین') + ' • Lv.' + (f.level || 1) +
                                 '</div>' +
                             '</div>' +
                         '</div>' +
-                        '<button onclick="event.stopPropagation(); YariFriends.remove(\'' + f.uid + '\')" title="سڕینەوەی هاوڕێ" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;cursor:pointer;">' +
-                            '<i class="fa-solid fa-user-minus"></i>' +
-                        '</button>' +
+                        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                            '<button class="yk-f-btn-chat" onclick="event.stopPropagation(); YariFriends.openChat(\'' + f.uid + '\')" title="ناردنی نامە">' +
+                                '<i class="fa-solid fa-paper-plane"></i> نامە' +
+                            '</button>' +
+                            '<button onclick="event.stopPropagation(); YariFriends.remove(\'' + f.uid + '\')" title="سڕینەوەی هاوڕێ" style="width:32px;height:32px;border-radius:9px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;cursor:pointer;">' +
+                                '<i class="fa-solid fa-user-minus"></i>' +
+                            '</button>' +
+                        '</div>' +
                     '</div>';
                 }).join('');
             }
+        } else if (state.activeTab === 'messages') {
+            const quickStrip = friendsList.length > 0 ? (
+                '<div class="yk-f-quick-strip">' +
+                friendsList.map(function (f) {
+                    const isOnline = !!state.onlineMap[f.uid];
+                    return '<div class="yk-f-quick-item" onclick="YariFriends.openChat(\'' + f.uid + '\')">' +
+                        '<div class="yk-f-quick-ring">' +
+                            '<img src="' + escapeHtml(f.avatar || 'images.png/controller.png') + '" onerror="this.src=\'images.png/controller.png\'" alt="">' +
+                            (isOnline ? '<span class="yk-f-av-dot online" style="bottom:0;right:0;"></span>' : '') +
+                        '</div>' +
+                        '<div class="yk-f-quick-name">' + escapeHtml(f.name || 'یاریزان') + '</div>' +
+                    '</div>';
+                }).join('') +
+                '</div>'
+            ) : '';
+
+            const inboxHtml = state.inboxList.length === 0
+                ? '<div class="yk-f-empty"><i class="fa-solid fa-paper-plane"></i> هێشتا هیچ نامەیەکت نییە.<br>لە سەرەوە یان لە بەشی هاوڕێکان کلیک لە هاوڕێیەک بکە بۆ چاتکردن.</div>'
+                : state.inboxList.map(function (chat) {
+                    const isUnread = chat.senderUid !== state.myUid && chat.unread > 0;
+                    const isOnline = !!state.onlineMap[chat.partnerUid];
+                    const msgPreview = escapeHtml(chat.lastMessage || 'نامەیەک نێردراوە');
+                    const timeStr = formatChatTime(chat.lastMessageTs);
+                    return '<div class="yk-f-row ' + (isUnread ? 'unread' : '') + '" onclick="YariFriends.openChat(\'' + chat.partnerUid + '\')">' +
+                        '<div class="yk-f-user">' +
+                            '<div class="yk-f-av-wrap">' +
+                                '<img src="' + escapeHtml(chat.partnerAvatar || 'images.png/controller.png') + '" onerror="this.src=\'images.png/controller.png\'" alt="">' +
+                                '<span class="yk-f-av-dot ' + (isOnline ? 'online' : '') + '"></span>' +
+                            '</div>' +
+                            '<div style="min-width:0;flex:1;">' +
+                                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                                    '<div class="yk-f-name">' + escapeHtml(chat.partnerName || 'یاریزان') + '</div>' +
+                                    '<span style="font-size:10px;color:#94a3b8;flex-shrink:0;">' + timeStr + '</span>' +
+                                '</div>' +
+                                '<div class="yk-f-meta ' + (isUnread ? 'unread' : '') + '">' +
+                                    (chat.senderUid === state.myUid ? 'تۆ: ' : '') + msgPreview +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        (isUnread ? '<span class="yk-f-unread-pill">' + chat.unread + '</span>' : '') +
+                    '</div>';
+                }).join('');
+
+            bodyHtml = quickStrip + inboxHtml;
         } else if (state.activeTab === 'add') {
             bodyHtml =
                 '<div class="yk-f-search-wrap">' +
@@ -542,12 +665,16 @@
         overlay.innerHTML =
             '<div class="yk-f-sheet" onclick="event.stopPropagation()">' +
                 '<div class="yk-f-header">' +
-                    '<div class="yk-f-title"><i class="fa-solid fa-user-group"></i> هاوڕێکان و ئاگادارکردنەوە</div>' +
+                    '<div class="yk-f-title"><i class="fa-solid fa-user-group"></i> هاوڕێکان و نامەکان</div>' +
                     '<button class="yk-f-close" onclick="YariFriends.close()"><i class="fa-solid fa-xmark"></i></button>' +
                 '</div>' +
                 '<div class="yk-f-tabs">' +
                     '<button class="yk-f-tab ' + (state.activeTab === 'friends' ? 'active' : '') + '" onclick="YariFriends.setTab(\'friends\')">' +
-                        '<i class="fa-solid fa-users"></i> هاوڕێکان (' + friendsList.length + ')' +
+                        '<i class="fa-solid fa-users"></i> هاوڕێ (' + friendsList.length + ')' +
+                    '</button>' +
+                    '<button class="yk-f-tab ' + (state.activeTab === 'messages' ? 'active' : '') + '" onclick="YariFriends.setTab(\'messages\')">' +
+                        '<i class="fa-solid fa-paper-plane"></i> نامەکان' +
+                        (unreadMsgsCount > 0 ? ' <span class="yk-f-tab-badge">' + unreadMsgsCount + '</span>' : '') +
                     '</button>' +
                     '<button class="yk-f-tab ' + (state.activeTab === 'add' ? 'active' : '') + '" onclick="YariFriends.setTab(\'add\')">' +
                         '<i class="fa-solid fa-user-plus"></i> زیادکردن' +
@@ -632,6 +759,7 @@
         open: open,
         close: close,
         setTab: setTab,
+        openChat: openChatWithUser,
         search: handleSearchInput,
         sendRequest: sendFriendRequest,
         cancel: cancelFriendRequest,
