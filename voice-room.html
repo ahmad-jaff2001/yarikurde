@@ -1487,10 +1487,6 @@
                 <i class="fa-solid fa-film" style="font-size: 8.5px;"></i> سینەما
             </span>
         </div>
-            <span class="r-pill r-cinema" onclick="openCinemaControlModal()">
-                <i class="fa-solid fa-film"></i> سینەما
-            </span>
-        </div>
 
         <!-- شانۆی پەخشی یوتیوب و شاشە -->
         <div class="cinema-stage-box" id="cinemaStageBox">
@@ -1503,7 +1499,7 @@
 
         <!-- ٢. گۆڕەپانی مایکەکان -->
         <div class="pk-arena-container">
-            <div class="pk-score-header" id="pkScoreHeader" style="display:none;"></div>
+            <div class="pk-score-header" id="pkScoreHeader" style="display:none;">
                 <span style="color:#fecdd3;">🔥 تیمی سوور: <span id="redTeamScore">0</span></span>
                 <div class="pk-timer-pill" onclick="startOrResetPK()">
                     <span>⚔️</span>
@@ -1512,7 +1508,7 @@
                 <span style="color:#bfdbfe;"><span id="blueTeamScore">0</span> :تیمی شین ❄️</span>
             </div>
 
-            <div class="pk-sub-bar">
+            <div class="pk-sub-bar" style="display:none;">
                 <span style="color:#fda4af;" id="redTeamTier">تیمی سوور</span>
                 <span style="color:#fde047;">ڕکابەریی ڕاستەوخۆی ژوور</span>
                 <span style="color:#93c5fd;" id="blueTeamTier">تیمی شین</span>
@@ -1543,7 +1539,7 @@
         </div>
     </div>
 
-   <!-- دوگمە لاوەکییە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) -->
+    <!-- دوگمە لاوەکییە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) -->
     <div class="yk-side-float-dock">
         <button class="ctrl-circle game-btn" onclick="openRoomGamesModal()" title="یارییەکان و PK">
             <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
@@ -1581,6 +1577,24 @@
             <i class="fa-solid fa-gift"></i>
         </button>
     </div>
+
+    <!-- ٦. سندوقی دیارییەکان -->
+    <div class="drawer-overlay" id="giftDrawerOverlay" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="drawer-box">
+            <div class="recipient-strip" id="recipientStrip"></div>
+            <div class="gifts-4col-grid" id="gifts4ColGrid"></div>
+            <div class="gift-drawer-footer">
+                <div style="font-size:12px; font-weight:900; color:#fde047; cursor:pointer;" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">
+                    💎 <span data-wallet="diamonds">40</span> +
+                </div>
+                <div class="combo-selector">
+                    <div class="combo-opt active" onclick="setGiftCombo(1, this)">1</div>
+                    <div class="combo-opt" onclick="setGiftCombo(7, this)">7</div>
+                    <div class="combo-opt" onclick="setGiftCombo(77, this)">77</div>
+                    <div class="combo-opt" onclick="setGiftCombo(777, this)">777</div>
+                </div>
+                <button class="tiktok-send-btn" onclick="executeSendGift()">ناردن ✨</button>
+            </div>
         </div>
     </div>
 
@@ -1626,7 +1640,7 @@
         </div>
     </div>
 
-  <!-- ٨. پەنجەرەی دەسکی یاری (PK + یارییە بچووکەکان) -->
+    <!-- ٨. پەنجەرەی دەسکی یاری (PK + یارییە بچووکەکان) -->
     <div class="drawer-overlay" id="roomGamesModal" onclick="if(event.target===this) this.classList.remove('open')">
         <div class="drawer-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1636,7 +1650,6 @@
                 <button onclick="document.getElementById('roomGamesModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
             </div>
 
-            <!-- دوگمەی 3Dـی ڕکابەریی PK لە ناو دەسکی یارییەکەدا -->
             <button id="roomModalPkBtn" onclick="document.getElementById('roomGamesModal').classList.remove('open'); startOrResetPK();" style="width:100%; margin-bottom:12px; padding:12px; border-radius:16px; background:linear-gradient(90deg, #e11d48 0%, #9333ea 50%, #2563eb 100%); border:1.5px solid #fde047; border-bottom:4px solid #3b0764; color:#fff; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 20px rgba(0,0,0,0.65);">
                 <span>⚔️</span>
                 <span id="roomModalPkText">دەستپێکردنی یاریی PK (٥ خولەک)</span>
@@ -1658,11 +1671,6 @@
                     <div style="font-size:11.5px; font-weight:900;">ململانێی خێرا</div>
                     <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
                 </div>
-            </div>
-        </div>
-    </div>
-            <div style="font-size:11px; color:#a49ec8; text-align:center;">
-                لە وەشانی داهاتوودا دەتوانیت ڕاستەوخۆ لە کاتی قسەکردندا یارییە بچووکەکان لە ناو ژووردا بکەیت.
             </div>
         </div>
     </div>
@@ -2048,7 +2056,7 @@
             if (!err && committed && wonPrize > 0) {
                 if (window.YariWallet) YariWallet.addGold(wonPrize);
                 spawnParticles(0xffd000, 60);
-                if (window.Yari4D) Yari4D.roll3DDice(val, false);
+              if (window.Yari4D) Yari4D.open3DChestCelebration(wonPrize);
                 sendLiveText(`🎉 سندوقی گەنجینەی کردەوە و +${wonPrize.toLocaleString()} کۆینی بردەوە!`);
             }
         });
