@@ -905,7 +905,21 @@
             border-bottom: 3.5px solid #831843;
             box-shadow: 0 0 18px rgba(255, 46, 126, 0.72), inset 0 2px 4px rgba(255, 255, 255, 0.5);
         }
+/* دوگمە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) */
+        .yk-side-float-dock {
+            position: absolute;
+            left: 10px;
+            bottom: 128px;
+            z-index: 26;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
 
+        .yk-side-float-dock .ctrl-circle {
+            width: 42px;
+            height: 42px;
+        }
         /* ٦. مۆداڵەکان و سندوقی دیاری - 3D شاهانە */
         .drawer-overlay {
             position: absolute;
@@ -1464,19 +1478,15 @@
             </div>
         </div>
 
-        <!-- باجە 3Dـیەکانی ژوور (ئاستی ژوور لابراوە و تەنها لە پڕۆفایلی ژووردا دەبینرێت) -->
-        <div class="badges-row">
-            <div class="rank-badges">
-                <span class="r-pill r-diamond" onclick="openRoomHubModal('profile')">
-                    <i class="fa-solid fa-gem" style="color:#fde047;"></i> پشتگیری: <span id="roomTotalDiamonds">0</span>
-                </span>
-                <span class="r-pill r-club" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">
-                    <i class="fa-solid fa-gem"></i> <span data-wallet="diamonds">40</span> +
-                </span>
-                <span class="r-pill r-gold" onclick="if(window.YariWallet) YariWallet.openStore('exchange')">
-                    <i class="fa-solid fa-coins"></i> <span data-wallet="gold">7,000</span> +
-                </span>
-            </div>
+        <!-- باجی بچووکی پشتگیریی هەفتانە و سینەما -->
+        <div class="badges-row" style="padding: 1px 10px 4px;">
+            <span class="r-pill r-diamond" onclick="openRoomHubModal('profile')" style="font-size: 9px; padding: 2.5px 8px; border-bottom-width: 2px;">
+                <i class="fa-solid fa-gem" style="color:#fde047; font-size: 8.5px;"></i> پشتگیری هەفتە: <span id="roomTotalDiamonds">0</span>
+            </span>
+            <span class="r-pill r-cinema" onclick="openCinemaControlModal()" style="font-size: 9px; padding: 2.5px 8px; border-bottom-width: 2px;">
+                <i class="fa-solid fa-film" style="font-size: 8.5px;"></i> سینەما
+            </span>
+        </div>
             <span class="r-pill r-cinema" onclick="openCinemaControlModal()">
                 <i class="fa-solid fa-film"></i> سینەما
             </span>
@@ -1493,7 +1503,7 @@
 
         <!-- ٢. گۆڕەپانی مایکەکان -->
         <div class="pk-arena-container">
-            <div class="pk-score-header">
+            <div class="pk-score-header" id="pkScoreHeader" style="display:none;"></div>
                 <span style="color:#fecdd3;">🔥 تیمی سوور: <span id="redTeamScore">0</span></span>
                 <div class="pk-timer-pill" onclick="startOrResetPK()">
                     <span>⚔️</span>
@@ -1533,17 +1543,10 @@
         </div>
     </div>
 
-    <!-- ٥. شریتی خوارەوە (مایک + دەسکی یاریی 3D + سندوقی کۆینی 3D + دڵ + دیاری) -->
-    <div class="bottom-controls">
-        <div class="chat-input-box">
-            <input type="text" id="roomChatInput" placeholder="نامەیەک بنووسە..." onkeypress="if(event.key==='Enter') postChatMessage()">
-            <button class="send-chat-btn" onclick="postChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
-        </div>
-        <button class="ctrl-circle" id="micToggleBtn" onclick="toggleVoiceMic()" title="مایکرۆفۆن">
-            <i class="fa-solid fa-microphone-slash"></i>
-        </button>
-        <button class="ctrl-circle game-btn" onclick="openRoomGamesModal()" title="یارییە بچووکەکانی ژوور">
-            <svg width="21" height="21" viewBox="0 0 64 64" fill="none">
+   <!-- دوگمە لاوەکییە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) -->
+    <div class="yk-side-float-dock">
+        <button class="ctrl-circle game-btn" onclick="openRoomGamesModal()" title="یارییەکان و PK">
+            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
                 <path d="M16 20H48C54 20 58 25 59 33L60 44C60.5 49 56.5 53 51.5 53C48 53 45.2 50.8 43.5 47.5L41 43H23L20.5 47.5C18.8 50.8 16 53 12.5 53C7.5 53 3.5 49 4 44L5 33C6 25 10 20 16 20Z" fill="#fff" fill-opacity="0.95" stroke="#fde047" stroke-width="2.5"/>
                 <path d="M20 27V37M15 32H25" stroke="#5b21b6" stroke-width="4" stroke-linecap="round"/>
                 <circle cx="44" cy="29" r="3" fill="#ec4899"/>
@@ -1552,13 +1555,24 @@
             </svg>
         </button>
         <button class="ctrl-circle chest-btn" onclick="openCoinChestModal()" title="دانانی سندوقی کۆین">
-            <svg width="21" height="21" viewBox="0 0 64 64" fill="none">
+            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
                 <rect x="9" y="25" width="46" height="29" rx="7" fill="#78350f" stroke="#fffbeb" stroke-width="3"/>
                 <path d="M9 27C9 17 19 11 32 11C45 11 55 17 55 27H9Z" fill="#b45309" stroke="#fffbeb" stroke-width="3"/>
                 <rect x="9" y="26" width="46" height="6" fill="#fef08a"/>
                 <rect x="26" y="23" width="12" height="14" rx="4" fill="#fffbeb" stroke="#78350f" stroke-width="2.5"/>
                 <circle cx="32" cy="30" r="2.2" fill="#78350f"/>
             </svg>
+        </button>
+    </div>
+
+    <!-- ٥. شریتی خوارەوە (پاک و فراوان) -->
+    <div class="bottom-controls">
+        <div class="chat-input-box">
+            <input type="text" id="roomChatInput" placeholder="نامەیەک بنووسە..." onkeypress="if(event.key==='Enter') postChatMessage()">
+            <button class="send-chat-btn" onclick="postChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+        <button class="ctrl-circle" id="micToggleBtn" onclick="toggleVoiceMic()" title="مایکرۆفۆن">
+            <i class="fa-solid fa-microphone-slash"></i>
         </button>
         <button class="ctrl-circle heart-btn" onclick="sendQuickHeart()" title="دڵ">
             <i class="fa-solid fa-heart"></i>
@@ -1567,24 +1581,6 @@
             <i class="fa-solid fa-gift"></i>
         </button>
     </div>
-
-    <!-- ٦. سندوقی دیارییەکان -->
-    <div class="drawer-overlay" id="giftDrawerOverlay" onclick="if(event.target===this) this.classList.remove('open')">
-        <div class="drawer-box">
-            <div class="recipient-strip" id="recipientStrip"></div>
-            <div class="gifts-4col-grid" id="gifts4ColGrid"></div>
-            <div class="gift-drawer-footer">
-                <div style="font-size:12px; font-weight:900; color:#fde047; cursor:pointer;" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">
-                    💎 <span data-wallet="diamonds">40</span> +
-                </div>
-                <div class="combo-selector">
-                    <div class="combo-opt active" onclick="setGiftCombo(1, this)">1</div>
-                    <div class="combo-opt" onclick="setGiftCombo(7, this)">7</div>
-                    <div class="combo-opt" onclick="setGiftCombo(77, this)">77</div>
-                    <div class="combo-opt" onclick="setGiftCombo(777, this)">777</div>
-                </div>
-                <button class="tiktok-send-btn" onclick="executeSendGift()">ناردن ✨</button>
-            </div>
         </div>
     </div>
 
@@ -1630,16 +1626,23 @@
         </div>
     </div>
 
-    <!-- ٨. پەنجەرەی یارییە بچووکەکانی ناو ژوور (ئامادە بۆ داهاتوو) -->
+  <!-- ٨. پەنجەرەی دەسکی یاری (PK + یارییە بچووکەکان) -->
     <div class="drawer-overlay" id="roomGamesModal" onclick="if(event.target===this) this.classList.remove('open')">
         <div class="drawer-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <div style="font-size:15.5px; font-weight:900; color:#ffe066; display:flex; align-items:center; gap:7px;">
-                    <i class="fa-solid fa-gamepad" style="color:#c084fc;"></i> یارییە بچووکەکانی دیوەخان
+                    <i class="fa-solid fa-gamepad" style="color:#c084fc;"></i> یاری و ڕکابەریی دیوەخان
                 </div>
                 <button onclick="document.getElementById('roomGamesModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
             </div>
-            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px;">
+
+            <!-- دوگمەی 3Dـی ڕکابەریی PK لە ناو دەسکی یارییەکەدا -->
+            <button id="roomModalPkBtn" onclick="document.getElementById('roomGamesModal').classList.remove('open'); startOrResetPK();" style="width:100%; margin-bottom:12px; padding:12px; border-radius:16px; background:linear-gradient(90deg, #e11d48 0%, #9333ea 50%, #2563eb 100%); border:1.5px solid #fde047; border-bottom:4px solid #3b0764; color:#fff; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 20px rgba(0,0,0,0.65);">
+                <span>⚔️</span>
+                <span id="roomModalPkText">دەستپێکردنی یاریی PK (٥ خولەک)</span>
+            </button>
+
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px;">
                 <div class="yk-mini-game-card" onclick="alert('ئەم یارییە بچووکە بەم زووانە لە ناو ژووردا چالاک دەبێت!')">
                     <i class="fa-solid fa-dice" style="font-size:26px; color:#fde047;"></i>
                     <div style="font-size:11.5px; font-weight:900;">زاری بەخت</div>
@@ -1651,11 +1654,13 @@
                     <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
                 </div>
                 <div class="yk-mini-game-card" onclick="alert('ئەم یارییە بچووکە بەم زووانە لە ناو ژووردا چالاک دەبێت!')">
-                    <i class="fa-solid fa-cards-blank fa-clover" style="font-size:26px; color:#4ade80;"></i>
+                    <i class="fa-solid fa-clover" style="font-size:26px; color:#4ade80;"></i>
                     <div style="font-size:11.5px; font-weight:900;">ململانێی خێرا</div>
                     <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
                 </div>
             </div>
+        </div>
+    </div>
             <div style="font-size:11px; color:#a49ec8; text-align:center;">
                 لە وەشانی داهاتوودا دەتوانیت ڕاستەوخۆ لە کاتی قسەکردندا یارییە بچووکەکان لە ناو ژووردا بکەیت.
             </div>
@@ -1793,9 +1798,20 @@
         return current;
     }
 
+  function getCurrentWeekKey() {
+        const now = new Date(Date.now() + 3 * 3600 * 1000);
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
     let roomStats = {
         xp: 0,
         totalDiamonds: 0,
+        supportWeekKey: getCurrentWeekKey(),
         totalVisitors: 1,
         redScore: 0,
         blueScore: 0,
@@ -1821,6 +1837,8 @@
         document.getElementById('blueTeamScore').innerText = fmtNum(roomStats.blueScore);
 
         const pkActive = roomStats.pkEndTime && roomStats.pkEndTime > Date.now();
+        const pkHeader = document.getElementById('pkScoreHeader');
+        if (pkHeader) pkHeader.style.display = pkActive ? 'flex' : 'none';
         const arena = document.querySelector('.pk-arena-container');
         const subBar = document.querySelector('.pk-sub-bar');
         const redLbl = document.getElementById('redTeamScore')?.parentElement;
@@ -1862,7 +1880,12 @@
     let globalBroadcastQueue = [];
     let isShowingBroadcast = false;
 
-    function openRoomGamesModal() {
+  function openRoomGamesModal() {
+        const pkActive = roomStats.pkEndTime && roomStats.pkEndTime > Date.now();
+        const pkTxt = document.getElementById('roomModalPkText');
+        if (pkTxt) {
+            pkTxt.innerText = pkActive ? '🛑 وەستاندنی یاریی PK' : 'دەستپێکردنی یاریی PK (٥ خولەک)';
+        }
         document.getElementById('roomGamesModal')?.classList.add('open');
     }
 
@@ -2829,14 +2852,24 @@
                 render18Seats();
             });
 
-            roomDbRef.child('stats').on('value', snap => {
+          roomDbRef.child('stats').on('value', snap => {
                 const st = snap.val();
                 if (st) {
+                    const curWeek = getCurrentWeekKey();
                     roomStats.xp = st.xp || 0;
-                    roomStats.totalDiamonds = st.totalDiamonds || 0;
                     roomStats.redScore = st.redScore || 0;
                     roomStats.blueScore = st.blueScore || 0;
                     roomStats.pkEndTime = st.pkEndTime || 0;
+
+                    if (st.supportWeekKey !== curWeek) {
+                        roomStats.totalDiamonds = 0;
+                        roomStats.supportWeekKey = curWeek;
+                        roomDbRef.child('stats').update({ totalDiamonds: 0, supportWeekKey: curWeek });
+                    } else {
+                        roomStats.totalDiamonds = st.totalDiamonds || 0;
+                        roomStats.supportWeekKey = curWeek;
+                    }
+
                     if (!initialServerLoadDone) {
                         lastKnownLevel = computeLevelFromXP(roomStats.xp);
                         initialServerLoadDone = true;
@@ -2889,6 +2922,7 @@
         roomDbRef.child('stats').update({
             xp: roomStats.xp,
             totalDiamonds: roomStats.totalDiamonds,
+            supportWeekKey: roomStats.supportWeekKey || getCurrentWeekKey(),
             redScore: roomStats.redScore,
             blueScore: roomStats.blueScore,
             pkEndTime: roomStats.pkEndTime
