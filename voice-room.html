@@ -1703,6 +1703,7 @@
 <script src="auth-engine.js"></script>
 <script src="wallet-engine.js"></script>
 <script src="admin-engine.js"></script>
+<script src="fx-4d-engine.js"></script>
 
 <script>
     const me = {
@@ -2024,6 +2025,7 @@
             if (!err && committed && wonPrize > 0) {
                 if (window.YariWallet) YariWallet.addGold(wonPrize);
                 spawnParticles(0xffd000, 60);
+                if (window.Yari4D) Yari4D.roll3DDice(val, false);
                 sendLiveText(`🎉 سندوقی گەنجینەی کردەوە و +${wonPrize.toLocaleString()} کۆینی بردەوە!`);
             }
         });

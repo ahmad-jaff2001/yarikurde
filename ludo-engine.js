@@ -1908,6 +1908,7 @@ function playRemoteRollAnimation(oppColor, val, syncedQueue, onDone) {
   }
   setTimeout(() => {
     ludoState.diceValue = val;
+    if (window.Yari4D) Yari4D.roll3DDice(val, true);
     if (Array.isArray(syncedQueue)) {
       ludoState.diceQueue = [...syncedQueue];
     }
@@ -1944,6 +1945,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
 
     ludoState.diceValue = val;
     ludoState.diceQueue.push(val);
+    if (window.Yari4D) Yari4D.roll3DDice(val, false);
     ludoState.isAnimating = false;
 
     const mySenderName = (window.YariOnline && typeof YariOnline.getPlayer === 'function')
