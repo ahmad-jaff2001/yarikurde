@@ -3,390 +3,534 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ژوورە دەنگییەکان | یاری کوردی</title>
+    <title>ژوورە دەنگییەکان | یاری کوردی Live</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <style>
         :root {
-            --bg-dark: #05030f;
+            --bg-dark: #040818;
             --gold: #ffb800;
             --gold-bright: #ffe680;
-            --gold-grad: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
-            --card-bg: rgba(20, 10, 48, 0.82);
-            --border-gold: rgba(255, 184, 0, 0.42);
+            --gold-grad: linear-gradient(180deg, #ffe566 0%, #ffb800 55%, #d97706 100%);
+            --blue-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #1e3a8a 100%);
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Vazirmatn', 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+            font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
             -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
 
         body {
-            background: linear-gradient(to bottom, rgba(5, 3, 15, 0.72), rgba(5, 3, 15, 0.96)),
-                        url('images.png/background.png') no-repeat center top / cover;
             background-color: var(--bg-dark);
-            color: #fff;
-            min-height: 100vh;
+            background-image:
+                linear-gradient(180deg, rgba(4, 8, 24, 0.55) 0%, rgba(4, 8, 24, 0.88) 100%),
+                url('background.png'),
+                url('images.png/background.png');
+            background-position: center top;
+            background-size: cover;
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100dvh;
             display: flex;
             justify-content: center;
-            padding-bottom: 40px;
+            padding-bottom: 44px;
+            -webkit-font-smoothing: antialiased;
         }
 
         .container {
             width: 100%;
             max-width: 480px;
-            padding: 16px;
+            padding: 14px 15px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
 
-        /* سەرپەڕە */
+        /* شریتی سەرەوە */
         .top-bar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 16px;
+            gap: 10px;
         }
 
-        .back-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fff;
+        .nav-icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(24, 36, 88, 0.9) 0%, rgba(11, 17, 46, 0.95) 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.45);
+            border-bottom: 3.5px solid #92400e;
+            color: #ffd000;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 16px;
             cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.12s ease;
+        }
+        .nav-icon-btn:active { transform: translateY(2px) scale(0.95); }
+
+        .page-title-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
         .page-title {
             font-size: 19px;
             font-weight: 900;
-            color: var(--gold-bright);
+            color: #ffffff;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            gap: 7px;
         }
-/* دوگمەی دروستکردنی ژوور - شوشەیی 3D */
+
+        .page-sub {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #fde047;
+        }
+
+        /* گەڕان بەدوای ژوور بەپێی ID یان ناو */
+        .search-bar-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(10, 17, 46, 0.82);
+            backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 7px 13px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        .search-bar-box i {
+            color: #94a3b8;
+            font-size: 13.5px;
+        }
+
+        .search-bar-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        /* بانەری سەرەکی دروستکردنی ژووری دەنگی Yalla Ludo */
         .create-room-banner {
             position: relative;
-            background: linear-gradient(135deg, rgba(168, 85, 247, 0.28) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(16, 8, 42, 0.78) 100%);
-            backdrop-filter: blur(20px) saturate(160%);
-            -webkit-backdrop-filter: blur(20px) saturate(160%);
-            border: 1.5px solid rgba(255, 230, 128, 0.55);
-            border-bottom: 4px solid rgba(217, 119, 6, 0.85);
-            border-radius: 26px;
-            padding: 18px 16px;
+            background:
+                radial-gradient(circle at 18% 50%, rgba(255, 196, 0, 0.22) 0%, transparent 58%),
+                linear-gradient(150deg, rgba(26, 40, 102, 0.92) 0%, rgba(10, 16, 44, 0.97) 100%);
+            backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(255, 214, 92, 0.65);
+            border-bottom: 4.5px solid #b45309;
+            border-radius: 24px;
+            padding: 16px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 22px;
             box-shadow:
-                0 16px 35px rgba(0, 0, 0, 0.65),
-                0 0 28px rgba(255, 184, 0, 0.22),
-                inset 0 2px 10px rgba(255, 255, 255, 0.25);
+                0 16px 34px rgba(0, 0, 0, 0.7),
+                0 0 24px rgba(255, 184, 0, 0.16),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.25);
             cursor: pointer;
             overflow: hidden;
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
+            transition: transform 0.15s ease;
+        }
+        .create-room-banner:active { transform: translateY(2px) scale(0.985); }
+
+        .banner-left-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-        .create-room-banner:active {
-            transform: translateY(3px) scale(0.98);
-            border-bottom-width: 2px;
+        .banner-mic-badge {
+            width: 52px;
+            height: 52px;
+            border-radius: 17px;
+            background: linear-gradient(145deg, rgba(255, 208, 0, 0.26), rgba(37, 99, 235, 0.25));
+            border: 1.5px solid rgba(255, 208, 0, 0.65);
+            border-bottom: 3px solid #b45309;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #fde047;
+            flex-shrink: 0;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
         }
 
         .create-btn {
-            background: linear-gradient(180deg, #ffe566 0%, #ffb800 55%, #d97706 100%);
-            color: #1a0f00;
+            background: var(--gold-grad);
+            color: #1c0c00;
             border: 1.5px solid #fef08a;
-            border-bottom: 3px solid #92400e;
-            border-radius: 16px;
-            padding: 10px 16px;
-            font-size: 13px;
+            border-bottom: 3.5px solid #92400e;
+            border-radius: 14px;
+            padding: 9px 15px;
+            font-size: 12.5px;
             font-weight: 900;
             white-space: nowrap;
             cursor: pointer;
-            box-shadow: 0 6px 16px rgba(255, 184, 0, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4), inset 0 1.5px 2px rgba(255, 255, 255, 0.75);
         }
 
-        /* لیستی ژوورەکان - کارتی 3Dـی شوشەیی شاهانە */
+        /* شریتی فلتەری هاوشێوەی Yalla Ludo */
+        .yalla-cat-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+        .yalla-cat-tabs::-webkit-scrollbar { display: none; }
+
+        .yalla-cat-pill {
+            background: rgba(14, 22, 58, 0.85);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 3px solid rgba(0, 0, 0, 0.6);
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .yalla-cat-pill.active {
+            background: var(--gold-grad);
+            border-color: #fef08a;
+            border-bottom-color: #92400e;
+            color: #1c0c00;
+            font-weight: 900;
+            box-shadow: 0 4px 14px rgba(255, 184, 0, 0.4);
+        }
+
+        /* لیستی ژوورەکان - کارتی Yalla Ludo Voice Room */
         .rooms-grid {
             display: flex;
             flex-direction: column;
-            gap: 18px;
-            perspective: 1000px;
+            gap: 14px;
         }
 
         .room-item-card {
             position: relative;
-            background: linear-gradient(135deg,
-                rgba(255, 255, 255, 0.16) 0%,
-                rgba(139, 92, 246, 0.18) 42%,
-                rgba(15, 8, 40, 0.68) 100%);
-            backdrop-filter: blur(22px) saturate(170%);
-            -webkit-backdrop-filter: blur(22px) saturate(170%);
-            border: 1.5px solid rgba(255, 255, 255, 0.22);
-            border-top: 2px solid rgba(255, 238, 170, 0.68);
-            border-bottom: 5px solid rgba(217, 119, 6, 0.82);
-            border-radius: 26px;
-            padding: 17px 15px;
-            min-height: 112px;
+            background: linear-gradient(155deg, rgba(22, 34, 86, 0.88) 0%, rgba(10, 15, 42, 0.95) 100%);
+            backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(96, 165, 250, 0.32);
+            border-top: 1.5px solid rgba(255, 238, 170, 0.55);
+            border-bottom: 4.5px solid #09102e;
+            border-radius: 22px;
+            padding: 14px 14px;
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 13px;
             cursor: pointer;
             overflow: hidden;
-            transform: translateY(0) translateZ(0);
-            transform-style: preserve-3d;
             box-shadow:
-                0 18px 36px rgba(0, 0, 0, 0.72),
-                0 6px 20px rgba(139, 92, 246, 0.24),
-                inset 0 2px 12px rgba(255, 255, 255, 0.26),
-                inset 0 -8px 18px rgba(0, 0, 0, 0.45);
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.28s ease,
-                        border-color 0.28s ease;
+                0 14px 30px rgba(0, 0, 0, 0.65),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.18);
+            transition: transform 0.16s ease, border-color 0.16s ease;
         }
 
-        /* بریقەی شوشەیی سەر کارتەکە */
-        .room-item-card::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(120deg,
-                rgba(255, 255, 255, 0.22) 0%,
-                rgba(255, 255, 255, 0.05) 36%,
-                transparent 56%);
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        /* شەپۆلی ڕووناکیی شوشەیی کە بەسەر کارتەکاندا تێدەپەڕێت */
-        .room-item-card::after {
-            content: '';
-            position: absolute;
-            top: -20%;
-            left: -75%;
-            width: 45%;
-            height: 140%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-            transform: skewX(-24deg);
-            pointer-events: none;
-            z-index: 1;
-            animation: glassSweep3D 5.5s ease-in-out infinite;
-        }
-
-        @keyframes glassSweep3D {
-            0%, 62% { left: -75%; }
-            100% { left: 145%; }
-        }
-
-        .room-item-card:hover {
-            transform: translateY(-5px) rotateX(3deg) scale(1.018);
-            border-top-color: #fff3b0;
-            box-shadow:
-                0 26px 46px rgba(0, 0, 0, 0.82),
-                0 0 30px rgba(255, 184, 0, 0.34),
-                inset 0 3px 16px rgba(255, 255, 255, 0.35),
-                inset 0 -8px 18px rgba(0, 0, 0, 0.45);
+        .room-item-card.vip-card {
+            border-color: rgba(255, 208, 0, 0.65);
+            border-bottom-color: #92400e;
+            background:
+                radial-gradient(circle at 85% 20%, rgba(255, 196, 0, 0.16) 0%, transparent 55%),
+                linear-gradient(155deg, rgba(30, 38, 96, 0.92) 0%, rgba(11, 17, 46, 0.97) 100%);
         }
 
         .room-item-card:active {
-            transform: translateY(3px) scale(0.975);
-            border-bottom-width: 2px;
-            box-shadow:
-                0 8px 18px rgba(0, 0, 0, 0.75),
-                inset 0 2px 8px rgba(255, 255, 255, 0.2);
+            transform: translateY(2px) scale(0.985);
+        }
+
+        .room-cover-wrap {
+            position: relative;
+            width: 76px;
+            height: 76px;
+            flex-shrink: 0;
         }
 
         .room-cover {
-            position: relative;
-            z-index: 2;
-            width: 80px;
-            height: 80px;
-            border-radius: 22px;
-            border: 2.5px solid #ffe066;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            border: 2px solid #ffd866;
             object-fit: cover;
-            flex-shrink: 0;
-            background: #12082b;
-            box-shadow:
-                0 10px 22px rgba(0, 0, 0, 0.75),
-                0 0 18px rgba(255, 184, 0, 0.42),
-                inset 0 2px 4px rgba(255, 255, 255, 0.55);
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            background: #0d1538;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
         }
 
-        .room-item-card:hover .room-cover {
-            transform: scale(1.07) rotate(-2deg);
+        .room-lvl-ribbon {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--gold-grad);
+            color: #1c0c00;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1.5px 7px;
+            border-radius: 9px;
+            border: 1px solid #fffbeb;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        .room-mic-indicator {
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 78, 59, 0.95);
+            border: 1px solid #34d399;
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 9px;
+            font-weight: 900;
+            color: #6ee7b7;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 3px;
         }
 
         .room-info {
-            position: relative;
-            z-index: 2;
             flex: 1;
-            overflow: hidden;
+            min-width: 0;
+        }
+
+        .room-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 3px;
         }
 
         .room-name {
-            font-size: 17px;
+            font-size: 15.5px;
             font-weight: 900;
             color: #ffffff;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-bottom: 4px;
-            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
         }
 
         .room-owner {
-            font-size: 12px;
-            color: #e9d5ff;
-            margin-bottom: 8px;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+            font-size: 11.5px;
+            color: #cbd5e1;
+            margin-bottom: 7px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .room-tags {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 5px;
         }
 
         .tag-pill {
-            font-size: 10.5px;
-            font-weight: 900;
-            padding: 4px 10px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.12);
-            backdrop-filter: blur(8px);
-            color: var(--gold-bright);
-            border: 1px solid rgba(255, 224, 102, 0.45);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fde68a;
+            border: 1px solid rgba(255, 224, 102, 0.35);
         }
 
+        .tag-pill.rj-tag {
+            background: rgba(236, 72, 153, 0.22);
+            color: #f9a8d4;
+            border-color: rgba(244, 114, 182, 0.5);
+        }
+
+        .tag-pill.ludo-tag {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+            border-color: rgba(56, 189, 248, 0.5);
+        }
+
+        /* شەپۆلی دەنگی جووڵاوی Yalla Ludo */
         .live-wave {
-            position: relative;
-            z-index: 2;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 6px;
-            background: linear-gradient(145deg, rgba(16, 185, 129, 0.34), rgba(6, 78, 59, 0.65));
-            backdrop-filter: blur(10px);
-            border: 1.5px solid rgba(110, 231, 183, 0.65);
-            border-bottom: 3px solid #047857;
+            justify-content: center;
+            gap: 4px;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.55));
+            border: 1.5px solid rgba(52, 211, 153, 0.55);
+            border-bottom: 3px solid #065f46;
             color: #6ee7b7;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 900;
-            padding: 7px 12px;
-            border-radius: 16px;
-            box-shadow:
-                0 8px 18px rgba(16, 185, 129, 0.28),
-                inset 0 1.5px 4px rgba(255, 255, 255, 0.4);
+            padding: 7px 11px;
+            border-radius: 15px;
             flex-shrink: 0;
         }
 
-        .live-wave::before {
-            content: '';
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #4ade80;
-            box-shadow: 0 0 10px #4ade80;
-            animation: liveDotPulse 1.3s ease-in-out infinite;
+        .eq-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
         }
 
-        @keyframes liveDotPulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.45); opacity: 0.55; }
+        .eq-bars span {
+            width: 2.5px;
+            background: #34d399;
+            border-radius: 2px;
+            animation: eqBounce 0.8s ease-in-out infinite alternate;
+        }
+        .eq-bars span:nth-child(1) { height: 5px; animation-delay: 0.1s; }
+        .eq-bars span:nth-child(2) { height: 11px; animation-delay: 0.25s; }
+        .eq-bars span:nth-child(3) { height: 7px; animation-delay: 0.4s; }
+        .eq-bars span:nth-child(4) { height: 12px; animation-delay: 0.15s; }
+
+        @keyframes eqBounce {
+            from { height: 3px; }
+            to   { height: 12px; }
         }
 
         /* مۆداڵی دروستکردنی ژوور */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(4, 2, 14, 0.86);
-            backdrop-filter: blur(10px);
+            background: rgba(3, 7, 22, 0.85);
+            backdrop-filter: blur(12px);
             z-index: 999;
             display: none;
             align-items: center;
             justify-content: center;
             padding: 16px;
         }
-
         .modal-overlay.open { display: flex; }
 
         .modal-card {
             width: 100%;
             max-width: 400px;
-            background: linear-gradient(180deg, #1b0d42 0%, #0d0524 100%);
-            border: 1.5px solid var(--gold);
-            border-radius: 24px;
+            background: linear-gradient(180deg, #16245c 0%, #09102e 100%);
+            border: 2px solid var(--gold);
+            border-bottom: 5px solid #92400e;
+            border-radius: 26px;
             padding: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
         }
 
         .form-input {
             width: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
+            background: rgba(4, 8, 24, 0.7);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 13px;
             padding: 10px 12px;
             color: #fff;
             font-size: 13px;
             margin-bottom: 12px;
             outline: none;
         }
-
         .form-input:focus { border-color: var(--gold); }
     </style>
 </head>
 <body>
 
 <div class="container">
+    <!-- شریتی سەرەوە -->
     <div class="top-bar">
-        <button class="back-btn" onclick="window.location.href='index.html'">
+        <button class="nav-icon-btn" onclick="window.location.href='index.html'" title="گەڕانەوە">
             <i class="fa-solid fa-arrow-right"></i>
         </button>
-        <div class="page-title">🎙️ ژوورە دەنگییەکان</div>
-        <div style="width:40px;"></div>
+
+        <div class="page-title-wrap">
+            <div class="page-title">
+                <i class="fa-solid fa-microphone-lines" style="color:#ffd000;"></i>
+                <span>ژوورە دەنگییەکان</span>
+            </div>
+            <span class="page-sub">پێشکەشکاری RJ & DJ • مێزی لودۆ • چاتی ڕاستەوخۆ</span>
+        </div>
+
+        <button class="nav-icon-btn" onclick="window.location.href='ludo.html'" title="یاری لودۆ">
+            <i class="fa-solid fa-dice" style="color:#38bdf8;"></i>
+        </button>
+    </div>
+
+    <!-- گەڕان بەدوای ژوور یان ID -->
+    <div class="search-bar-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="roomSearchInp" placeholder="گەڕان بەدوای ناوی ژوور یان کۆدی ID..." oninput="filterRoomsDisplay()">
     </div>
 
     <!-- کارتی دروستکردنی ژووری هەمیشەیی -->
     <div class="create-room-banner" onclick="openCreateRoomModal()">
-        <div>
-            <div style="font-size:15px; font-weight:900; color:var(--gold-bright);">دیوەخانی تایبەتی خۆت دروست بکە 👑</div>
-            <div style="font-size:11.5px; color:#e9d5ff; margin-top:2px;">ژوورەکەت هەمیشەیی دەبێت و لە پڕۆفایلەکەتدا دەردەکەوێت</div>
+        <div class="banner-left-info">
+            <div class="banner-mic-badge">
+                <i class="fa-solid fa-headphones-simple"></i>
+            </div>
+            <div>
+                <div style="font-size:15px; font-weight:900; color:var(--gold-bright);">ژووری لایڤی خۆت بکەرەوە 👑</div>
+                <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">ستایلی Yalla Ludo RJ • مایکی ژمارەدار • مێزی لودۆ</div>
+            </div>
         </div>
         <button class="create-btn" id="createOrMyRoomBtn">+ ژووری نوێ</button>
     </div>
 
-    <div style="font-size:13px; font-weight:900; color:#d8b4fe; margin-bottom:10px;">
-        هەموو ژوورە چالاکەکان (<span id="roomsCount">0</span>)
+    <!-- شریتی فلتەری ژوورەکان -->
+    <div class="yalla-cat-tabs">
+        <button class="yalla-cat-pill active" onclick="setRoomCategoryFilter('all', this)">🔥 هەمووی (<span id="roomsCount">0</span>)</button>
+        <button class="yalla-cat-pill" onclick="setRoomCategoryFilter('rj', this)">🎙️ پێشکەشکار و DJ</button>
+        <button class="yalla-cat-pill" onclick="setRoomCategoryFilter('ludo', this)">🎲 ژووری لودۆ</button>
+        <button class="yalla-cat-pill" onclick="setRoomCategoryFilter('pk', this)">⚔️ ڕکابەریی PK</button>
+        <button class="yalla-cat-pill" onclick="setRoomCategoryFilter('mine', this)">👑 ژوورەکەم</button>
     </div>
 
+    <!-- لیستی ژوورەکان -->
     <div class="rooms-grid" id="roomsListContainer"></div>
 </div>
 
 <!-- مۆداڵی دروستکردنی ژوور -->
 <div class="modal-overlay" id="createRoomModal" onclick="if(event.target===this) this.classList.remove('open')">
     <div class="modal-card">
-        <div style="font-size:17px; font-weight:900; color:var(--gold); margin-bottom:12px;">✨ دروستکردنی ژووری دەنگی</div>
-        <div style="font-size:12px; color:#d8b4fe; margin-bottom:5px;">ناوی دیوەخان / ژوورەکەت:</div>
-        <input type="text" id="newRoomTitle" class="form-input" maxlength="32" placeholder="نموونە: دیوەخانی سلێمانی 👑">
+        <div style="font-size:17px; font-weight:900; color:var(--gold); margin-bottom:12px;">✨ دروستکردنی ژووری دەنگیی لایڤ</div>
 
-        <div style="font-size:12px; color:#d8b4fe; margin-bottom:5px;">جۆری ژوور:</div>
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">ناوی ژوورەکەت:</div>
+        <input type="text" id="newRoomTitle" class="form-input" maxlength="32" placeholder="نموونە: شەوانی سلێمانی 🎙️">
+
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">ستایلی ژوور (Yalla Ludo Mode):</div>
         <select id="newRoomCategory" class="form-input">
-            <option value="گفتوگۆ و گۆرانی">🎵 گفتوگۆ و گۆرانی</option>
-            <option value="یاری و PK">⚔️ یاری و PK</option>
-            <option value="دیوەخانی VIP">👑 دیوەخانی VIP</option>
+            <option value="پێشکەشکار و DJ 🎙️">🎙️ پێشکەشکار و DJ (RJ Hosting)</option>
+            <option value="ژووری لودۆ و چات 🎲">🎲 ژووری لودۆ و چات (Ludo Table)</option>
+            <option value="یاری و PK ⚔️">⚔️ یاری و ڕکابەریی PK</option>
+            <option value="دیوەخانی VIP 👑">👑 دیوەخانی شاهانەی VIP</option>
         </select>
 
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">نامەی پێشوازی (Bio / Welcome Quote):</div>
+        <input type="text" id="newRoomWelcome" class="form-input" maxlength="90" placeholder="بەخێربێن بۆ ژوورەکەمان، مایکی ٨ بۆ پێشکەشکارە...">
+
         <div style="display:flex; gap:10px; margin-top:6px;">
-            <button class="create-btn" style="flex:1; padding:11px;" onclick="saveNewPermanentRoom()">دروستکردن و چوونەژوورەوە</button>
-            <button onclick="document.getElementById('createRoomModal').classList.remove('open')" style="background:rgba(255,255,255,0.1); border:none; color:#fff; border-radius:14px; padding:0 16px; cursor:pointer;">داخستن</button>
+            <button class="create-btn" style="flex:1; padding:12px;" onclick="saveNewPermanentRoom()">دروستکردن و چوونەژوورەوە</button>
+            <button onclick="document.getElementById('createRoomModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; border-radius:14px; padding:0 16px; cursor:pointer; font-weight:800;">داخستن</button>
         </div>
     </div>
 </div>
@@ -412,13 +556,23 @@
             id: 'room_7701',
             displayId: '7701',
             title: 'دیوەخانی شاهانەی کوردی 👑',
-            category: 'دیوەخانی VIP',
+            category: 'پێشکەشکار و DJ 🎙️',
+            welcomeQuote: 'بەخێربێن بۆ لایڤی شەوانە • مایکی ١ تا ٨ کراوەیە 🎙️',
             ownerUid: 'official_yk',
             ownerName: 'یاری کوردی',
-            avatar: 'images.png/diwaxan-bg.jpg',
-            onlineCount: 0
+            avatar: 'images.png/controller.png',
+            level: 10,
+            onlineCount: 1
         }
     ];
+
+    let allLoadedRooms = [];
+    let currentCatFilter = 'all';
+
+    function sanitizeRoomAvatar(av) {
+        if (!av || av.includes('diwaxan-bg')) return 'images.png/controller.png';
+        return av;
+    }
 
     function getSavedRooms() {
         const local = JSON.parse(localStorage.getItem('yk_permanent_rooms') || '[]');
@@ -426,49 +580,105 @@
             localStorage.setItem('yk_permanent_rooms', JSON.stringify(DEFAULT_ROOMS));
             return DEFAULT_ROOMS;
         }
-        return local;
+        return local.map(r => ({ ...r, avatar: sanitizeRoomAvatar(r.avatar) }));
     }
 
-   function renderRoomsList(rooms) {
-     const container = document.getElementById('roomsListContainer');
-     const sorted = [...rooms].sort((a, b) => (b.level || 1) - (a.level || 1) || (b.onlineCount || 0) - (a.onlineCount || 0));
-     document.getElementById('roomsCount').innerText = sorted.length;
-     container.innerHTML = '';
+    function setRoomCategoryFilter(cat, btnEl) {
+        currentCatFilter = cat;
+        document.querySelectorAll('.yalla-cat-pill').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        filterRoomsDisplay();
+    }
 
-     const myRoom = sorted.find(r => r.ownerUid === me.uid);
-     const topBtn = document.getElementById('createOrMyRoomBtn');
-     if (myRoom) {
-         topBtn.innerText = 'چوونە ژوورەکەم 🎙️';
-         topBtn.onclick = (e) => {
-             e.stopPropagation();
-             enterRoom(myRoom.id);
-         };
-     }
+    function filterRoomsDisplay() {
+        const q = (document.getElementById('roomSearchInp')?.value || '').trim().toLowerCase();
+        const filtered = allLoadedRooms.filter(r => {
+            const catStr = String(r.category || '').toLowerCase();
+            if (currentCatFilter === 'rj' && !catStr.includes('dj') && !catStr.includes('پێشکەشکار')) return false;
+            if (currentCatFilter === 'ludo' && !catStr.includes('لودۆ')) return false;
+            if (currentCatFilter === 'pk' && !catStr.includes('pk')) return false;
+            if (currentCatFilter === 'mine' && r.ownerUid !== me.uid) return false;
 
-     sorted.forEach(room => {
-         const lvl = room.level || 1;
-         const card = document.createElement('div');
-         card.className = 'room-item-card';
-         card.onclick = () => enterRoom(room.id);
-         card.innerHTML = `
-             <img src="${room.avatar || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" class="room-cover" alt="">
-             <div class="room-info">
-                 <div class="room-name">${room.title}</div>
-                 <div class="room-owner">سەرۆک: <b>${room.ownerName}</b> • ID: ${room.displayId}</div>
-                 <div class="room-tags">
-                     <span class="tag-pill" style="background:linear-gradient(135deg,#ffd000,#ff8800); color:#1a0f00;">🏆 Lv.${lvl}</span>
-                     <span class="tag-pill">${room.category || 'گفتوگۆ'}</span>
-                     ${room.ownerUid === me.uid ? '<span class="tag-pill" style="background:rgba(56,189,248,0.2); color:#38bdf8; border-color:#38bdf8;">ژوورەکەی من</span>' : ''}
-                 </div>
-             </div>
-             <div class="live-wave">
-                 <i class="fa-solid fa-user-group"></i>
-                 <span>${room.onlineCount || 1}</span>
-             </div>
-         `;
-         container.appendChild(card);
-     });
- }
+            if (q) {
+                const matchTitle = String(r.title || '').toLowerCase().includes(q);
+                const matchId = String(r.displayId || '').toLowerCase().includes(q);
+                const matchOwner = String(r.ownerName || '').toLowerCase().includes(q);
+                return matchTitle || matchId || matchOwner;
+            }
+            return true;
+        });
+
+        renderRoomsList(filtered);
+    }
+
+    function renderRoomsList(rooms) {
+        const container = document.getElementById('roomsListContainer');
+        const sorted = [...rooms].sort((a, b) => (b.onlineCount || 0) - (a.onlineCount || 0) || (b.level || 1) - (a.level || 1));
+        document.getElementById('roomsCount').innerText = allLoadedRooms.length;
+        container.innerHTML = '';
+
+        const myRoom = allLoadedRooms.find(r => r.ownerUid === me.uid);
+        const topBtn = document.getElementById('createOrMyRoomBtn');
+        if (myRoom) {
+            topBtn.innerText = 'ژوورەکەم 🎙️';
+            topBtn.onclick = (e) => {
+                e.stopPropagation();
+                enterRoom(myRoom.id);
+            };
+        }
+
+        if (sorted.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:34px 16px; color:#94a3b8; font-size:13px; background:rgba(11,17,46,0.7); border-radius:20px; border:1px dashed rgba(255,208,0,0.3);">هیچ ژوورێک لەم بەشەدا نەدۆزرایەوە.</div>`;
+            return;
+        }
+
+        sorted.forEach(room => {
+            const lvl = room.level || 1;
+            const cat = room.category || 'پێشکەشکار و DJ 🎙️';
+            const isVip = lvl >= 10 || cat.includes('VIP');
+            const isRj = cat.includes('DJ') || cat.includes('پێشکەشکار');
+            const isLudo = cat.includes('لودۆ');
+            const coverSrc = sanitizeRoomAvatar(room.avatar);
+
+            const card = document.createElement('div');
+            card.className = `room-item-card ${isVip ? 'vip-card' : ''}`;
+            card.onclick = () => enterRoom(room.id);
+            card.innerHTML = `
+                <div class="room-cover-wrap">
+                    <img src="${coverSrc}" onerror="this.src='images.png/controller.png'" class="room-cover" alt="">
+                    <span class="room-lvl-ribbon">Lv.${lvl}</span>
+                    <div class="room-mic-indicator">
+                        <i class="fa-solid fa-microphone"></i>
+                        <span>LIVE</span>
+                    </div>
+                </div>
+
+                <div class="room-info">
+                    <div class="room-top-row">
+                        <div class="room-name">${room.title}</div>
+                    </div>
+                    <div class="room-owner">
+                        <span><i class="fa-solid fa-crown" style="color:#ffd000; font-size:10px;"></i> ${room.ownerName}</span>
+                        <span>•</span>
+                        <span style="color:#fde047; font-weight:800;">ID: ${room.displayId}</span>
+                    </div>
+                    <div class="room-tags">
+                        <span class="tag-pill ${isRj ? 'rj-tag' : (isLudo ? 'ludo-tag' : '')}">${cat}</span>
+                        <span class="tag-pill">🎙️ 8 مایک</span>
+                        ${room.ownerUid === me.uid ? '<span class="tag-pill" style="background:rgba(56,189,248,0.22); color:#38bdf8; border-color:#38bdf8;">ژوورەکەی من</span>' : ''}
+                    </div>
+                </div>
+
+                <div class="live-wave">
+                    <div class="eq-bars">
+                        <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div><i class="fa-solid fa-user-group" style="font-size:10px;"></i> ${room.onlineCount || 1}</div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
 
     function openCreateRoomModal() {
         const rooms = getSavedRooms();
@@ -477,13 +687,14 @@
             enterRoom(existing.id);
             return;
         }
-        document.getElementById('newRoomTitle').value = `دیوەخانی ${me.name}`;
+        document.getElementById('newRoomTitle').value = `ژووری لایڤی ${me.name}`;
         document.getElementById('createRoomModal').classList.add('open');
     }
 
     function saveNewPermanentRoom() {
         const title = document.getElementById('newRoomTitle').value.trim();
         const category = document.getElementById('newRoomCategory').value;
+        const welcomeQuote = document.getElementById('newRoomWelcome').value.trim() || 'بەخێربێن بۆ لایڤی شاهانە • ڕێزگرتن یاسای یەکەمە 👑';
         if (!title) {
             alert('تکایە ناوێک بۆ ژوورەکەت بنووسە!');
             return;
@@ -497,22 +708,23 @@
             displayId: displayId,
             title: title,
             category: category,
+            welcomeQuote: welcomeQuote,
             ownerUid: me.uid,
             ownerName: me.name,
-            avatar: me.avatar,
+            avatar: sanitizeRoomAvatar(me.avatar),
+            level: 1,
             onlineCount: 1,
             createdAt: Date.now()
         };
 
-        // پاشەکەوتکردنی هەمیشەیی لە مۆبایل و پڕۆفایلدا
         const rooms = getSavedRooms();
         rooms.unshift(newRoom);
         localStorage.setItem('yk_permanent_rooms', JSON.stringify(rooms));
         localStorage.setItem('yk_my_own_room', JSON.stringify(newRoom));
 
-        // پاشەکەوتکردنی هەمیشەیی لە Firebase تا هەرگیز نەسڕێتەوە
         if (window.firebase && firebase.apps.length) {
             firebase.database().ref(`voice_rooms_list/${roomId}`).set(newRoom);
+            firebase.database().ref(`voice_rooms_live/${roomId}/announcement`).set(welcomeQuote);
             firebase.database().ref(`players/${me.uid}/myRoom`).set(newRoom);
         }
 
@@ -522,48 +734,34 @@
     function enterRoom(roomId) {
         window.location.href = `voice-room.html?roomId=${encodeURIComponent(roomId)}`;
     }
-async function syncRoomsFromFirebase() {
+
+    async function syncRoomsFromFirebase() {
         const localRooms = getSavedRooms();
-        renderRoomsList(localRooms);
+        allLoadedRooms = localRooms;
+        filterRoomsDisplay();
 
         if (window.firebase && firebase.apps.length) {
             const db = firebase.database();
-            try {
-                const flagSnap = await db.ref('system_migrations/rooms_reset_v2').once('value');
-                if (flagSnap.val() !== true) {
-                    const [liveSnap, listSnap] = await Promise.all([
-                        db.ref('voice_rooms_live').once('value'),
-                        db.ref('voice_rooms_list').once('value')
-                    ]);
-                    const updates = {};
-                    Object.keys(liveSnap.val() || {}).forEach(rId => {
-                        updates[`voice_rooms_live/${rId}/stats`] = {
-                            xp: 0, totalDiamonds: 0, redScore: 0, blueScore: 0, pkEndTime: 0
-                        };
-                    });
-                    Object.keys(listSnap.val() || {}).forEach(rId => {
-                        updates[`voice_rooms_list/${rId}/level`] = 1;
-                    });
-                    updates['system_migrations/rooms_reset_v2'] = true;
-                    await db.ref().update(updates);
-                }
-            } catch (e) {}
-
             db.ref('voice_rooms_list').on('value', (snap) => {
                 const val = snap.val();
                 if (val) {
                     const serverList = Object.values(val);
                     const mergedMap = {};
                     [...DEFAULT_ROOMS, ...localRooms, ...serverList].forEach(r => {
-                        mergedMap[r.id] = r;
+                        mergedMap[r.id] = {
+                            ...r,
+                            avatar: sanitizeRoomAvatar(r.avatar)
+                        };
                     });
                     const finalRooms = Object.values(mergedMap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                     localStorage.setItem('yk_permanent_rooms', JSON.stringify(finalRooms));
-                    renderRoomsList(finalRooms);
+                    allLoadedRooms = finalRooms;
+                    filterRoomsDisplay();
                 }
             });
         }
     }
+
     window.addEventListener('DOMContentLoaded', syncRoomsFromFirebase);
 </script>
 </body>

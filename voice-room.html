@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>دیوەخانی شاهانە | یاری کوردی Live</title>
+    <title>ژووری دەنگیی لایڤ | یاری کوردی Live RJ</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -15,8 +15,9 @@
             --gold-bright: #ffe680;
             --gold-grad: linear-gradient(180deg, #fff08a 0%, #ffb800 55%, #d97706 100%);
             --pink-grad: linear-gradient(180deg, #ff5ca8 0%, #ec1c6b 55%, #9d174d 100%);
-            --glass: rgba(16, 9, 38, 0.78);
-            --border-gold: rgba(255, 208, 72, 0.5);
+            --blue-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #1e3a8a 100%);
+            --glass: rgba(10, 16, 44, 0.82);
+            --border-gold: rgba(255, 208, 72, 0.55);
         }
 
         * {
@@ -29,12 +30,20 @@
         }
 
         body {
-            background: #04010c;
+            background-color: #040818;
+            background-image:
+                linear-gradient(180deg, rgba(4, 8, 24, 0.45) 0%, rgba(4, 8, 24, 0.85) 100%),
+                url('background.png'),
+                url('images.png/background.png');
+            background-position: center center;
+            background-size: cover;
+            background-repeat: no-repeat;
             color: #fff;
             height: 100dvh;
             overflow: hidden;
             display: flex;
             justify-content: center;
+            -webkit-font-smoothing: antialiased;
         }
 
         .app-shell {
@@ -47,17 +56,20 @@
             justify-content: space-between;
             overflow: hidden;
             box-shadow: 0 0 65px rgba(0, 0, 0, 0.96);
+            border-left: 1px solid rgba(255, 208, 0, 0.22);
+            border-right: 1px solid rgba(255, 208, 0, 0.22);
         }
 
-        /* باکگراوندی دیوەخان */
+        /* باکگراوندی سەرەکی ئەپەکە (بێ هیچ وێنەیەکی دیوەخان) */
         .room-bg-layer {
             position: absolute;
             inset: 0;
             z-index: 0;
             background:
-                linear-gradient(180deg, rgba(12, 5, 28, 0.58) 0%, rgba(10, 4, 24, 0.34) 45%, rgba(5, 2, 14, 0.94) 100%),
-                url('images.png/diwaxan-bg.png') center center / cover no-repeat,
-                radial-gradient(circle at top, #2e1065, #050211);
+                radial-gradient(circle at 50% 22%, rgba(37, 99, 235, 0.28) 0%, transparent 58%),
+                linear-gradient(180deg, rgba(6, 12, 36, 0.45) 0%, rgba(4, 9, 28, 0.35) 45%, rgba(3, 6, 20, 0.92) 100%),
+                url('background.png') center center / cover no-repeat,
+                url('images.png/background.png') center center / cover no-repeat;
         }
 
         #pixi-layer {
@@ -68,7 +80,7 @@
         }
 
         /* =========================================================
-           شریتی ڕێکلامی جیهانیی 3D (باریک و شاهانە لە هەموو ژوورەکان)
+           شریتی ڕێکلامی جیهانیی 3D
            ========================================================= */
         .yk-global-banner-slot {
             position: absolute;
@@ -98,23 +110,17 @@
         }
 
         .yk-global-ribbon.type-chest {
-            background: linear-gradient(90deg, rgba(120, 40, 6, 0.94) 0%, rgba(217, 119, 6, 0.92) 45%, rgba(78, 22, 112, 0.95) 100%);
+            background: linear-gradient(90deg, rgba(120, 40, 6, 0.94) 0%, rgba(217, 119, 6, 0.92) 45%, rgba(23, 37, 84, 0.95) 100%);
             border: 1.5px solid #fef08a;
             border-bottom: 3.5px solid #92400e;
-            box-shadow:
-                0 12px 26px rgba(0, 0, 0, 0.8),
-                0 0 22px rgba(255, 196, 0, 0.58),
-                inset 0 2px 5px rgba(255, 255, 255, 0.45);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.8), 0 0 22px rgba(255, 196, 0, 0.58);
         }
 
         .yk-global-ribbon.type-gift {
-            background: linear-gradient(90deg, rgba(131, 24, 67, 0.94) 0%, rgba(168, 85, 247, 0.9) 50%, rgba(30, 27, 75, 0.96) 100%);
+            background: linear-gradient(90deg, rgba(131, 24, 67, 0.94) 0%, rgba(37, 99, 235, 0.9) 50%, rgba(15, 23, 42, 0.96) 100%);
             border: 1.5px solid #f9a8d4;
-            border-bottom: 3.5px solid #701a75;
-            box-shadow:
-                0 12px 26px rgba(0, 0, 0, 0.8),
-                0 0 22px rgba(236, 72, 153, 0.55),
-                inset 0 2px 5px rgba(255, 255, 255, 0.42);
+            border-bottom: 3.5px solid #1e3a8a;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.8), 0 0 22px rgba(56, 189, 248, 0.55);
         }
 
         .yk-global-ribbon::after {
@@ -152,13 +158,12 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: rgba(10, 4, 26, 0.55);
+            background: rgba(10, 16, 44, 0.7);
             border: 1.5px solid #fde047;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 1.5px 3px rgba(255, 255, 255, 0.4);
         }
 
         .yk-gr-text {
@@ -170,13 +175,11 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            text-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.85);
         }
-
         .yk-gr-text b { color: #fef08a; }
 
         .yk-gr-go {
-            background: linear-gradient(180deg, #fff3a1 0%, #f59e0b 75%, #b45309 100%);
+            background: var(--gold-grad);
             color: #1c0c00;
             border: 1px solid #fffbeb;
             border-bottom: 2.5px solid #78350f;
@@ -186,10 +189,9 @@
             font-weight: 900;
             white-space: nowrap;
             flex-shrink: 0;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
         }
 
-        /* شانۆی دیاریی گەورە و کاڵ */
+        /* شانۆی دیاریی گەورە */
         #frameless-gift-stage {
             position: absolute;
             inset: 0;
@@ -205,7 +207,7 @@
             width: 100%;
             height: 64dvh;
             object-fit: cover;
-            opacity: 0.76;
+            opacity: 0.78;
             mix-blend-mode: screen;
             filter: contrast(1.06) brightness(1.04);
             -webkit-mask-image: radial-gradient(ellipse 90% 82% at 50% 52%, rgba(0,0,0,0.95) 36%, rgba(0,0,0,0.55) 66%, transparent 96%);
@@ -215,10 +217,9 @@
 
         @keyframes holoSoftPop {
             from { opacity: 0; transform: scale(0.65); }
-            to { opacity: 0.72; transform: scale(1); }
+            to { opacity: 0.78; transform: scale(1); }
         }
 
-        /* بانەری ناردنی دیاری */
         .gift-combo-toast {
             position: absolute;
             top: 52%;
@@ -227,13 +228,13 @@
             display: none;
             align-items: center;
             gap: 8px;
-            background: linear-gradient(90deg, rgba(255, 46, 126, 0.78), rgba(20, 8, 48, 0.9));
+            background: linear-gradient(90deg, rgba(236, 28, 107, 0.85), rgba(14, 24, 68, 0.92));
             backdrop-filter: blur(10px);
             border: 1.5px solid rgba(255, 208, 0, 0.75);
             border-bottom: 3px solid #9d174d;
             border-radius: 40px;
             padding: 5px 13px 5px 8px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1.5px 4px rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
             animation: slideInRight 0.35s ease-out;
         }
 
@@ -250,7 +251,7 @@
             object-fit: cover;
         }
 
-        /* سندوقی کۆینی 3D لە ناو ژووردا */
+        /* سندوقی کۆینی زیندووی 3D */
         .lucky-chest-float {
             position: absolute;
             top: 46%;
@@ -268,10 +269,7 @@
             font-size: 11px;
             font-weight: 900;
             cursor: pointer;
-            box-shadow:
-                0 12px 26px rgba(0, 0, 0, 0.78),
-                0 0 26px rgba(255, 184, 0, 0.85),
-                inset 0 2px 5px rgba(255, 255, 255, 0.78);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.78), 0 0 26px rgba(255, 184, 0, 0.85);
             animation: chestBounce 1.1s ease-in-out infinite alternate;
         }
 
@@ -280,7 +278,6 @@
             color: #6ee7b7;
             border-color: #34d399;
             border-bottom-color: #065f46;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
             animation: none;
         }
 
@@ -289,11 +286,11 @@
             to { transform: translateY(-6px) scale(1.05); }
         }
 
-        /* ١. بەشی سەرەوە - 3D شاهانە */
+        /* ١. شریتی سەرەوەی ژوور (Yalla Ludo Header) */
         .top-bar {
             position: relative;
             z-index: 15;
-            padding: 8px 10px 5px;
+            padding: 8px 10px 4px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -304,19 +301,17 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            background: linear-gradient(135deg, rgba(46, 18, 96, 0.84) 0%, rgba(15, 7, 36, 0.92) 100%);
+            background: linear-gradient(135deg, rgba(20, 34, 88, 0.88) 0%, rgba(9, 15, 42, 0.95) 100%);
             backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1.5px solid rgba(255, 214, 92, 0.55);
-            border-bottom: 3.5px solid rgba(120, 53, 15, 0.9);
+            border: 1.5px solid rgba(255, 214, 92, 0.6);
+            border-bottom: 3.5px solid #92400e;
             border-radius: 30px;
             padding: 3px 6px 3px 13px;
-            max-width: 60%;
+            max-width: 58%;
             cursor: pointer;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1.5px 4px rgba(255, 255, 255, 0.28);
-            transition: transform 0.16s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+            transition: transform 0.14s ease;
         }
-
         .room-identity:active { transform: translateY(2px) scale(0.97); }
 
         .room-identity img {
@@ -325,8 +320,7 @@
             border-radius: 50%;
             border: 2px solid #ffe066;
             object-fit: cover;
-            background: #1a0f36;
-            box-shadow: 0 0 12px rgba(255, 184, 0, 0.55);
+            background: #0d163b;
         }
 
         .room-title-txt {
@@ -336,106 +330,112 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
         }
 
         .room-id-txt {
             font-size: 9.5px;
             font-weight: 800;
             color: #fde68a;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
         .top-right-btns {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
 
         .mini-circle-btn {
             width: 33px;
             height: 33px;
             border-radius: 50%;
-            background: linear-gradient(180deg, rgba(64, 34, 130, 0.85) 0%, rgba(18, 9, 44, 0.95) 100%);
-            border: 1.5px solid rgba(255, 224, 102, 0.35);
-            border-bottom: 3px solid rgba(5, 2, 18, 0.95);
+            background: linear-gradient(180deg, rgba(30, 48, 118, 0.9) 0%, rgba(12, 20, 54, 0.96) 100%);
+            border: 1.5px solid rgba(255, 224, 102, 0.42);
+            border-bottom: 3px solid #060a1e;
             color: #fff;
             font-size: 12.5px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6), inset 0 1.5px 3px rgba(255, 255, 255, 0.3);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
             transition: transform 0.14s ease;
         }
-
         .mini-circle-btn:active { transform: translateY(2px) scale(0.92); }
 
-        /* شریتی باجە 3Dـیەکان (بێ Lv) */
+        /* شریتی باجەکان + ئاگادارکردنەوەی پێشکەشکاری RJ */
         .badges-row {
             position: relative;
             z-index: 14;
-            padding: 3px 10px 6px;
+            padding: 2px 10px 4px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 6px;
         }
 
-        .rank-badges {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 2px;
-        }
-
-        .rank-badges::-webkit-scrollbar { display: none; }
-
         .r-pill {
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 900;
-            padding: 4px 10px;
-            border-radius: 14px;
+            padding: 3.5px 9px;
+            border-radius: 13px;
             display: inline-flex;
             align-items: center;
             gap: 4px;
             white-space: nowrap;
             cursor: pointer;
-            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55), inset 0 1.5px 3px rgba(255, 255, 255, 0.45);
-            transition: transform 0.14s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
         }
-
-        .r-pill:active { transform: translateY(1.5px) scale(0.95); }
 
         .r-diamond {
-            background: linear-gradient(180deg, #c084fc 0%, #9333ea 52%, #701a75 100%);
-            border: 1px solid #f0abfc;
-            border-bottom: 3px solid #4a044e;
-            color: #fff;
-        }
-
-        .r-club {
             background: linear-gradient(180deg, #38bdf8 0%, #0284c7 58%, #1e3a8a 100%);
             border: 1px solid #bae6fd;
-            border-bottom: 3px solid #0c4a6e;
+            border-bottom: 2.5px solid #0c4a6e;
             color: #fff;
         }
 
-        .r-gold {
-            background: linear-gradient(180deg, #ffe566 0%, #f59e0b 58%, #b45309 100%);
+        .r-rj-host {
+            background: linear-gradient(180deg, #f43f5e 0%, #be123c 60%, #881337 100%);
+            border: 1px solid #fecdd3;
+            border-bottom: 2.5px solid #4c0519;
+            color: #fff;
+        }
+
+        .r-ludo-quick {
+            background: var(--gold-grad);
             border: 1px solid #fef9c3;
-            border-bottom: 3px solid #78350f;
+            border-bottom: 2.5px solid #78350f;
             color: #1c0c00;
         }
 
-        .r-cinema {
-            background: linear-gradient(180deg, #f43f5e 0%, #be123c 55%, #6b21a8 100%);
-            border: 1px solid #fde047;
-            border-bottom: 3px solid #4c0519;
-            color: #fff;
+        /* شریتی بایۆ / یاسای پێشکەشکاری ژوور (Yalla Ludo Marquee) */
+        .yalla-welcome-bar {
+            position: relative;
+            z-index: 13;
+            margin: 0 10px 5px;
+            background: rgba(9, 16, 44, 0.78);
+            border: 1px solid rgba(255, 208, 0, 0.35);
+            border-radius: 11px;
+            padding: 3.5px 9px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #fde68a;
+            cursor: pointer;
         }
 
-        /* شانۆی سینەمای یوتیوب و پەخشی شاشە */
+        .yalla-welcome-bar span {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* شانۆی سینەمای یوتیوب */
         .cinema-stage-box {
             position: relative;
             z-index: 12;
@@ -447,7 +447,6 @@
             display: none;
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.88);
         }
-
         .cinema-stage-box.active { display: block; }
 
         .cinema-header {
@@ -455,7 +454,7 @@
             justify-content: space-between;
             align-items: center;
             padding: 5px 10px;
-            background: rgba(20, 10, 46, 0.95);
+            background: rgba(12, 20, 54, 0.95);
             font-size: 10.5px;
             font-weight: 800;
             color: var(--gold-bright);
@@ -464,7 +463,7 @@
         .cinema-frame-wrap {
             position: relative;
             width: 100%;
-            height: 165px;
+            height: 155px;
             background: #000;
         }
 
@@ -476,20 +475,18 @@
             object-fit: contain;
         }
 
-        /* ٢. گۆڕەپانی مایکەکان */
+        /* ٢. گۆڕەپانی مایکە ژمارەدارەکانی Yalla Ludo */
         .pk-arena-container {
             position: relative;
             z-index: 10;
             margin: 0 6px;
             border-radius: 20px;
             overflow: visible;
-            border: none;
-            background: transparent;
             transition: all 0.35s ease;
         }
 
         .pk-arena-container.pk-active {
-            border: 1.5px solid rgba(255, 224, 102, 0.45);
+            border: 1.5px solid rgba(255, 224, 102, 0.5);
             background: linear-gradient(270deg,
                 rgba(190, 18, 60, 0.48) 0%,
                 rgba(136, 19, 55, 0.36) 49.5%,
@@ -506,7 +503,6 @@
             padding: 4px 10px;
             font-size: 11px;
             font-weight: 900;
-            background: transparent;
         }
 
         .pk-arena-container.pk-active .pk-score-header {
@@ -515,7 +511,7 @@
         }
 
         .pk-timer-pill {
-            background: linear-gradient(180deg, rgba(45, 22, 92, 0.95) 0%, rgba(12, 5, 32, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(24, 38, 96, 0.95) 0%, rgba(10, 16, 44, 0.98) 100%);
             border: 1.5px solid rgba(255, 214, 92, 0.65);
             border-bottom: 3px solid #78350f;
             border-radius: 14px;
@@ -527,10 +523,7 @@
             align-items: center;
             gap: 5px;
             cursor: pointer;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 1.5px 3px rgba(255, 255, 255, 0.32);
         }
-
-        .pk-timer-pill:active { transform: translateY(1.5px) scale(0.95); }
 
         .pk-sub-bar {
             display: flex;
@@ -543,9 +536,9 @@
 
         .mics-18-grid {
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 7px 3px;
-            padding: 6px 4px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px 4px;
+            padding: 6px 6px;
             position: relative;
         }
 
@@ -554,7 +547,7 @@
             top: 46%;
             right: 8px;
             z-index: 16;
-            background: linear-gradient(90deg, rgba(255, 184, 0, 0.95), rgba(147, 51, 234, 0.95));
+            background: linear-gradient(90deg, rgba(255, 184, 0, 0.95), rgba(37, 99, 235, 0.95));
             color: #fff;
             font-size: 10.5px;
             font-weight: 900;
@@ -585,25 +578,27 @@
 
         .seat-avatar-wrap {
             position: relative;
-            width: 46px;
-            height: 46px;
+            width: 50px;
+            height: 50px;
             border-radius: 50%;
             background:
-                radial-gradient(circle at 30% 22%, rgba(255, 245, 190, 0.38) 0%, rgba(44, 18, 96, 0.72) 55%, rgba(10, 4, 26, 0.92) 100%);
+                radial-gradient(circle at 30% 22%, rgba(255, 245, 190, 0.35) 0%, rgba(22, 38, 98, 0.78) 55%, rgba(8, 13, 36, 0.95) 100%);
             border: 2.5px solid #ffd866;
             box-shadow:
                 0 8px 16px rgba(0, 0, 0, 0.8),
-                0 0 14px rgba(255, 184, 0, 0.35),
-                inset 0 2.5px 6px rgba(255, 255, 255, 0.45),
-                inset 0 -5px 9px rgba(0, 0, 0, 0.75);
+                0 0 14px rgba(255, 184, 0, 0.32),
+                inset 0 2.5px 6px rgba(255, 255, 255, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            transition: transform 0.16s ease;
         }
+        .seat-cell:active .seat-avatar-wrap { transform: scale(0.91); }
 
-        .seat-cell:active .seat-avatar-wrap {
-            transform: scale(0.91);
+        .seat-cell.locked-seat .seat-avatar-wrap {
+            border-color: #64748b;
+            background: rgba(15, 23, 42, 0.85);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
         }
 
         .seat-3d-mic-svg {
@@ -614,18 +609,7 @@
 
         .seat-cell.host-seat .seat-avatar-wrap {
             border: 2.5px solid #ffe066;
-            box-shadow:
-                0 8px 18px rgba(0, 0, 0, 0.8),
-                0 0 18px rgba(255, 196, 0, 0.78),
-                inset 0 2.5px 6px rgba(255, 255, 255, 0.55);
-        }
-
-        .seat-cell.red-team .seat-avatar-wrap {
-            border-color: rgba(253, 224, 71, 0.85);
-        }
-
-        .seat-cell.blue-team .seat-avatar-wrap {
-            border-color: rgba(125, 211, 252, 0.8);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 196, 0, 0.82);
         }
 
         .seat-avatar-wrap img {
@@ -640,14 +624,29 @@
             position: absolute;
             inset: -5px;
             border-radius: 50%;
-            border: 2.5px solid #ffe066;
-            box-shadow: 0 0 14px #ffd000;
+            border: 2.5px solid #34d399;
+            box-shadow: 0 0 16px #34d399;
             animation: micWave 0.85s infinite ease-out;
         }
 
         @keyframes micWave {
             0% { transform: scale(0.95); opacity: 1; }
-            100% { transform: scale(1.32); opacity: 0; }
+            100% { transform: scale(1.34); opacity: 0; }
+        }
+
+        /* ژمارەی مایک لە ستایلی Yalla Ludo (No.1 تا No.8) */
+        .seat-num-chip {
+            position: absolute;
+            top: -5px;
+            left: -4px;
+            background: linear-gradient(180deg, #1e3a8a, #0f172a);
+            color: #fde047;
+            font-size: 8px;
+            font-weight: 900;
+            padding: 0.5px 5px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 208, 0, 0.65);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
         }
 
         .seat-lvl-tag {
@@ -661,33 +660,32 @@
             padding: 0 5px;
             border-radius: 7px;
             border: 1px solid #fffbeb;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
         }
 
         .seat-mic-badge {
             position: absolute;
             bottom: -2px;
             left: -2px;
-            width: 15px;
-            height: 15px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
-            background: #0f0724;
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: #09102e;
+            border: 1px solid rgba(255, 255, 255, 0.3);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 7.5px;
+            font-size: 8px;
         }
 
         .seat-name-lbl {
-            font-size: 8.5px;
+            font-size: 9px;
             font-weight: 800;
             margin-top: 3px;
-            max-width: 52px;
+            max-width: 62px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            color: #f3e8ff;
+            color: #f8fafc;
             text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
         }
 
@@ -695,14 +693,13 @@
             font-size: 8px;
             font-weight: 900;
             color: #fde68a;
-            background: linear-gradient(180deg, rgba(24, 12, 54, 0.82), rgba(9, 4, 24, 0.92));
+            background: rgba(11, 18, 50, 0.88);
             border: 1px solid rgba(255, 208, 72, 0.35);
             padding: 0.5px 6px;
             border-radius: 9px;
-            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
         }
 
-        /* ٣. شریتی بینەرە ڕاستەقینەکان */
+        /* ٣. شریتی بینەرەکان */
         .audience-bar {
             position: relative;
             z-index: 10;
@@ -719,7 +716,6 @@
             gap: 5px;
             overflow-x: auto;
         }
-
         .audience-avatars::-webkit-scrollbar { display: none; }
 
         .aud-pic {
@@ -728,13 +724,11 @@
             border-radius: 50%;
             border: 1.5px solid #ffd866;
             object-fit: cover;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
         }
 
         .aud-count-pill {
-            background: linear-gradient(180deg, rgba(46, 22, 92, 0.82), rgba(14, 6, 36, 0.92));
-            border: 1px solid rgba(255, 214, 92, 0.4);
-            border-bottom: 2.5px solid #090318;
+            background: rgba(14, 23, 62, 0.88);
+            border: 1px solid rgba(255, 214, 92, 0.45);
             border-radius: 16px;
             padding: 3px 10px;
             font-size: 10.5px;
@@ -742,7 +736,6 @@
             display: flex;
             align-items: center;
             gap: 5px;
-            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55);
         }
 
         /* ٤. بەشی چاتی لایڤ */
@@ -766,33 +759,91 @@
             mask-image: linear-gradient(to bottom, transparent 0%, black 14%);
             -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%);
         }
-
         .chat-list::-webkit-scrollbar { display: none; }
 
         .chat-bubble {
             align-self: flex-start;
-            background: linear-gradient(135deg, rgba(26, 13, 62, 0.78), rgba(10, 5, 28, 0.86));
+            background: linear-gradient(135deg, rgba(16, 28, 74, 0.84), rgba(8, 13, 36, 0.9));
             backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 14px;
             padding: 5px 10px;
             font-size: 11.5px;
-            max-width: 88%;
+            max-width: 89%;
             line-height: 1.45;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
         }
 
         .lvl-badge {
-            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            background: linear-gradient(135deg, #0284c7, #1d4ed8);
+            border: 1px solid #7dd3fc;
             color: #fff;
-            font-size: 9px;
+            font-size: 8.5px;
             font-weight: 900;
             padding: 1px 5px;
             border-radius: 6px;
             margin-left: 4px;
         }
 
-        /* ٥. شریتی خوارەوە - دوگمە 3Dـیە شاهانەکان */
+        /* دوگمە 3Dـیەکانی لای چەپ (DJ Soundboard + مێزی لودۆ + سندوقی کۆین) */
+        .yk-side-float-dock {
+            position: absolute;
+            left: 10px;
+            bottom: 124px;
+            z-index: 26;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .yk-side-float-dock .ctrl-circle {
+            width: 42px;
+            height: 42px;
+        }
+
+        /* پەنجەرەی خێرای RJ / DJ Soundboard */
+        .rj-soundboard-popup {
+            position: absolute;
+            left: 60px;
+            bottom: 124px;
+            z-index: 40;
+            background: rgba(10, 18, 52, 0.96);
+            backdrop-filter: blur(16px);
+            border: 2px solid #ffd000;
+            border-radius: 20px;
+            padding: 10px;
+            width: 225px;
+            display: none;
+            flex-direction: column;
+            gap: 7px;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.9);
+        }
+        .rj-soundboard-popup.open { display: flex; }
+
+        .rj-sfx-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .rj-sfx-btn {
+            background: linear-gradient(180deg, rgba(30, 58, 138, 0.9), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(125, 211, 252, 0.45);
+            border-bottom: 2.5px solid #09102e;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 7px 6px;
+            border-radius: 11px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .rj-sfx-btn:active { transform: scale(0.94); }
+
+        /* ٥. شریتی خوارەوە */
         .bottom-controls {
             position: relative;
             flex-shrink: 0 !important;
@@ -801,7 +852,7 @@
             display: flex;
             align-items: center;
             gap: 5px;
-            background: linear-gradient(to top, rgba(4, 1, 14, 0.98) 30%, transparent);
+            background: linear-gradient(to top, rgba(3, 6, 20, 0.98) 30%, transparent);
         }
 
         .chat-input-box {
@@ -809,13 +860,11 @@
             min-width: 0;
             display: flex;
             align-items: center;
-            background: linear-gradient(180deg, rgba(24, 12, 56, 0.88), rgba(10, 5, 26, 0.94));
-            backdrop-filter: blur(12px);
-            border: 1.5px solid rgba(255, 214, 92, 0.35);
-            border-bottom: 3px solid #080316;
+            background: linear-gradient(180deg, rgba(16, 26, 68, 0.9), rgba(8, 13, 36, 0.96));
+            border: 1.5px solid rgba(255, 214, 92, 0.38);
+            border-bottom: 3px solid #040714;
             border-radius: 24px;
             padding: 3px 10px 3px 4px;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1.5px 3px rgba(255, 255, 255, 0.16);
         }
 
         .chat-input-box input {
@@ -840,18 +889,15 @@
             font-size: 11px;
             cursor: pointer;
             flex-shrink: 0;
-            box-shadow: 0 4px 10px rgba(255, 184, 0, 0.45);
         }
-
-        .send-chat-btn:active { transform: translateY(1.5px) scale(0.92); }
 
         .ctrl-circle {
             width: 37px;
             height: 37px;
             border-radius: 50%;
-            background: linear-gradient(180deg, rgba(58, 30, 118, 0.92) 0%, rgba(18, 8, 44, 0.96) 100%);
+            background: linear-gradient(180deg, rgba(30, 48, 118, 0.92) 0%, rgba(12, 20, 54, 0.96) 100%);
             border: 1.5px solid rgba(255, 255, 255, 0.25);
-            border-bottom: 3.5px solid #090318;
+            border-bottom: 3.5px solid #05091a;
             color: #fff;
             font-size: 14px;
             display: flex;
@@ -859,90 +905,69 @@
             justify-content: center;
             cursor: pointer;
             flex-shrink: 0;
-            box-shadow:
-                0 7px 15px rgba(0, 0, 0, 0.68),
-                inset 0 2px 4px rgba(255, 255, 255, 0.35);
-            transition: transform 0.14s ease, box-shadow 0.16s ease;
+            box-shadow: 0 7px 15px rgba(0, 0, 0, 0.68), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            transition: transform 0.14s ease;
         }
-
-        .ctrl-circle:active {
-            transform: translateY(2px) scale(0.92);
-            border-bottom-width: 1.5px;
-        }
+        .ctrl-circle:active { transform: translateY(2px) scale(0.92); }
 
         .ctrl-circle.mic-active {
             background: linear-gradient(180deg, #34d399 0%, #059669 65%, #065f46 100%);
             border-color: #bbf7d0;
             border-bottom-color: #022c22;
-            color: #fff;
-            box-shadow: 0 0 18px rgba(16, 185, 129, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.7);
+        }
+
+        .ctrl-circle.dj-btn {
+            background: linear-gradient(180deg, #ec4899 0%, #be185d 60%, #831843 100%);
+            border-color: #fbcfe8;
+            border-bottom-color: #500724;
         }
 
         .ctrl-circle.game-btn {
-            background: linear-gradient(180deg, #a855f7 0%, #6d28d9 60%, #4c1d95 100%);
-            border-color: #e9d5ff;
-            border-bottom-color: #2e1065;
-            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #1e3a8a 100%);
+            border-color: #bae6fd;
+            border-bottom-color: #0c4a6e;
         }
 
         .ctrl-circle.chest-btn {
-            background: linear-gradient(180deg, #ffe566 0%, #f59e0b 58%, #b45309 100%);
+            background: var(--gold-grad);
             border-color: #fffbeb;
             border-bottom-color: #78350f;
-            box-shadow: 0 6px 16px rgba(255, 184, 0, 0.58), inset 0 2px 4px rgba(255, 255, 255, 0.65);
         }
 
         .ctrl-circle.heart-btn {
             background: linear-gradient(180deg, #fb7185 0%, #e11d48 60%, #881337 100%);
             border-color: #fecdd3;
             border-bottom-color: #4c0519;
-            box-shadow: 0 6px 14px rgba(225, 29, 72, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.45);
         }
 
         .ctrl-circle.gift-btn {
             background: var(--pink-grad);
             border: 1.5px solid #fbcfe8;
             border-bottom: 3.5px solid #831843;
-            box-shadow: 0 0 18px rgba(255, 46, 126, 0.72), inset 0 2px 4px rgba(255, 255, 255, 0.5);
-        }
-/* دوگمە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) */
-        .yk-side-float-dock {
-            position: absolute;
-            left: 10px;
-            bottom: 128px;
-            z-index: 26;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
         }
 
-        .yk-side-float-dock .ctrl-circle {
-            width: 42px;
-            height: 42px;
-        }
-        /* ٦. مۆداڵەکان و سندوقی دیاری - 3D شاهانە */
+        /* ٦. مۆداڵەکان و سندوقی دیاری */
         .drawer-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(3, 1, 12, 0.74);
+            background: rgba(3, 7, 22, 0.78);
             backdrop-filter: blur(6px);
             z-index: 35;
             display: none;
             align-items: flex-end;
         }
-
         .drawer-overlay.open { display: flex; }
 
         .drawer-box {
             width: 100%;
-            background: linear-gradient(180deg, #1d0f46 0%, #0d0622 100%);
-            backdrop-filter: blur(22px);
+            background: linear-gradient(180deg, #142258 0%, #080e29 100%);
             border-top: 2px solid #ffd000;
             border-radius: 26px 26px 0 0;
             padding: 16px 14px 18px;
             max-height: 82dvh;
             overflow-y: auto;
-            box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.88), inset 0 2px 8px rgba(255, 255, 255, 0.14);
+            box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.9);
         }
 
         .recipient-strip {
@@ -964,7 +989,6 @@
             border-radius: 18px;
             cursor: pointer;
         }
-
         .rec-all-btn.selected {
             border-color: #ff2e7e;
             background: rgba(255, 46, 126, 0.25);
@@ -979,7 +1003,6 @@
             cursor: pointer;
             flex-shrink: 0;
         }
-
         .rec-user-chip.selected { border-color: #ff2e7e; }
         .rec-user-chip img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
@@ -1005,9 +1028,9 @@
         }
 
         .g-card {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(14, 7, 36, 0.72));
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(10, 16, 44, 0.78));
             border: 1.5px solid rgba(255, 255, 255, 0.1);
-            border-bottom: 3px solid rgba(4, 1, 14, 0.9);
+            border-bottom: 3px solid rgba(3, 6, 18, 0.9);
             border-radius: 15px;
             padding: 8px 4px;
             display: flex;
@@ -1017,7 +1040,6 @@
             cursor: pointer;
             position: relative;
         }
-
         .g-card.active {
             border-color: #ff2e7e;
             background: rgba(255, 46, 126, 0.2);
@@ -1058,7 +1080,6 @@
             cursor: pointer;
             color: #cbd5e1;
         }
-
         .combo-opt.active {
             background: rgba(255, 255, 255, 0.22);
             color: #fff;
@@ -1074,13 +1095,12 @@
             font-size: 13px;
             font-weight: 900;
             cursor: pointer;
-            box-shadow: 0 6px 16px rgba(255, 46, 126, 0.5);
         }
 
         .modal-center {
             position: absolute;
             inset: 0;
-            background: rgba(3, 1, 14, 0.82);
+            background: rgba(3, 7, 22, 0.84);
             backdrop-filter: blur(8px);
             z-index: 50;
             display: none;
@@ -1088,19 +1108,18 @@
             justify-content: center;
             padding: 16px;
         }
-
         .modal-center.open { display: flex; }
 
         .modal-card-box {
             width: 100%;
-            max-width: 365px;
-            background: radial-gradient(circle at top center, #2a145c 0%, #12082e 60%, #090418 100%);
+            max-width: 370px;
+            background: radial-gradient(circle at top center, #1b2e78 0%, #0c153b 60%, #060b22 100%);
             border: 2px solid #ffd000;
             border-bottom: 5px solid #92400e;
             border-radius: 26px;
             padding: 18px;
             text-align: center;
-            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.92), inset 0 2px 6px rgba(255, 255, 255, 0.2);
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.92);
         }
 
         .inp-field {
@@ -1114,10 +1133,8 @@
             margin-bottom: 10px;
             outline: none;
         }
-
         .inp-field:focus { border-color: #ffd000; }
 
-        /* کڵاسەکانی مۆداڵی سندوقی کۆین و یارییە بچووکەکان */
         .yk-choice-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -1128,27 +1145,25 @@
         .yk-choice-pill {
             padding: 8px 4px;
             border-radius: 13px;
-            background: linear-gradient(180deg, rgba(46, 22, 92, 0.85), rgba(14, 7, 36, 0.94));
+            background: rgba(16, 26, 68, 0.9);
             border: 1.5px solid rgba(255, 255, 255, 0.16);
-            border-bottom: 3px solid #070316;
-            color: #e9d5ff;
+            border-bottom: 3px solid #040818;
+            color: #e2e8f0;
             font-size: 12px;
             font-weight: 900;
             cursor: pointer;
         }
-
         .yk-choice-pill.active {
             background: var(--gold-grad);
             border-color: #fffbeb;
             border-bottom-color: #92400e;
             color: #1c0c00;
-            box-shadow: 0 0 16px rgba(255, 184, 0, 0.45);
         }
 
         .yk-mini-game-card {
-            background: linear-gradient(135deg, rgba(56, 26, 114, 0.82), rgba(16, 8, 42, 0.94));
+            background: linear-gradient(135deg, rgba(26, 42, 108, 0.88), rgba(11, 18, 50, 0.95));
             border: 1.5px solid rgba(255, 214, 92, 0.45);
-            border-bottom: 4px solid #0a041d;
+            border-bottom: 4px solid #060a1e;
             border-radius: 18px;
             padding: 12px 8px;
             display: flex;
@@ -1156,7 +1171,6 @@
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1.5px 4px rgba(255, 255, 255, 0.22);
         }
 
         .yk-btn-3d-gold {
@@ -1170,12 +1184,8 @@
             font-weight: 900;
             font-size: 13.5px;
             cursor: pointer;
-            box-shadow: 0 8px 20px rgba(255, 184, 0, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.65);
         }
 
-        .yk-btn-3d-gold:active { transform: translateY(2px); border-bottom-width: 2px; }
-
-        /* دەرکردنی ١٢ ئایکۆنە شاهانەکە لە پاکێجی royal-icons.png */
         .yk-rico {
             display: inline-block;
             background-image: url('images.png/royal-icons.png');
@@ -1196,37 +1206,32 @@
         .yk-rico-megaphone  { background-position: 66.66% 100%; }
         .yk-rico-pillar     { background-position: 100% 100%; }
 
-        /* پەنجەرەی پڕۆفایلی ژوور (چاککراوە بە .open) */
         #ykRoomHubOverlay {
             position: fixed;
             inset: 0;
-            background: rgba(4, 2, 12, 0.9);
+            background: rgba(3, 7, 22, 0.9);
             backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
             z-index: 999995;
             display: none;
             align-items: center;
             justify-content: center;
             padding: 12px;
             direction: rtl;
-            font-family: 'Vazirmatn', 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
             color: #fff;
         }
-
         #ykRoomHubOverlay.open { display: flex; }
 
         .yk-royal-modal {
             width: 100%;
             max-width: 430px;
             max-height: 91dvh;
-            background: radial-gradient(circle at top center, #261152 0%, #0d0621 55%, #070312 100%);
+            background: radial-gradient(circle at top center, #1b2e78 0%, #0b1336 55%, #05091c 100%);
             border: 2px solid #ffb800;
             border-radius: 26px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.96), 0 0 35px rgba(168, 85, 247, 0.35);
-            position: relative;
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.96);
         }
 
         .yk-rm-header {
@@ -1234,27 +1239,21 @@
             align-items: center;
             justify-content: space-between;
             padding: 14px 16px 10px;
-            background: linear-gradient(180deg, rgba(168, 85, 247, 0.18) 0%, transparent 100%);
-            flex-shrink: 0;
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.16) 0%, transparent 100%);
         }
 
         .yk-rm-avatar-ring {
-            position: relative;
             width: 52px;
             height: 52px;
             border-radius: 50%;
             padding: 2.5px;
             background: linear-gradient(135deg, #ffe066, #ff8800);
-            box-shadow: 0 0 16px rgba(255, 184, 0, 0.55);
-            flex-shrink: 0;
         }
-
         .yk-rm-avatar-ring img {
             width: 100%;
             height: 100%;
             border-radius: 50%;
             object-fit: cover;
-            background: #12082b;
         }
 
         .yk-rm-tabs {
@@ -1262,16 +1261,15 @@
             grid-template-columns: repeat(3, 1fr);
             gap: 6px;
             padding: 6px 14px 10px;
-            flex-shrink: 0;
         }
 
         .yk-rm-tab {
             padding: 9px 4px;
             border-radius: 14px;
-            border: 1px solid rgba(168, 85, 247, 0.35);
-            border-bottom: 3px solid #090418;
-            background: rgba(18, 9, 43, 0.85);
-            color: #d8b4fe;
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            border-bottom: 3px solid #05091a;
+            background: rgba(14, 23, 62, 0.85);
+            color: #cbd5e1;
             font-size: 12px;
             font-weight: 800;
             cursor: pointer;
@@ -1279,16 +1277,13 @@
             align-items: center;
             justify-content: center;
             gap: 5px;
-            transition: all 0.2s;
         }
-
         .yk-rm-tab.active {
             background: linear-gradient(180deg, rgba(255, 184, 0, 0.32) 0%, rgba(180, 83, 9, 0.52) 100%);
             border: 1.5px solid #ffd000;
             border-bottom: 3px solid #78350f;
             color: #ffe066;
             font-weight: 900;
-            box-shadow: 0 4px 18px rgba(255, 184, 0, 0.28);
         }
 
         .yk-rm-body {
@@ -1298,11 +1293,7 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
-            -webkit-overflow-scrolling: touch;
         }
-
-        .yk-rm-body::-webkit-scrollbar { width: 4px; }
-        .yk-rm-body::-webkit-scrollbar-thumb { background: rgba(255, 184, 0, 0.4); border-radius: 8px; }
 
         .yk-lion-showcase {
             position: relative;
@@ -1326,14 +1317,9 @@
             aspect-ratio: 1 / 1;
             border-radius: 14px;
             overflow: hidden;
-            background: #090414;
+            background: #060a1e;
         }
-
-        .yk-lion-avatar-slot img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        .yk-lion-avatar-slot img { width: 100%; height: 100%; object-fit: cover; }
 
         .yk-lion-center-info {
             position: absolute;
@@ -1349,12 +1335,11 @@
         }
 
         .yk-royal-bar {
-            background: linear-gradient(90deg, rgba(35, 15, 77, 0.92) 0%, rgba(20, 9, 46, 0.95) 100%);
+            background: linear-gradient(90deg, rgba(20, 34, 88, 0.92) 0%, rgba(11, 18, 50, 0.95) 100%);
             border: 1.5px solid rgba(255, 184, 0, 0.65);
             border-bottom: 3.5px solid rgba(120, 53, 15, 0.85);
             border-radius: 16px;
             padding: 11px 13px;
-            box-shadow: inset 0 0 18px rgba(168, 85, 247, 0.2);
         }
 
         .yk-sub-cards-3 {
@@ -1365,7 +1350,7 @@
         }
 
         .yk-sub-card {
-            background: rgba(11, 5, 28, 0.85);
+            background: rgba(8, 13, 36, 0.88);
             border: 1px solid rgba(255, 184, 0, 0.4);
             border-radius: 13px;
             padding: 8px 4px;
@@ -1380,38 +1365,18 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(24, 12, 54, 0.88);
+            background: rgba(15, 25, 68, 0.88);
             border: 1px solid rgba(255, 184, 0, 0.25);
             padding: 10px 12px;
             border-radius: 14px;
             cursor: pointer;
         }
 
-        .yk-member-row:hover { border-color: #ffd000; }
-
-        /* ڕێکخستنی قەبارەی مایکەکان لە کاتی پەخشی سینەما */
-        .app-shell:has(.cinema-stage-box.active) .cinema-frame-wrap {
-            height: 142px !important;
-        }
-        .app-shell:has(.cinema-stage-box.active) .mics-18-grid {
-            gap: 3px 2px !important;
-            padding: 4px !important;
-        }
-        .app-shell:has(.cinema-stage-box.active) .seat-avatar-wrap {
-            width: 32px !important;
-            height: 32px !important;
-        }
-        .app-shell:has(.cinema-stage-box.active) .seat-support-pill {
-            display: none !important;
-        }
-        .app-shell:has(.cinema-stage-box.active) .seat-name-lbl {
-            font-size: 7.5px !important;
-            margin-top: 1px !important;
-        }
-        .app-shell:has(.cinema-stage-box.active) .audience-bar {
-            padding-top: 2px !important;
-            padding-bottom: 2px !important;
-        }
+        .app-shell:has(.cinema-stage-box.active) .cinema-frame-wrap { height: 138px !important; }
+        .app-shell:has(.cinema-stage-box.active) .mics-18-grid { gap: 3px 2px !important; padding: 4px !important; }
+        .app-shell:has(.cinema-stage-box.active) .seat-avatar-wrap { width: 34px !important; height: 34px !important; }
+        .app-shell:has(.cinema-stage-box.active) .seat-support-pill { display: none !important; }
+        .app-shell:has(.cinema-stage-box.active) .seat-name-lbl { font-size: 7.5px !important; margin-top: 1px !important; }
     </style>
 </head>
 <body>
@@ -1420,10 +1385,10 @@
     <div class="room-bg-layer"></div>
     <div id="pixi-layer"></div>
 
-    <!-- شریتی ڕێکلامی جیهانیی 3D (بۆ سندوقی کۆین و دیارییە گەورەکانی هەموو ژوورەکان) -->
+    <!-- شریتی ڕێکلامی جیهانیی 3D -->
     <div id="ykGlobalBannerSlot" class="yk-global-banner-slot"></div>
 
-    <!-- شانۆی دیاریی بێ چوارچێوە -->
+    <!-- شانۆی دیاری -->
     <div id="frameless-gift-stage"></div>
 
     <!-- بانەری نێرەری دیاری -->
@@ -1436,14 +1401,13 @@
         <div id="toastComboCount" style="font-size:18px; font-weight:900; color:#ffe066; font-style:italic;">x1</div>
     </div>
 
-    <!-- سندوقی کۆینی زیندووی 3D لە ناو ژووردا -->
+    <!-- سندوقی کۆینی زیندوو -->
     <div class="lucky-chest-float" id="luckyChestBox" onclick="claimActiveCoinChest()">
-        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" style="flex-shrink:0; filter:drop-shadow(0 3px 5px rgba(0,0,0,0.55));">
+        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" style="flex-shrink:0;">
             <rect x="8" y="24" width="48" height="30" rx="8" fill="#92400e" stroke="#fffbeb" stroke-width="3"/>
             <path d="M8 26C8 16 18 10 32 10C46 10 56 16 56 26H8Z" fill="#d97706" stroke="#fffbeb" stroke-width="3"/>
             <rect x="8" y="25" width="48" height="6" fill="#fde047"/>
             <rect x="26" y="22" width="12" height="14" rx="4" fill="#fffbeb" stroke="#78350f" stroke-width="2.5"/>
-            <circle cx="32" cy="29" r="2.5" fill="#78350f"/>
         </svg>
         <div>
             <div id="chestFloatTitle" style="font-size:11.5px; font-weight:900;">سندوقی کۆین!</div>
@@ -1457,20 +1421,24 @@
             <div class="room-identity" onclick="openRoomHubModal('profile')">
                 <img id="roomHostAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt="">
                 <div style="overflow:hidden;">
-                    <div class="room-title-txt" id="roomTitleDisplay">دیوەخانی شاهانەی کوردی</div>
-                    <div class="room-id-txt" id="roomIdDisplay">ID: 7701</div>
+                    <div class="room-title-txt" id="roomTitleDisplay">ژووری لایڤی شاهانە</div>
+                    <div class="room-id-txt">
+                        <span id="roomIdDisplay">ID: 7701</span>
+                        <span>•</span>
+                        <span style="color:#34d399;">LIVE</span>
+                    </div>
                 </div>
             </div>
 
             <div class="top-right-btns">
+                <button class="mini-circle-btn" onclick="openHostControlModal()" title="کۆنترۆڵی مایک و پێشکەشکار (RJ)">
+                    <i class="fa-solid fa-sliders" style="color:#38bdf8;"></i>
+                </button>
                 <button class="mini-circle-btn" onclick="openCinemaControlModal()" title="پەخشی یوتیوب و شاشە">
                     <i class="fa-solid fa-tv" style="color:#fde047;"></i>
                 </button>
                 <button class="mini-circle-btn" id="speakerToggleBtn" onclick="toggleRoomSpeaker()" title="دەنگی ژوور">
                     <i class="fa-solid fa-volume-high"></i>
-                </button>
-                <button class="mini-circle-btn" onclick="window.location.href='rooms.html'" title="لیستی ژوورەکان">
-                    <i class="fa-solid fa-compress"></i>
                 </button>
                 <button class="mini-circle-btn" onclick="document.getElementById('leaveModal').classList.add('open')" title="داخستن">
                     <i class="fa-solid fa-xmark"></i>
@@ -1478,14 +1446,24 @@
             </div>
         </div>
 
-        <!-- باجی بچووکی پشتگیریی هەفتانە و سینەما -->
-        <div class="badges-row" style="padding: 1px 10px 4px;">
-            <span class="r-pill r-diamond" onclick="openRoomHubModal('profile')" style="font-size: 9px; padding: 2.5px 8px; border-bottom-width: 2px;">
-                <i class="fa-solid fa-gem" style="color:#fde047; font-size: 8.5px;"></i> پشتگیری هەفتە: <span id="roomTotalDiamonds">0</span>
+        <!-- باجی پشتگیری، کۆنترۆڵی RJ و مێزی لودۆ -->
+        <div class="badges-row">
+            <span class="r-pill r-diamond" onclick="openRoomHubModal('profile')">
+                <i class="fa-solid fa-gem" style="color:#fde047;"></i> پشتگیری هەفتە: <span id="roomTotalDiamonds">0</span>
             </span>
-            <span class="r-pill r-cinema" onclick="openCinemaControlModal()" style="font-size: 9px; padding: 2.5px 8px; border-bottom-width: 2px;">
-                <i class="fa-solid fa-film" style="font-size: 8.5px;"></i> سینەما
+            <span class="r-pill r-rj-host" onclick="toggleRjSoundboardPopup()">
+                <i class="fa-solid fa-headphones-simple"></i> دەنگی RJ/DJ
             </span>
+            <span class="r-pill r-ludo-quick" onclick="sendLudoTableInviteInRoom()">
+                <i class="fa-solid fa-dice"></i> بانگهێشتی لودۆ
+            </span>
+        </div>
+
+        <!-- شریتی پێشوازی و یاسای پێشکەشکاری ژوور -->
+        <div class="yalla-welcome-bar" onclick="editRoomAnnouncement()">
+            <i class="fa-solid fa-bullhorn" style="color:#ffd000;"></i>
+            <span id="liveWelcomeQuoteBar">🎙️ بەخێربێن بۆ لایڤی یاری کوردی • مایکی ١ تا ٨ کراوەیە بۆ گفتوگۆ و یاری!</span>
+            <i class="fa-solid fa-pen" style="font-size:9px; color:#94a3b8;"></i>
         </div>
 
         <!-- شانۆی پەخشی یوتیوب و شاشە -->
@@ -1514,13 +1492,13 @@
                 <span style="color:#93c5fd;" id="blueTeamTier">تیمی شین</span>
             </div>
 
-            <!-- تۆڕی مایکەکان -->
+            <!-- تۆڕی مایکە ژمارەدارەکانی Yalla Ludo -->
             <div class="mics-18-grid" id="mics18Grid">
                 <div class="entrance-pill" id="entranceBanner">✨ هاتە ژوورەوە</div>
             </div>
         </div>
 
-        <!-- ٣. شریتی بینەرە ڕاستەقینەکان -->
+        <!-- ٣. شریتی بینەرەکان -->
         <div class="audience-bar">
             <div class="audience-avatars" id="realAudienceStrip"></div>
             <div class="aud-count-pill">
@@ -1534,34 +1512,41 @@
     <div class="chat-area">
         <div class="chat-list" id="liveChatList">
             <div class="chat-bubble" style="border:1px solid rgba(255,184,0,0.45); color:#fde68a;">
-                👑 بەخێربێن بۆ دیوەخانی شاهانە! بۆ زانینی ئاست و ئەندامانی ژوور کلیک لە وێنەی سەرەوەی ژوورەکە بکە.
+                👑 بەخێربێن بۆ لایڤ ڕۆمی شاهانە! دەتوانیت بچیتە سەر مایک، کاریگەریی دەنگیی DJ لێ بدەیت یان هاوڕێکانت بانگهێشتی مێزی لودۆ بکەیت.
             </div>
         </div>
     </div>
 
-    <!-- دوگمە لاوەکییە 3Dـیەکانی لای چەپ (دەسکی یاری و سندوقی کۆین) -->
+    <!-- پەنجەرەی کاریگەرییە دەنگییەکانی RJ / DJ Soundboard -->
+    <div class="rj-soundboard-popup" id="rjSoundboardPopup">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:900; color:#ffd000;">
+            <span>🎧 تەختەی دەنگیی RJ / DJ</span>
+            <button onclick="toggleRjSoundboardPopup()" style="background:none; border:none; color:#94a3b8; cursor:pointer;">✕</button>
+        </div>
+        <div class="rj-sfx-grid">
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('cheer')">👏 چەپڵە و هۆڕن</button>
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('laugh')">😂 پێکەنین</button>
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('airhorn')">📢 هۆڕنی DJ</button>
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('drum')">🥁 تەپڵی پێشوازی</button>
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('whistle')">😗 فیکەی حەماس</button>
+            <button class="rj-sfx-btn" onclick="triggerRoomSoundEffect('welcome')">🌹 بەخێرهاتن</button>
+        </div>
+    </div>
+
+    <!-- دوگمە لاوەکییە 3Dـیەکانی لای چەپ -->
     <div class="yk-side-float-dock">
-        <button class="ctrl-circle game-btn" onclick="openRoomGamesModal()" title="یارییەکان و PK">
-            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-                <path d="M16 20H48C54 20 58 25 59 33L60 44C60.5 49 56.5 53 51.5 53C48 53 45.2 50.8 43.5 47.5L41 43H23L20.5 47.5C18.8 50.8 16 53 12.5 53C7.5 53 3.5 49 4 44L5 33C6 25 10 20 16 20Z" fill="#fff" fill-opacity="0.95" stroke="#fde047" stroke-width="2.5"/>
-                <path d="M20 27V37M15 32H25" stroke="#5b21b6" stroke-width="4" stroke-linecap="round"/>
-                <circle cx="44" cy="29" r="3" fill="#ec4899"/>
-                <circle cx="49" cy="34" r="3" fill="#0ea5e9"/>
-                <circle cx="39" cy="34" r="3" fill="#f59e0b"/>
-            </svg>
+        <button class="ctrl-circle dj-btn" onclick="toggleRjSoundboardPopup()" title="تەختەی دەنگیی RJ و DJ">
+            <i class="fa-solid fa-Compact-Disc fa-headphones"></i>
+        </button>
+        <button class="ctrl-circle game-btn" onclick="openRoomGamesModal()" title="مێزی لودۆ و PK">
+            <i class="fa-solid fa-gamepad"></i>
         </button>
         <button class="ctrl-circle chest-btn" onclick="openCoinChestModal()" title="دانانی سندوقی کۆین">
-            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-                <rect x="9" y="25" width="46" height="29" rx="7" fill="#78350f" stroke="#fffbeb" stroke-width="3"/>
-                <path d="M9 27C9 17 19 11 32 11C45 11 55 17 55 27H9Z" fill="#b45309" stroke="#fffbeb" stroke-width="3"/>
-                <rect x="9" y="26" width="46" height="6" fill="#fef08a"/>
-                <rect x="26" y="23" width="12" height="14" rx="4" fill="#fffbeb" stroke="#78350f" stroke-width="2.5"/>
-                <circle cx="32" cy="30" r="2.2" fill="#78350f"/>
-            </svg>
+            <i class="fa-solid fa-box-open" style="color:#1c0c00;"></i>
         </button>
     </div>
 
-    <!-- ٥. شریتی خوارەوە (پاک و فراوان) -->
+    <!-- ٥. شریتی خوارەوە -->
     <div class="bottom-controls">
         <div class="chat-input-box">
             <input type="text" id="roomChatInput" placeholder="نامەیەک بنووسە..." onkeypress="if(event.key==='Enter') postChatMessage()">
@@ -1598,17 +1583,41 @@
         </div>
     </div>
 
-    <!-- ٧. پەنجەرەی دانانی سندوقی کۆین (Coin Chest Drop) -->
+    <!-- پەنجەرەی کۆنترۆڵی مایکەکانی پێشکەشکار (Yalla Ludo Host Controls) -->
+    <div class="modal-center" id="hostControlModal" onclick="if(event.target===this) this.classList.remove('open')">
+        <div class="modal-card-box">
+            <div style="font-size:16px; font-weight:900; color:var(--gold); margin-bottom:6px;">🎙️ کۆنترۆڵی مایک و پێشکەشکار (RJ)</div>
+            <p style="font-size:11.5px; color:#cbd5e1; margin-bottom:12px;">وەک پێشکەشکار دەتوانیت مایکەکانی تر بێدەنگ بکەیت تا دەنگت بە ڕوونی بڕوات:</p>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <button class="yk-btn-3d-gold" onclick="hostMuteAllOtherMics(true)">
+                    🔇 بێدەنگکردنی هەموو مایکەکانی تر (Mute All)
+                </button>
+                <button onclick="hostMuteAllOtherMics(false)" style="width:100%; background:linear-gradient(180deg,#10b981,#059669); color:#fff; border:1px solid #6ee7b7; border-bottom:3.5px solid #065f46; border-radius:15px; padding:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
+                    🔊 کردنەوەی دەنگی هەموو مایکەکان (Unmute All)
+                </button>
+                <button onclick="hostToggleLockEmptySeats()" style="width:100%; background:linear-gradient(180deg,#3b82f6,#1d4ed8); color:#fff; border:1px solid #93c5fd; border-bottom:3.5px solid #1e3a8a; border-radius:15px; padding:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
+                    🔒 قفڵکردن / کردنەوەی مایکە بەتاڵەکان
+                </button>
+                <button onclick="document.getElementById('hostControlModal').classList.remove('open'); editRoomAnnouncement();" style="width:100%; background:rgba(255,255,255,0.1); color:#fde047; border:1px solid rgba(255,208,0,0.4); border-radius:15px; padding:9px; font-weight:800; font-size:12px; cursor:pointer;">
+                    ✍️ گۆڕینی نامەی پێشوازیی سەرەوە
+                </button>
+            </div>
+            <button onclick="document.getElementById('hostControlModal').classList.remove('open')" style="margin-top:10px; background:none; border:none; color:#94a3b8; font-size:12px; cursor:pointer;">داخستن</button>
+        </div>
+    </div>
+
+    <!-- ٧. پەنجەرەی دانانی سندوقی کۆین -->
     <div class="modal-center" id="coinChestModal" onclick="if(event.target===this) this.classList.remove('open')">
         <div class="modal-card-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div style="font-size:15.5px; font-weight:900; color:#ffe066; display:flex; align-items:center; gap:7px;">
-                    <i class="fa-solid fa-box-open" style="color:#fbbf24;"></i> سندوقی کۆینی دیوەخان
+                <div style="font-size:15.5px; font-weight:900; color:#ffe066;">
+                    <i class="fa-solid fa-box-open" style="color:#fbbf24;"></i> سندوقی کۆینی ژوور
                 </div>
                 <button onclick="document.getElementById('coinChestModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
             </div>
-            <p style="font-size:11.5px; color:#d8b4fe; margin-bottom:10px; line-height:1.55;">
-                کۆین بخەرە ناو سندوقەکە تا لە هەموو ژوورەکاندا ڕێکلام بکرێت و خەڵکی ناو ژوورەکەت بیبەنەوە!
+            <p style="font-size:11.5px; color:#cbd5e1; margin-bottom:10px;">
+                کۆین بخەرە ناو سندوقەکە تا لە هەموو ژوورەکاندا ڕێکلام بکرێت و بەشداربووان بیبەنەوە!
             </p>
 
             <div style="font-size:11.5px; font-weight:800; color:#fde68a; text-align:right; margin-bottom:5px;">بڕی کۆین (گۆڵد):</div>
@@ -1640,36 +1649,41 @@
         </div>
     </div>
 
-    <!-- ٨. پەنجەرەی دەسکی یاری (PK + یارییە بچووکەکان) -->
+    <!-- ٨. پەنجەرەی یارییەکانی ناو ژوور (لودۆ + PK) -->
     <div class="drawer-overlay" id="roomGamesModal" onclick="if(event.target===this) this.classList.remove('open')">
         <div class="drawer-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <div style="font-size:15.5px; font-weight:900; color:#ffe066; display:flex; align-items:center; gap:7px;">
-                    <i class="fa-solid fa-gamepad" style="color:#c084fc;"></i> یاری و ڕکابەریی دیوەخان
+                <div style="font-size:15.5px; font-weight:900; color:#ffe066;">
+                    <i class="fa-solid fa-gamepad" style="color:#38bdf8;"></i> ناوەندی یاری و ڕکابەریی ژوور
                 </div>
                 <button onclick="document.getElementById('roomGamesModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
             </div>
 
-            <button id="roomModalPkBtn" onclick="document.getElementById('roomGamesModal').classList.remove('open'); startOrResetPK();" style="width:100%; margin-bottom:12px; padding:12px; border-radius:16px; background:linear-gradient(90deg, #e11d48 0%, #9333ea 50%, #2563eb 100%); border:1.5px solid #fde047; border-bottom:4px solid #3b0764; color:#fff; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 20px rgba(0,0,0,0.65);">
+            <button onclick="document.getElementById('roomGamesModal').classList.remove('open'); sendLudoTableInviteInRoom();" style="width:100%; margin-bottom:10px; padding:12px; border-radius:16px; background:var(--gold-grad); border:1.5px solid #fef08a; border-bottom:4px solid #92400e; color:#1c0c00; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span>🎲</span>
+                <span>ناردنی بانگهێشتی مێزی لودۆ لە چاتی ژوور</span>
+            </button>
+
+            <button id="roomModalPkBtn" onclick="document.getElementById('roomGamesModal').classList.remove('open'); startOrResetPK();" style="width:100%; margin-bottom:12px; padding:12px; border-radius:16px; background:linear-gradient(90deg, #e11d48 0%, #9333ea 50%, #2563eb 100%); border:1.5px solid #fde047; border-bottom:4px solid #1e3a8a; color:#fff; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                 <span>⚔️</span>
                 <span id="roomModalPkText">دەستپێکردنی یاریی PK (٥ خولەک)</span>
             </button>
 
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px;">
-                <div class="yk-mini-game-card" onclick="alert('ئەم یارییە بچووکە بەم زووانە لە ناو ژووردا چالاک دەبێت!')">
-                    <i class="fa-solid fa-dice" style="font-size:26px; color:#fde047;"></i>
+                <div class="yk-mini-game-card" onclick="window.location.href='ludo.html'">
+                    <i class="fa-solid fa-dice-six" style="font-size:26px; color:#fde047;"></i>
+                    <div style="font-size:11.5px; font-weight:900;">لودۆی شاهانە</div>
+                    <span style="font-size:9.5px; color:#34d399;">ئامادەیە</span>
+                </div>
+                <div class="yk-mini-game-card" onclick="rollLuckyDieInRoomChat()">
+                    <i class="fa-solid fa-dice" style="font-size:26px; color:#38bdf8;"></i>
                     <div style="font-size:11.5px; font-weight:900;">زاری بەخت</div>
-                    <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
+                    <span style="font-size:9.5px; color:#7dd3fc;">لە چات هەڵبدە</span>
                 </div>
-                <div class="yk-mini-game-card" onclick="alert('ئەم یارییە بچووکە بەم زووانە لە ناو ژووردا چالاک دەبێت!')">
-                    <i class="fa-solid fa-dharmachakra" style="font-size:26px; color:#38bdf8;"></i>
-                    <div style="font-size:11.5px; font-weight:900;">چەرخی کۆین</div>
-                    <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
-                </div>
-                <div class="yk-mini-game-card" onclick="alert('ئەم یارییە بچووکە بەم زووانە لە ناو ژووردا چالاک دەبێت!')">
-                    <i class="fa-solid fa-clover" style="font-size:26px; color:#4ade80;"></i>
-                    <div style="font-size:11.5px; font-weight:900;">ململانێی خێرا</div>
-                    <span style="font-size:9.5px; color:#c4b5fd;">بەم زووانە</span>
+                <div class="yk-mini-game-card" onclick="window.location.href='domino.html'">
+                    <i class="fa-solid fa-layer-group" style="font-size:26px; color:#4ade80;"></i>
+                    <div style="font-size:11.5px; font-weight:900;">دۆمینە</div>
+                    <span style="font-size:9.5px; color:#86efac;">ئامادەیە</span>
                 </div>
             </div>
         </div>
@@ -1679,7 +1693,7 @@
     <div class="modal-center" id="cinemaControlModal" onclick="if(event.target===this) this.classList.remove('open')">
         <div class="modal-card-box">
             <div style="font-size:16px; font-weight:900; color:var(--gold); margin-bottom:6px;">📺 سینەما و پەخشی ڕاستەوخۆ</div>
-            <p id="cinemaLockStatus" style="font-size:11.5px; color:#d8b4fe; margin-bottom:12px;"></p>
+            <p id="cinemaLockStatus" style="font-size:11.5px; color:#cbd5e1; margin-bottom:12px;"></p>
 
             <input type="text" id="youtubeUrlInput" class="inp-field" placeholder="لینکی ڤیدیۆی YouTube لێرە دابنێ...">
             <button onclick="startYouTubeBroadcast()" class="yk-btn-3d-gold" style="margin-bottom:8px;">
@@ -1698,7 +1712,7 @@
     <div class="modal-center" id="leaveModal">
         <div class="modal-card-box">
             <div style="font-size:16px; font-weight:900; color:var(--gold); margin-bottom:8px;">دەرچوون لە ژوور</div>
-            <p style="font-size:12px; color:#d8b4fe; margin-bottom:14px;">دەتەوێت بگەڕێیتەوە بۆ لیستی ژوورەکان یان پەڕەی سەرەکی؟</p>
+            <p style="font-size:12px; color:#cbd5e1; margin-bottom:14px;">دەتەوێت بگەڕێیتەوە بۆ لیستی ژوورەکان یان پەڕەی سەرەکی؟</p>
             <div style="display:flex; gap:8px;">
                 <button onclick="window.location.href='rooms.html'" class="yk-btn-3d-gold" style="flex:1; padding:10px;">لیستی ژوورەکان</button>
                 <button onclick="window.location.href='index.html'" style="flex:1; background:rgba(239,68,68,0.22); border:1.5px solid #ef4444; border-bottom:4px solid #7f1d1d; color:#fca5a5; border-radius:15px; padding:10px; font-weight:900; cursor:pointer;">سەرەکی</button>
@@ -1707,7 +1721,6 @@
         </div>
     </div>
 </div>
-
 <!-- Firebase, Wallet & Admin -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -1725,6 +1738,7 @@
         avatar: localStorage.getItem('yk_player_avatar') || 'images.png/controller.png',
         level: parseInt(localStorage.getItem('yk_player_level') || '1', 10)
     };
+    if (me.avatar && me.avatar.includes('diwaxan-bg')) me.avatar = 'images.png/controller.png';
     localStorage.setItem('yk_player_uid', me.uid);
 
     function cleanBrokenChars(str) {
@@ -1734,7 +1748,7 @@
     function escapeHtml(str) {
         const div = document.createElement('div');
         div.textContent = String(str || '');
-        return div.innerHTML.replace(/"/g, '&quot;');
+        return div.innerHTML.replace(/"/g, '"');
     }
 
     function fmtNum(num) {
@@ -1744,13 +1758,12 @@
         return (Math.floor(Number(num) || 0)).toLocaleString();
     }
 
-    // دیاریکردنی ژووری ئێستا
     const params = new URLSearchParams(window.location.search);
     const activeRoomId = params.get('roomId') || 'room_7701';
     let roomMeta = {
         id: activeRoomId,
         displayId: activeRoomId.replace('room_', ''),
-        title: 'دیوەخانی شاهانەی کوردی',
+        title: 'ژووری لایڤی شاهانە',
         ownerUid: 'official_yk',
         avatar: me.avatar
     };
@@ -1760,7 +1773,7 @@
     if (foundRoom) roomMeta = foundRoom;
 
     function syncRoomHeaderMeta() {
-        document.getElementById('roomTitleDisplay').innerText = cleanBrokenChars(roomMeta.title) || 'دیوەخانی شاهانە';
+        document.getElementById('roomTitleDisplay').innerText = cleanBrokenChars(roomMeta.title) || 'ژووری لایڤی شاهانە';
         document.getElementById('roomIdDisplay').innerText = `ID: ${roomMeta.displayId || activeRoomId.replace('room_', '')}`;
         document.getElementById('roomHostAvatar').src = (roomMeta.avatar && !roomMeta.avatar.includes('diwaxan-bg'))
             ? roomMeta.avatar
@@ -1769,19 +1782,179 @@
     syncRoomHeaderMeta();
 
     // =========================================================================
-    // ١. سیستمی ئاستەکانی ژوور (Lv.1 تا Lv.99 — تەنها لە پڕۆفایلی ژوور پیشان دەدرێت)
+    // ٠. سیستمی کاریگەریی دەنگیی RJ / DJ Soundboard و کۆنترۆڵی مایک (Yalla Ludo Style)
+    // =========================================================================
+    let rjAudioCtx = null;
+    let emptySeatsLocked = false;
+
+    function toggleRjSoundboardPopup() {
+        document.getElementById('rjSoundboardPopup')?.classList.toggle('open');
+    }
+
+    function openHostControlModal() {
+        document.getElementById('hostControlModal')?.classList.add('open');
+    }
+
+    function playLocalRjSfx(type) {
+        if (roomMuted) return;
+        try {
+            if (!rjAudioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                rjAudioCtx = new AudioCtx();
+            }
+            if (rjAudioCtx.state === 'suspended') rjAudioCtx.resume();
+            const now = rjAudioCtx.currentTime;
+
+            if (type === 'airhorn') {
+                [392, 493.88, 587.33].forEach((freq) => {
+                    const osc = rjAudioCtx.createOscillator();
+                    const g = rjAudioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(0.16, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.connect(g); g.connect(rjAudioCtx.destination);
+                    osc.start(now); osc.stop(now + 0.56);
+                });
+            } else if (type === 'cheer' || type === 'welcome') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = rjAudioCtx.createOscillator();
+                    const g = rjAudioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                    g.gain.setValueAtTime(0.22, now + i * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+                    osc.connect(g); g.connect(rjAudioCtx.destination);
+                    osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.26);
+                });
+            } else if (type === 'drum') {
+                [0, 0.14, 0.28].forEach((d, idx) => {
+                    const osc = rjAudioCtx.createOscillator();
+                    const g = rjAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(idx === 2 ? 220 : 140, now + d);
+                    osc.frequency.exponentialRampToValueAtTime(45, now + d + 0.12);
+                    g.gain.setValueAtTime(0.32, now + d);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.13);
+                    osc.connect(g); g.connect(rjAudioCtx.destination);
+                    osc.start(now + d); osc.stop(now + d + 0.14);
+                });
+            } else if (type === 'whistle') {
+                const osc = rjAudioCtx.createOscillator();
+                const g = rjAudioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, now);
+                osc.frequency.linearRampToValueAtTime(2100, now + 0.22);
+                osc.frequency.linearRampToValueAtTime(1600, now + 0.42);
+                g.gain.setValueAtTime(0.2, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.connect(g); g.connect(rjAudioCtx.destination);
+                osc.start(now); osc.stop(now + 0.46);
+            } else if (type === 'laugh') {
+                [0, 0.12, 0.24, 0.36].forEach((d, idx) => {
+                    const osc = rjAudioCtx.createOscillator();
+                    const g = rjAudioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(640 - idx * 65, now + d);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + d + 0.1);
+                    g.gain.setValueAtTime(0.2, now + d);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.11);
+                    osc.connect(g); g.connect(rjAudioCtx.destination);
+                    osc.start(now + d); osc.stop(now + d + 0.12);
+                });
+            }
+        } catch (e) {}
+    }
+
+    function triggerRoomSoundEffect(type) {
+        const labels = {
+            cheer: '👏 چەپڵە و هاندان!',
+            laugh: '😂 پێکەنینی گەرم!',
+            airhorn: '📢 هۆڕنی حەماسیی DJ!',
+            drum: '🥁 تەپڵی پێشوازی!',
+            whistle: '😗 فیکەی حەماس!',
+            welcome: '🌹 بەخێرهاتنی میوانە نوێیەکان!'
+        };
+        document.getElementById('rjSoundboardPopup')?.classList.remove('open');
+        playLocalRjSfx(type);
+        spawnParticles(0xffd000, 28);
+
+        if (roomDbRef) {
+            roomDbRef.child('rjSfxEvents').push({
+                type: type,
+                label: labels[type] || '🎧 دەنگی DJ',
+                senderName: me.name,
+                ts: Date.now()
+            });
+        } else {
+            appendChatLine(`🎧 <b>${escapeHtml(me.name)}</b> کاریگەریی دەنگی لێدا: <b>${labels[type] || type}</b>`, true);
+        }
+    }
+
+    function hostMuteAllOtherMics(shouldMute) {
+        document.getElementById('hostControlModal')?.classList.remove('open');
+        const maxMics = getActiveTier(roomStats.level).mics;
+        seats18.slice(0, maxMics).forEach((s, idx) => {
+            if (s.occupied && s.uid !== me.uid) {
+                s.muted = shouldMute;
+                if (roomDbRef) roomDbRef.child(`seats/${idx}/muted`).set(shouldMute);
+            }
+        });
+        render18Seats();
+        sendLiveText(shouldMute
+            ? '🔇 پێشکەشکار (RJ) مایکەکانی بێدەنگ کرد بۆ پێشکەشکردن.'
+            : '🔊 پێشکەشکار دەنگی هەموو مایکەکانی کردەوە.');
+    }
+
+    function hostToggleLockEmptySeats() {
+        document.getElementById('hostControlModal')?.classList.remove('open');
+        emptySeatsLocked = !emptySeatsLocked;
+        if (roomDbRef) roomDbRef.child('emptySeatsLocked').set(emptySeatsLocked);
+        render18Seats();
+        sendLiveText(emptySeatsLocked
+            ? '🔒 مایکە بەتاڵەکان لەلایەن پێشکەشکارەوە قفڵ کران.'
+            : '🔓 قفڵی مایکە بەتاڵەکان کرایەوە.');
+    }
+
+    function sendLudoTableInviteInRoom() {
+        const tableCode = Math.floor(1000 + Math.random() * 8999);
+        if (roomDbRef) {
+            roomDbRef.child('messages').push({
+                uid: me.uid,
+                name: me.name,
+                avatar: me.avatar,
+                level: me.level,
+                isLudoInvite: true,
+                tableCode: tableCode,
+                text: `🎲 مێزێکی لودۆی شاهانەی کردەوە (مێزی #${tableCode})! کێ دێتە یاری؟`,
+                ts: Date.now()
+            });
+        } else {
+            appendChatLine(`🎲 <b>${escapeHtml(me.name)}</b> بانگهێشتی مێزی لودۆ دەکات! <a href="ludo.html" style="background:linear-gradient(135deg,#ffd000,#ff8800); color:#1c0c00; padding:2px 9px; border-radius:9px; font-weight:900; text-decoration:none; margin-right:5px;">بچۆ یاری ›</a>`, true);
+        }
+    }
+
+    function rollLuckyDieInRoomChat() {
+        document.getElementById('roomGamesModal')?.classList.remove('open');
+        const diceFaces = ['⚀ (1)', '⚁ (2)', '⚂ (3)', '⚃ (4)', '⚄ (5)', '⚅ (6)'];
+        const pick = diceFaces[Math.floor(Math.random() * diceFaces.length)];
+        sendLiveText(`🎲 زاری بەختی هەڵدا و هێنای: ${pick}`);
+    }
+
+    // =========================================================================
+    // ١. سیستمی ئاستەکانی ژوور (Lv.1 تا Lv.99 — ستانداردی ٨ مایکی Yalla Ludo)
     // =========================================================================
     const LEVEL_MILESTONES = [
-        { level: 1,  mics: 5,  cols: 5, title: 'دیوەخانی سەرەتا',      perk: '٥ مایکی HD + چاتی زیندوو' },
-        { level: 3,  mics: 6,  cols: 6, title: 'کۆڕی هاوڕێیان',        perk: 'کردنەوەی مایکی ٦ + یاریی PK' },
-        { level: 6,  mics: 8,  cols: 4, title: 'کۆشکی گەرم',           perk: 'کردنەوەی ٨ مایک' },
+        { level: 1,  mics: 8,  cols: 4, title: 'ستۆدیۆی لایڤی RJ',     perk: '٨ مایکی ژمارەدار (No.1 - No.8) + تەختەی DJ' },
+        { level: 3,  mics: 8,  cols: 4, title: 'گۆڕەپانی ڕکابەری',     perk: 'کردنەوەی یاریی PK + مێزی لودۆ' },
+        { level: 6,  mics: 8,  cols: 4, title: 'کۆشکی گەرم',           perk: 'کاریگەریی تایبەتی هاتنەژوورەوە' },
         { level: 10, mics: 8,  cols: 4, title: 'وێستگەی سینەما',       perk: '🔓 کردنەوەی پەخشی ڕاستەوخۆی YouTube!' },
         { level: 15, mics: 10, cols: 5, title: 'دیوەخانی ڕەسەن',       perk: 'کردنەوەی ١٠ مایک + سندوقی کۆین' },
         { level: 22, mics: 10, cols: 5, title: 'قەڵای زێڕین',          perk: '🔓 کردنەوەی گواستنەوەی شاشە (Screen Share)!' },
         { level: 35, mics: 12, cols: 6, title: 'دیوەخانی شاهانە',     perk: 'کردنەوەی ١٢ مایک' },
         { level: 55, mics: 15, cols: 5, title: 'کۆشکی ئەڵماس',         perk: 'کردنەوەی ١٥ مایک' },
         { level: 75, mics: 18, cols: 6, title: 'میرنشینی یاری کوردی', perk: 'کردنەوەی تەواوی ١٨ مایکەکە' },
-        { level: 99, mics: 18, cols: 6, title: 'ئیمپراتۆری ئەفسانەیی', perk: '👑 تاجی ئەفسانەیی ٣ ساڵەی دیوەخان' }
+        { level: 99, mics: 18, cols: 6, title: 'ئیمپراتۆری ئەفسانەیی', perk: '👑 تاجی ئەفسانەیی ٣ ساڵەی لایڤ' }
     ];
 
     function getXPForLevel(lvl) {
@@ -1806,7 +1979,7 @@
         return current;
     }
 
-  function getCurrentWeekKey() {
+    function getCurrentWeekKey() {
         const now = new Date(Date.now() + 3 * 3600 * 1000);
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
         const dayNum = d.getUTCDay() || 7;
@@ -1849,13 +2022,9 @@
         if (pkHeader) pkHeader.style.display = pkActive ? 'flex' : 'none';
         const arena = document.querySelector('.pk-arena-container');
         const subBar = document.querySelector('.pk-sub-bar');
-        const redLbl = document.getElementById('redTeamScore')?.parentElement;
-        const blueLbl = document.getElementById('blueTeamScore')?.parentElement;
 
         if (arena) arena.classList.toggle('pk-active', !!pkActive);
         if (subBar) subBar.style.display = pkActive ? 'flex' : 'none';
-        if (redLbl) redLbl.style.visibility = pkActive ? 'visible' : 'hidden';
-        if (blueLbl) blueLbl.style.visibility = pkActive ? 'visible' : 'hidden';
 
         const hubOverlay = document.getElementById('ykRoomHubOverlay');
         if (hubOverlay && hubOverlay.classList.contains('open')) {
@@ -1878,7 +2047,7 @@
     }, 60000);
 
     // =========================================================================
-    // ٢. سیستمی سندوقی کۆین (Coin Chest) و ڕێکلامی جیهانیی 3D لە هەموو ژوورەکاندا
+    // ٢. سیستمی سندوقی کۆین و ڕێکلامی جیهانیی 3D
     // =========================================================================
     let selectedChestCoins = 20000;
     let selectedChestWinners = 5;
@@ -1888,7 +2057,7 @@
     let globalBroadcastQueue = [];
     let isShowingBroadcast = false;
 
-  function openRoomGamesModal() {
+    function openRoomGamesModal() {
         const pkActive = roomStats.pkEndTime && roomStats.pkEndTime > Date.now();
         const pkTxt = document.getElementById('roomModalPkText');
         if (pkTxt) {
@@ -1987,7 +2156,7 @@
         });
     }
 
-   function renderActiveCoinChest(chest) {
+    function renderActiveCoinChest(chest) {
         activeChestData = chest;
         const box = document.getElementById('luckyChestBox');
         if (!box) return;
@@ -2056,7 +2225,7 @@
             if (!err && committed && wonPrize > 0) {
                 if (window.YariWallet) YariWallet.addGold(wonPrize);
                 spawnParticles(0xffd000, 60);
-              if (window.Yari4D) Yari4D.open3DChestCelebration(wonPrize);
+                if (window.Yari4D) Yari4D.open3DChestCelebration(wonPrize);
                 sendLiveText(`🎉 سندوقی گەنجینەی کردەوە و +${wonPrize.toLocaleString()} کۆینی بردەوە!`);
             }
         });
@@ -2089,7 +2258,7 @@
         const ev = globalBroadcastQueue.shift();
         const isSameRoom = (ev.roomId === activeRoomId);
         const isChest = (ev.type === 'chest');
-        const safeRoom = escapeHtml(cleanBrokenChars(ev.roomTitle) || 'دیوەخانی شاهانە');
+        const safeRoom = escapeHtml(cleanBrokenChars(ev.roomTitle) || 'ژووری لایڤ');
         const safeSender = escapeHtml(ev.senderName || 'یاریزان');
 
         const iconSvg = isChest
@@ -2131,14 +2300,14 @@
     }
 
     // =========================================================================
-    // ٣. سیستمی پڕۆفایلی شاهانەی ژوور (ئاستی ژوور لێرە دەردەکەوێت)
+    // ٣. سیستمی پڕۆفایلی ژوور
     // =========================================================================
     let roomMembersMap = {};
     let activeRoomHubTab = 'profile';
     let roomAnnouncementText = '';
 
     function getSafeRoomTitle() {
-        return cleanBrokenChars(roomMeta.title) || 'دیوەخانی شاهانە';
+        return cleanBrokenChars(roomMeta.title) || 'ژووری لایڤی شاهانە';
     }
 
     function getSafeRoomDisplayId() {
@@ -2162,14 +2331,23 @@
 
         roomDbRef.child('announcement').on('value', snap => {
             roomAnnouncementText = snap.val() || '';
+            const welcomeEl = document.getElementById('liveWelcomeQuoteBar');
+            if (welcomeEl && roomAnnouncementText) {
+                welcomeEl.innerText = `🎙️ ${roomAnnouncementText}`;
+            }
             const overlay = document.getElementById('ykRoomHubOverlay');
             if (overlay && overlay.classList.contains('open')) renderRoomHubContent();
+        });
+
+        roomDbRef.child('emptySeatsLocked').on('value', snap => {
+            emptySeatsLocked = !!snap.val();
+            render18Seats();
         });
     }
 
     async function editRoomAnnouncement() {
         if (!roomDbRef) return;
-        const nextText = prompt('ڕاگەیاندنی دیوەخان بنووسە:', roomAnnouncementText || 'بەخێربێن بۆ دیوەخانەکەمان');
+        const nextText = prompt('نامەی پێشوازی و یاسای پێشکەشکاری ژوور بنووسە:', roomAnnouncementText || 'بەخێربێن بۆ لایڤی یاری کوردی • مایکی ١ تا ٨ کراوەیە!');
         if (nextText !== null) {
             const clean = nextText.trim().substring(0, 140);
             await roomDbRef.child('announcement').set(clean);
@@ -2214,10 +2392,6 @@
         }
     }
 
-    function openRoomLevelModal() {
-        openRoomHubModal('levels');
-    }
-
     function openRoomHubModal(tab = 'profile') {
         activeRoomHubTab = tab;
         let overlay = document.getElementById('ykRoomHubOverlay');
@@ -2249,7 +2423,7 @@
         const roomTitle = escapeHtml(getSafeRoomTitle());
         const roomDispId = escapeHtml(getSafeRoomDisplayId());
         const roomAvatar = escapeHtml(getSafeRoomAvatar());
-        const announcement = escapeHtml(roomAnnouncementText || 'بەخێربێن بۆ دیوەخانەکەمان، ڕێزگرتن لە یەکتر بنەمای ئەم ژوورەیە.');
+        const announcement = escapeHtml(roomAnnouncementText || 'بەخێربێن بۆ لایڤی یاری کوردی، ڕێزگرتن لە یەکتر بنەمای ئەم ژوورەیە.');
 
         let bodyHtml = '';
 
@@ -2267,12 +2441,11 @@
                             ID: ${roomDispId} <i class="fa-regular fa-copy"></i>
                         </div>
                         <div style="font-size:10px; font-weight:900; color:#fff; background:linear-gradient(135deg,#2563eb,#1d4ed8); padding:2px 10px; border-radius:10px; border:1px solid #60a5fa;">
-                            کوردی • Live
+                            RJ Live • Yalla Ludo
                         </div>
                     </div>
                 </div>
 
-                <!-- ئاستی ژوور تەنها لێرە دەردەکەوێت -->
                 <div class="yk-royal-bar" onclick="openRoomHubModal('levels')" style="cursor:pointer;">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="display:flex; align-items:center; gap:8px;">
@@ -2280,10 +2453,10 @@
                             <span style="font-size:13.5px; font-weight:900; color:#fff;">ئاستی ژوور</span>
                         </div>
                         <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:210px;">
-                            <span style="background:linear-gradient(135deg,#a855f7,#7e22ce); border:1.5px solid #ffd000; color:#ffe066; font-size:11px; font-weight:900; padding:2px 8px; border-radius:10px;">
+                            <span style="background:linear-gradient(135deg,#0284c7,#1e3a8a); border:1.5px solid #ffd000; color:#ffe066; font-size:11px; font-weight:900; padding:2px 8px; border-radius:10px;">
                                 Lv.${roomStats.level}
                             </span>
-                            <div style="flex:1; height:16px; background:#090414; border:1px solid rgba(255,184,0,0.45); border-radius:10px; position:relative; overflow:hidden;">
+                            <div style="flex:1; height:16px; background:#060a1e; border:1px solid rgba(255,184,0,0.45); border-radius:10px; position:relative; overflow:hidden;">
                                 <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#f59e0b,#ffd000);"></div>
                                 <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:900; color:#fff; text-shadow:0 1px 3px #000;">
                                     ${fmtNum(roomStats.xp)} / ${fmtNum(nextLvlXP)}
@@ -2299,7 +2472,7 @@
                         <div style="display:flex; align-items:center; gap:9px;">
                             <span class="yk-rico yk-rico-megaphone" style="width:28px; height:28px;"></span>
                             <div>
-                                <div style="font-size:13.5px; font-weight:900; color:#fff;">ڕاگەیاندنی ژوور</div>
+                                <div style="font-size:13.5px; font-weight:900; color:#fff;">بایۆ و یاسای ژوور</div>
                                 <div style="font-size:11.5px; color:#cbd5e1; margin-top:2px;">${announcement}</div>
                             </div>
                         </div>
@@ -2311,7 +2484,7 @@
                     <div style="display:flex; align-items:center; justify-content:space-between;" onclick="openRoomHubModal('members')">
                         <div style="display:flex; align-items:center; gap:9px; cursor:pointer;">
                             <span class="yk-rico yk-rico-shield" style="width:28px; height:28px;"></span>
-                            <span style="font-size:13.5px; font-weight:900; color:#fff;">تۆماری دیوەخان</span>
+                            <span style="font-size:13.5px; font-weight:900; color:#fff;">تۆماری ژوور</span>
                         </div>
                         <i class="fa-solid fa-chevron-left" style="color:#ffd000; font-size:12px;"></i>
                     </div>
@@ -2330,19 +2503,15 @@
                         <div class="yk-sub-card" onclick="openRoomHubModal('levels')" style="cursor:pointer;">
                             <span class="yk-rico yk-rico-gem" style="width:26px; height:26px;"></span>
                             <div style="font-size:10.5px; color:#cbd5e1; font-weight:700;">پلەی ژوور</div>
-                            <div style="font-size:11.5px; font-weight:900; color:#e9d5ff;">${tier.title}</div>
+                            <div style="font-size:11.5px; font-weight:900; color:#7dd3fc;">${tier.title}</div>
                         </div>
                     </div>
                 </div>
 
-                <button onclick="toggleJoinCurrentRoom()" style="width:100%; padding:12px; border-radius:15px; border:${isMember ? '1.5px solid #10b981' : '1.5px solid #ffe066'}; border-bottom:4px solid ${isMember ? '#065f46' : '#92400e'}; background:${isMember ? 'rgba(16,185,129,0.16)' : 'linear-gradient(135deg,#ffd000,#ff8800)'}; color:${isMember ? '#34d399' : '#140a00'}; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; box-shadow:0 6px 20px rgba(0,0,0,0.5);">
+                <button onclick="toggleJoinCurrentRoom()" style="width:100%; padding:12px; border-radius:15px; border:${isMember ? '1.5px solid #10b981' : '1.5px solid #ffe066'}; border-bottom:4px solid ${isMember ? '#065f46' : '#92400e'}; background:${isMember ? 'rgba(16,185,129,0.16)' : 'linear-gradient(135deg,#ffd000,#ff8800)'}; color:${isMember ? '#34d399' : '#140a00'}; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;">
                     <i class="fa-solid ${isMember ? 'fa-circle-check' : 'fa-user-plus'}"></i>
                     ${isMember ? 'تۆ ئەندامی ئەم ژوورەیت (دەرچوون)' : 'جۆینکردنی ژوور (ببە بە ئەندام)'}
                 </button>
-
-                <div style="display:flex; justify-content:center; margin-top:2px;">
-                    <span class="yk-rico yk-rico-wings" style="width:110px; height:72px;"></span>
-                </div>
             `;
         } else if (activeRoomHubTab === 'members') {
             const onlineSection = onlineUsersList.map(u => {
@@ -2351,10 +2520,7 @@
                 return `
                     <div class="yk-member-row" onclick="document.getElementById('ykRoomHubOverlay').classList.remove('open'); openRoomPlayerCard({uid:'${u.uid}',name:'${safeName.replace(/'/g, '')}',avatar:'${escapeHtml(u.avatar || 'images.png/controller.png')}',level:${u.level || 1}})">
                         <div style="display:flex; align-items:center; gap:10px;">
-                            <div style="position:relative;">
-                                <img src="${escapeHtml(u.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid #10b981;">
-                                <span style="position:absolute; bottom:1px; right:1px; width:10px; height:10px; border-radius:50%; background:#10b981; border:2px solid #0d0621;"></span>
-                            </div>
+                            <img src="${escapeHtml(u.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid #10b981;">
                             <div>
                                 <div style="font-size:13.5px; font-weight:900; color:#fff;">${safeName}</div>
                                 <div style="font-size:11px; color:#34d399;">ئێستا لە ژووردایە ${alsoMember ? '• <span style="color:#ffd000;">ئەندام</span>' : ''}</div>
@@ -2373,7 +2539,7 @@
                             <img src="${escapeHtml(m.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,184,0,0.5);">
                             <div>
                                 <div style="font-size:13.5px; font-weight:900; color:#e2e8f0;">${safeName}</div>
-                                <div style="font-size:11px; color:#94a3b8;">ئەندامی دیوەخان • Lv.${m.level || 1}</div>
+                                <div style="font-size:11px; color:#94a3b8;">ئەندامی ژوور • Lv.${m.level || 1}</div>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-left" style="color:#64748b; font-size:12px;"></i>
@@ -2384,20 +2550,17 @@
             bodyHtml = `
                 <div style="font-size:11.5px; font-weight:900; color:#34d399; padding:2px 4px;">ئەوانەی ئێستا لە ژووردان (${liveCount})</div>
                 ${onlineSection}
-                <div style="font-size:11.5px; font-weight:900; color:#ffd000; padding:6px 4px 2px;">ئەندامانی تری ژوور (${Math.max(0, memberCount - onlineUsersList.filter(u => roomMembersMap[u.uid]).length)})</div>
-                ${offlineMembers || '<div style="text-align:center; color:#94a3b8; font-size:12px; padding:14px;">هەموو ئەندامەکان ئێستا لە ژووردان یان هێشتا کەسی تر جۆینی نەکردووە.</div>'}
+                <div style="font-size:11.5px; font-weight:900; color:#ffd000; padding:6px 4px 2px;">ئەندامانی تری ژوور</div>
+                ${offlineMembers || '<div style="text-align:center; color:#94a3b8; font-size:12px; padding:14px;">هەموو ئەندامەکان ئێستا لە ژووردان.</div>'}
             `;
         } else {
             bodyHtml = `
                 <div class="yk-royal-bar">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <span style="font-size:13.5px; font-weight:900; color:#ffd000; display:flex; align-items:center; gap:6px;">
-                            <span class="yk-rico yk-rico-trophy" style="width:24px; height:24px;"></span>
-                            ئاستی ژوور: Lv.${roomStats.level} / 99
-                        </span>
+                        <span style="font-size:13.5px; font-weight:900; color:#ffd000;">ئاستی ژوور: Lv.${roomStats.level} / 99</span>
                         <span style="font-size:11px; font-weight:900; color:#38bdf8;">${tier.mics} مایک کراوەیە</span>
                     </div>
-                    <div style="width:100%; height:10px; background:#090414; border-radius:8px; overflow:hidden; margin-bottom:6px; border:1px solid rgba(255,184,0,0.4);">
+                    <div style="width:100%; height:10px; background:#060a1e; border-radius:8px; overflow:hidden; margin-bottom:6px; border:1px solid rgba(255,184,0,0.4);">
                         <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#f59e0b,#ffd000);"></div>
                     </div>
                     <div style="font-size:11px; color:#e2e8f0;">
@@ -2411,9 +2574,7 @@
                             <div style="display:flex; align-items:center; gap:10px;">
                                 <span class="yk-rico ${unlocked ? 'yk-rico-medal' : 'yk-rico-pillar'}" style="width:30px; height:30px; opacity:${unlocked ? '1' : '0.45'};"></span>
                                 <div>
-                                    <div style="font-size:12.5px; font-weight:900; color:${unlocked ? '#ffe066' : '#94a3b8'};">
-                                        Lv.${m.level} — ${m.title}
-                                    </div>
+                                    <div style="font-size:12.5px; font-weight:900; color:${unlocked ? '#ffe066' : '#94a3b8'};">Lv.${m.level} — ${m.title}</div>
                                     <div style="font-size:11px; color:#cbd5e1;">${m.perk}</div>
                                 </div>
                             </div>
@@ -2432,14 +2593,11 @@
                             <img src="${roomAvatar}" onerror="this.src='images.png/controller.png'" alt="">
                         </div>
                         <div>
-                            <div style="font-size:15.5px; font-weight:900; color:#fff; display:flex; align-items:center; gap:6px;">
-                                ${roomTitle}
-                                <span class="yk-rico yk-rico-shield" style="width:22px; height:22px;"></span>
-                            </div>
+                            <div style="font-size:15.5px; font-weight:900; color:#fff;">${roomTitle}</div>
                             <div style="font-size:11px; color:#fde047; margin-top:2px;">ID: ${roomDispId}</div>
                         </div>
                     </div>
-                    <button onclick="document.getElementById('ykRoomHubOverlay').classList.remove('open')" style="width:34px; height:34px; border-radius:50%; border:1.5px solid rgba(255,184,0,0.45); background:rgba(18,9,43,0.9); color:#ffd000; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                    <button onclick="document.getElementById('ykRoomHubOverlay').classList.remove('open')" style="width:34px; height:34px; border-radius:50%; border:1.5px solid rgba(255,184,0,0.45); background:rgba(14,23,62,0.9); color:#ffd000; cursor:pointer;">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -2462,7 +2620,7 @@
     }
 
     // =========================================================================
-    // ٤. سینەمای یوتیوب (Lv.10) و گواستنەوەی شاشە (Lv.22)
+    // ٤. سینەمای یوتیوب و گواستنەوەی شاشە
     // =========================================================================
     function openCinemaControlModal() {
         const isAdmin = window.YariAdmin && YariAdmin.isAdmin();
@@ -2513,7 +2671,7 @@
         const wrap = document.getElementById('cinemaFrameWrap');
         if (!data || !data.active) { stage.classList.remove('active'); wrap.innerHTML = ''; return; }
         if (data.type === 'youtube' && data.ytId) {
-            document.getElementById('cinemaStageTitle').innerText = `📺 سینەمای یوتیوب (${data.hostName || 'سەرۆک'})`;
+            document.getElementById('cinemaStageTitle').innerText = `📺 سینەمای یوتیوب (${data.hostName || 'پێشکەشکار'})`;
             wrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${data.ytId}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
             stage.classList.add('active');
         }
@@ -2526,11 +2684,11 @@
     }
 
     // =========================================================================
-    // ٥. تۆڕی مایکەکان + کارتی پڕۆفایلی یاریزان
+    // ٥. تۆڕی مایکە ژمارەدارەکانی Yalla Ludo (No.1 تا No.8+)
     // =========================================================================
     const seats18 = Array.from({ length: 18 }, (_, idx) => ({
         index: idx, number: idx + 1, team: 'red', occupied: false, uid: null,
-        name: `${idx + 1}`, avatar: null, level: 1, muted: true, speaking: false, support: 0
+        name: `مایک ${idx + 1}`, avatar: null, level: 1, muted: true, speaking: false, support: 0
     }));
 
     let mySeatIndex = null;
@@ -2538,7 +2696,10 @@
     let onlineUsersList = [];
     const joinTimestamp = Date.now();
 
-    function get3DGoldMicSVG() {
+    function get3DGoldMicSVG(isLocked = false) {
+        if (isLocked) {
+            return `<i class="fa-solid fa-lock" style="font-size:17px; color:#94a3b8;"></i>`;
+        }
         return `
             <svg class="seat-3d-mic-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <defs>
@@ -2558,7 +2719,6 @@
                 <line x1="25" y1="15" x2="39" y2="15" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
                 <line x1="24" y1="21" x2="40" y2="21" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
                 <line x1="25" y1="27" x2="39" y2="27" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-                <ellipse cx="27" cy="14" rx="2.5" ry="5" fill="#ffffff" opacity="0.55"/>
                 <path d="M14 29C14 39 22 46 32 46C42 46 50 39 50 29" stroke="url(#micStandGold)" stroke-width="4.5" stroke-linecap="round"/>
                 <line x1="32" y1="46" x2="32" y2="56" stroke="url(#micStandGold)" stroke-width="4.5" stroke-linecap="round"/>
                 <rect x="21" y="54" width="22" height="5" rx="2.5" fill="url(#micGoldBody)" stroke="#78350f" stroke-width="1.2"/>
@@ -2576,21 +2736,23 @@
 
         seats18.slice(0, tier.mics).forEach((s, idx) => {
             s.team = (idx % tier.cols) >= Math.ceil(tier.cols / 2) ? 'blue' : 'red';
+            const isSeatLocked = (!s.occupied && emptySeatsLocked && s.index !== 0);
             const cell = document.createElement('div');
-            cell.className = `seat-cell ${s.index === 0 ? 'host-seat' : ''} ${s.team}-team ${s.speaking ? 'speaking' : ''}`;
+            cell.className = `seat-cell ${s.index === 0 ? 'host-seat' : ''} ${isSeatLocked ? 'locked-seat' : ''} ${s.team}-team ${s.speaking ? 'speaking' : ''}`;
             cell.id = `seat-cell-${s.index}`;
             cell.onclick = () => handleSeatTap(s.index);
 
             const innerAvatar = s.occupied
                 ? `<img src="${escapeHtml(s.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" alt="">`
-                : get3DGoldMicSVG();
+                : get3DGoldMicSVG(isSeatLocked);
 
+            const numChip = `<span class="seat-num-chip">${s.index === 0 ? 'RJ 1' : 'No.' + s.number}</span>`;
             const lvlBadge = s.occupied ? `<span class="seat-lvl-tag">${s.index === 0 ? '👑' : 'Lv.' + (s.level || 1)}</span>` : '';
             const micStatus = s.occupied ? `<div class="seat-mic-badge"><i class="fa-solid ${s.muted ? 'fa-microphone-slash' : 'fa-microphone'}" style="color:${s.muted ? '#fb7185' : '#4ade80'};"></i></div>` : '';
 
             cell.innerHTML = `
-                <div class="seat-avatar-wrap">${innerAvatar}${lvlBadge}${micStatus}</div>
-                <div class="seat-name-lbl">${s.occupied ? escapeHtml(s.name) : s.number}</div>
+                <div class="seat-avatar-wrap">${innerAvatar}${numChip}${lvlBadge}${micStatus}</div>
+                <div class="seat-name-lbl">${s.occupied ? escapeHtml(s.name) : (s.index === 0 ? 'مایکی سەرەکی' : 'مایکی ' + s.number)}</div>
                 <div class="seat-support-pill">💎 ${fmtNum(s.support || 0)}</div>
             `;
             grid.appendChild(cell);
@@ -2615,6 +2777,10 @@
         const seat = seats18[idx];
         if (!seat) return;
         if (!seat.occupied) {
+            if (emptySeatsLocked && idx !== 0 && roomMeta.ownerUid !== me.uid) {
+                alert('ئەم مایکە لەلایەن پێشکەشکاری ژوورەوە قفڵ کراوە 🔒');
+                return;
+            }
             leaveMyCurrentSeat();
             seat.occupied = true;
             seat.uid = me.uid;
@@ -2645,21 +2811,21 @@
         const safeName = escapeHtml(player.name || 'یاریزان');
         const modal = document.createElement('div');
         modal.id = 'ykRoomPlayerCard';
-        modal.style.cssText = `position:fixed; inset:0; background:rgba(4,2,14,0.84); backdrop-filter:blur(8px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:18px; direction:rtl; font-family:'Vazirmatn',sans-serif; color:#fff;`;
+        modal.style.cssText = `position:fixed; inset:0; background:rgba(3,7,22,0.86); backdrop-filter:blur(8px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:18px; direction:rtl; color:#fff;`;
         modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
 
         modal.innerHTML = `
-            <div style="width:100%; max-width:340px; background:linear-gradient(180deg,#1c0e44 0%,#0d0624 100%); border:2px solid #ffb800; border-bottom:5px solid #92400e; border-radius:26px; padding:20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.9);">
+            <div style="width:100%; max-width:340px; background:linear-gradient(180deg,#162560 0%,#09102e 100%); border:2px solid #ffb800; border-bottom:5px solid #92400e; border-radius:26px; padding:20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.9);">
                 <img src="${escapeHtml(player.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" style="width:78px; height:78px; border-radius:50%; border:3px solid #ffb800; object-fit:cover; margin-bottom:8px;">
                 <div style="font-size:18px; font-weight:900; color:#fff;">${safeName}</div>
                 <div style="font-size:11.5px; color:#fde047; margin:3px 0 14px;">ID: ${shortId} • ئاستی یاریزان: Lv.${player.level || 1}</div>
 
                 <div style="display:flex; flex-direction:column; gap:9px;">
                     <button id="ykAddFriendActionBtn" onclick="sendFriendRequestInRoom('${player.uid}', '${safeName.replace(/'/g, '')}')" style="width:100%; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-bottom:3px solid #065f46; border-radius:14px; padding:11px; font-weight:900; font-size:13.5px; cursor:pointer;">
-                        ➕ ناردنی داواکاری هاوڕێیەتی (Add Friend)
+                        ➕ ناردنی داواکاری هاوڕێیەتی
                     </button>
 
-                    <button onclick="window.location.href='profile.html?uid=${encodeURIComponent(player.uid)}'" style="width:100%; background:rgba(168,85,247,0.28); border:1.5px solid #a855f7; border-bottom:3px solid #581c87; color:#fff; border-radius:14px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
+                    <button onclick="window.location.href='profile.html?uid=${encodeURIComponent(player.uid)}'" style="width:100%; background:rgba(56,189,248,0.22); border:1.5px solid #38bdf8; border-bottom:3px solid #0369a1; color:#fff; border-radius:14px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
                         👤 بینینی پڕۆفایلی تەواو
                     </button>
 
@@ -2692,15 +2858,13 @@
                 btn.disabled = true;
             }
             appendChatLine(`🤝 <b>${escapeHtml(me.name)}</b> داواکاری هاوڕێیەتی نارد بۆ <b>${escapeHtml(targetName)}</b>!`, true);
-        } catch (e) {
-            alert('نەتوانرا داواکارییەکە بنێردرێت.');
-        }
+        } catch (e) {}
     }
 
     function resetSeat(idx) {
         seats18[idx].occupied = false;
         seats18[idx].uid = null;
-        seats18[idx].name = `${idx + 1}`;
+        seats18[idx].name = `مایک ${idx + 1}`;
         seats18[idx].avatar = null;
         seats18[idx].muted = true;
         seats18[idx].speaking = false;
@@ -2717,45 +2881,6 @@
     // =========================================================================
     let serverConnected = false;
 
-    async function runOneTimeRoomsResetV2() {
-        if (!window.firebase || !firebase.apps.length) return;
-        const db = firebase.database();
-        const flagRef = db.ref('system_migrations/rooms_reset_v2');
-        try {
-            const flagSnap = await flagRef.once('value');
-            if (flagSnap.val() === true) return;
-
-            const [liveSnap, listSnap] = await Promise.all([
-                db.ref('voice_rooms_live').once('value'),
-                db.ref('voice_rooms_list').once('value')
-            ]);
-
-            const updates = {};
-            const liveVal = liveSnap.val() || {};
-            Object.keys(liveVal).forEach(rId => {
-                updates[`voice_rooms_live/${rId}/stats`] = {
-                    xp: 0,
-                    totalDiamonds: 0,
-                    redScore: 0,
-                    blueScore: 0,
-                    pkEndTime: 0
-                };
-            });
-
-            const listVal = listSnap.val() || {};
-            Object.keys(listVal).forEach(rId => {
-                updates[`voice_rooms_list/${rId}/level`] = 1;
-            });
-
-            updates['system_migrations/rooms_reset_v2'] = true;
-            await db.ref().update(updates);
-
-            const localRooms = JSON.parse(localStorage.getItem('yk_permanent_rooms') || '[]');
-            localRooms.forEach(r => { r.level = 1; });
-            localStorage.setItem('yk_permanent_rooms', JSON.stringify(localRooms));
-        } catch (e) {}
-    }
-
     function connectRoomToServer() {
         if (!window.firebase || !firebase.apps.length) {
             initialServerLoadDone = true;
@@ -2769,21 +2894,24 @@
             }
             if (serverConnected) return;
             serverConnected = true;
-            runOneTimeRoomsResetV2();
 
             me.uid = user.uid;
             me.name = localStorage.getItem('yk_player_name') || user.displayName || 'یاریزان';
             me.avatar = localStorage.getItem('yk_player_avatar') || user.photoURL || 'images.png/controller.png';
+            if (me.avatar.includes('diwaxan-bg')) me.avatar = 'images.png/controller.png';
             localStorage.setItem('yk_player_uid', me.uid);
 
             renderRealAudience([{ uid: me.uid, name: me.name, avatar: me.avatar }]);
 
-            // بارکردنی ناو و وێنەی ژوورەکە لە فایربەیس (بۆ کاتێک لە ڕێکلامەوە دەچنە ژوورێکی تر)
             firebase.database().ref(`voice_rooms_list/${activeRoomId}`).once('value', metaSnap => {
                 const m = metaSnap.val();
                 if (m) {
                     roomMeta = { ...roomMeta, ...m };
                     syncRoomHeaderMeta();
+                    if (m.welcomeQuote && !roomAnnouncementText) {
+                        const welcomeEl = document.getElementById('liveWelcomeQuoteBar');
+                        if (welcomeEl) welcomeEl.innerText = `🎙️ ${m.welcomeQuote}`;
+                    }
                 }
             });
 
@@ -2852,7 +2980,13 @@
                 for (let i = 0; i < 18; i++) {
                     if (serverSeats[i] && serverSeats[i].occupied && serverSeats[i].uid) {
                         Object.assign(seats18[i], serverSeats[i]);
-                        if (seats18[i].uid === me.uid) mySeatIndex = i;
+                        if (seats18[i].uid === me.uid) {
+                            mySeatIndex = i;
+                            // ئەگەر پێشکەشکار مایکەکەی منی Mute کرد، لای منیش بیکوژێنەرەوە
+                            if (seats18[i].muted && micEnabled) {
+                                toggleVoiceMic();
+                            }
+                        }
                     } else {
                         resetSeat(i);
                     }
@@ -2860,7 +2994,7 @@
                 render18Seats();
             });
 
-          roomDbRef.child('stats').on('value', snap => {
+            roomDbRef.child('stats').on('value', snap => {
                 const st = snap.val();
                 if (st) {
                     const curWeek = getCurrentWeekKey();
@@ -2897,10 +3031,21 @@
                 if (!localScreenStream) renderCinemaStage(snap.val());
             });
 
+            roomDbRef.child('rjSfxEvents').limitToLast(1).on('child_added', snap => {
+                const ev = snap.val();
+                if (!ev || ev.ts < joinTimestamp - 3000) return;
+                playLocalRjSfx(ev.type);
+                appendChatLine(`🎧 <b>${escapeHtml(ev.senderName)}</b> کاریگەریی دەنگی لێدا: <b style="color:#fde047;">${escapeHtml(ev.label)}</b>`, true);
+            });
+
             roomDbRef.child('messages').limitToLast(25).on('child_added', snap => {
                 const m = snap.val();
                 if (!m || m.ts < joinTimestamp - 60000) return;
-                appendChatLine(`<span class="lvl-badge">Lv.${m.level || 1}</span><b style="color:#ffe680;">${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`);
+                if (m.isLudoInvite) {
+                    appendChatLine(`<span class="lvl-badge">Lv.${m.level || 1}</span><b style="color:#ffe680;">${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)} <a href="ludo.html" style="display:inline-block; background:linear-gradient(135deg,#ffd000,#ff8800); color:#1c0c00; padding:2px 9px; border-radius:9px; font-weight:900; text-decoration:none; margin-right:4px;">بچۆ مێزی لودۆ ›</a>`, true);
+                } else {
+                    appendChatLine(`<span class="lvl-badge">Lv.${m.level || 1}</span><b style="color:#ffe680;">${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`);
+                }
             });
 
             roomDbRef.child('giftEvents').limitToLast(1).on('child_added', snap => {
@@ -2938,7 +3083,7 @@
     }
 
     // =========================================================================
-    // ٧. مەکینەی دەنگی HD (WebRTC + ئایفۆن و سەفاری)
+    // ٧. مەکینەی دەنگی HD (WebRTC)
     // =========================================================================
     let micEnabled = false, micStream = null, roomMuted = false;
     let voiceAudioCtx = null, voiceAnalyserTimer = null, lastSpeakingSent = false;
@@ -2967,27 +3112,24 @@
         const isInApp = type === 'inapp';
         const modal = document.createElement('div');
         modal.id = 'ykMicHelpModal';
-        modal.style.cssText = `position:fixed; inset:0; background:rgba(4,2,14,0.92); backdrop-filter:blur(10px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:18px; direction:rtl; font-family:'Vazirmatn',sans-serif; color:#fff;`;
+        modal.style.cssText = `position:fixed; inset:0; background:rgba(3,7,22,0.92); backdrop-filter:blur(10px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:18px; direction:rtl; color:#fff;`;
         modal.innerHTML = `
-            <div style="width:100%; max-width:370px; background:#160b38; border:2px solid #ffb800; border-radius:24px; padding:20px; text-align:center;">
+            <div style="width:100%; max-width:370px; background:#101c4e; border:2px solid #ffb800; border-radius:24px; padding:20px; text-align:center;">
                 <div style="font-size:34px; margin-bottom:6px;">${isInApp ? '🧭' : '🎙️'}</div>
                 <div style="font-size:17px; font-weight:900; color:#ffd000; margin-bottom:8px;">
-                    ${isInApp ? 'لە وێبگەڕی Safari بیکەرەوە!' : 'چۆن مایک بکەیتەوە لە ئایفۆن؟'}
+                    ${isInApp ? 'لە وێبگەڕی Safari بیکەرەوە!' : 'چۆن مایک بکەیتەوە؟'}
                 </div>
-                <div style="font-size:12.5px; color:#e9d5ff; line-height:1.8; text-align:right; background:rgba(0,0,0,0.45); padding:12px; border-radius:16px; margin-bottom:14px;">
+                <div style="font-size:12.5px; color:#e2e8f0; line-height:1.8; text-align:right; background:rgba(0,0,0,0.45); padding:12px; border-radius:16px; margin-bottom:14px;">
                     ${isInApp ? `
-                        ئەپڵ ڕێگە نادات لە ناو بەرنامەکانی تر مایک بکرێتەوە:<br>
                         ١. کلیک لە ئایکۆنی <b>Safari (🧭)</b> یان <b>(•••)</b> بکە.<br>
                         ٢. <b>Open in Safari</b> هەڵبژێرە.
                     ` : `
                         ١. لە تەنیشت ناونیشانی سەرەوە کلیک لە <b>AA</b> یان <b>ڕێکخستن</b> بکە.<br>
-                        ٢. بچۆ <b>Website Settings</b>.<br>
-                        ٣. بەشی <b>Microphone</b> بگۆڕە بۆ <b>Allow</b>.<br>
-                        ٤. دوگمەی خوارەوە دابگرە:
+                        ٢. بچۆ <b>Website Settings</b> و <b>Microphone</b> بگۆڕە بۆ <b>Allow</b>.
                     `}
                 </div>
                 <button onclick="window.location.reload()" style="width:100%; background:linear-gradient(135deg,#ffd000,#ff8800); color:#1a0f00; border:none; border-radius:14px; padding:11px; font-weight:900; font-size:13.5px; cursor:pointer; margin-bottom:8px;">
-                    🔄 نوێکردنەوەی پەڕە (Reload)
+                    🔄 نوێکردنەوەی پەڕە
                 </button>
                 <button onclick="document.getElementById('ykMicHelpModal').remove()" style="background:none; border:none; color:#94a3b8; font-size:12px; cursor:pointer;">داخستن</button>
             </div>
@@ -3205,7 +3347,7 @@
 
                 const maxMics = getActiveTier(roomStats.level).mics;
                 if (mySeatIndex === null) {
-                    const freeIdx = seats18.slice(0, maxMics).findIndex(s => !s.occupied);
+                    const freeIdx = seats18.slice(0, maxMics).findIndex(s => !s.occupied && (!emptySeatsLocked || s.index === 0));
                     if (freeIdx !== -1) handleSeatTap(freeIdx);
                 } else {
                     seats18[mySeatIndex].muted = false;
@@ -3215,10 +3357,6 @@
 
                 startMicWaveMonitor(micStream);
                 await broadcastMyVoiceToAll();
-
-                if (onlineUsersList.length <= 1) {
-                    appendChatLine('🎙️ مایکەکەت کراوەیە! ئێستا تەنها خۆت لە ژووریت؛ هەر هاوڕێیەکت بێتە ژوورەوە ڕاستەوخۆ دەنگت دەبیستێت.', true);
-                }
             } catch (e) {
                 showMicHelpModal('denied');
             }
@@ -3255,7 +3393,7 @@
     }
 
     // =========================================================================
-    // ٨. مەکینەی 120FPS PixiJS و سندوقی دیارییە 3Dـیەکان + ڕێکلامی دیاریی گەورە
+    // ٨. مەکینەی 120FPS PixiJS و سندوقی دیارییەکان
     // =========================================================================
     let pixiApp = null;
     const sparks = [];
@@ -3423,7 +3561,6 @@
         syncRoomStatsToServer();
         render18Seats();
 
-        // ڕێکلامی جیهانیی 3D لە هەموو ژوورەکان بۆ دیارییە گەورەکان (٨٠٠ ئەڵماس بەرەو سەرەوە)
         if (gift.currency === 'diamonds' && totalCost >= 800) {
             pushGlobalBroadcast({
                 type: 'gift',
@@ -3432,7 +3569,7 @@
             });
         }
 
-        const targetLabel = sendToAllMode ? 'هەموو مایکەکان' : (targets[0] ? targets[0].name : 'سەرۆک');
+        const targetLabel = sendToAllMode ? 'هەموو مایکەکان' : (targets[0] ? targets[0].name : 'پێشکەشکار');
         document.getElementById('giftDrawerOverlay').classList.remove('open');
 
         if (roomDbRef) {
