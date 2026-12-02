@@ -735,13 +735,37 @@
         window.location.href = `voice-room.html?roomId=${encodeURIComponent(roomId)}`;
     }
 
-    async function syncRoomsFromFirebase() {
+   async function syncRoomsFromFirebase() {
         const localRooms = getSavedRooms();
         allLoadedRooms = localRooms;
         filterRoomsDisplay();
 
         if (window.firebase && firebase.apps.length) {
             const db = firebase.database();
+            try {
+                const flagSnap = await db.ref('system_migrations/rooms_reset_v3').once('value');
+                if (flagSnap.val() !== true) {
+                    const [liveSnap, listSnap] = await Promise.all([
+                        db.ref('voice_rooms_live').once('value'),
+                        db.ref('voice_rooms_list').once('value')
+                    ]);
+                    const updates = {};
+                    Object.keys(liveSnap.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_live/${rId}/stats`] = {
+                            xp: 0, dailyDiamondXp: 0, dailyXpDate: new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10),
+                            totalDiamonds: 0, redScore: 0, blueScore: 0, pkEndTime: 0
+                        };
+                    });
+                    Object.keys(listSnap.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_list/${rId}/level`] = 1;
+                    });
+                    updates['system_migrations/rooms_reset_v3'] = true;
+                    await db.ref().update(updates);
+                    localRooms.forEach(r => { r.level = 1; });
+                    localStorage.setItem('yk_permanent_rooms', JSON.stringify(localRooms));
+                }
+            } catch (e) {}
+
             db.ref('voice_rooms_list').on('value', (snap) => {
                 const val = snap.val();
                 if (val) {

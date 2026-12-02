@@ -1957,9 +1957,9 @@
         { level: 99, mics: 18, cols: 6, title: 'ئیمپراتۆری ئەفسانەیی', perk: '👑 تاجی ئەفسانەیی ٣ ساڵەی لایڤ' }
     ];
 
-    function getXPForLevel(lvl) {
+  function getXPForLevel(lvl) {
         if (lvl <= 1) return 0;
-        return Math.floor(1000 * Math.pow(lvl - 1, 2.35));
+        return Math.floor(2500 * Math.pow(lvl - 1, 2.6));
     }
 
     function computeLevelFromXP(xp) {
@@ -1979,6 +1979,11 @@
         return current;
     }
 
+    function getTodayDateKey() {
+        const now = new Date(Date.now() + 3 * 3600 * 1000);
+        return now.toISOString().slice(0, 10);
+    }
+
     function getCurrentWeekKey() {
         const now = new Date(Date.now() + 3 * 3600 * 1000);
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -1991,6 +1996,8 @@
 
     let roomStats = {
         xp: 0,
+        dailyDiamondXp: 0,
+        dailyXpDate: getTodayDateKey(),
         totalDiamonds: 0,
         supportWeekKey: getCurrentWeekKey(),
         totalVisitors: 1,
@@ -2994,14 +3001,51 @@
                 render18Seats();
             });
 
-            roomDbRef.child('stats').on('value', snap => {
+           roomDbRef.child('stats').on('value', async snap => {
+                const resetSnap = await firebase.database().ref('system_migrations/rooms_reset_v3').once('value');
+                if (resetSnap.val() !== true) {
+                    const [liveAll, listAll] = await Promise.all([
+                        firebase.database().ref('voice_rooms_live').once('value'),
+                        firebase.database().ref('voice_rooms_list').once('value')
+                    ]);
+                    const updates = {};
+                    Object.keys(liveAll.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_live/${rId}/stats`] = {
+                            xp: 0,
+                            dailyDiamondXp: 0,
+                            dailyXpDate: getTodayDateKey(),
+                            totalDiamonds: 0,
+                            supportWeekKey: getCurrentWeekKey(),
+                            redScore: 0,
+                            blueScore: 0,
+                            pkEndTime: 0
+                        };
+                    });
+                    Object.keys(listAll.val() || {}).forEach(rId => {
+                        updates[`voice_rooms_list/${rId}/level`] = 1;
+                    });
+                    updates['system_migrations/rooms_reset_v3'] = true;
+                    await firebase.database().ref().update(updates);
+                    localStorage.removeItem('yk_permanent_rooms');
+                    return;
+                }
+
                 const st = snap.val();
                 if (st) {
                     const curWeek = getCurrentWeekKey();
+                    const todayKey = getTodayDateKey();
                     roomStats.xp = st.xp || 0;
                     roomStats.redScore = st.redScore || 0;
                     roomStats.blueScore = st.blueScore || 0;
                     roomStats.pkEndTime = st.pkEndTime || 0;
+
+                    if (st.dailyXpDate !== todayKey) {
+                        roomStats.dailyXpDate = todayKey;
+                        roomStats.dailyDiamondXp = 0;
+                    } else {
+                        roomStats.dailyXpDate = todayKey;
+                        roomStats.dailyDiamondXp = st.dailyDiamondXp || 0;
+                    }
 
                     if (st.supportWeekKey !== curWeek) {
                         roomStats.totalDiamonds = 0;
@@ -3074,6 +3118,8 @@
         if (!roomDbRef) return;
         roomDbRef.child('stats').update({
             xp: roomStats.xp,
+            dailyDiamondXp: roomStats.dailyDiamondXp || 0,
+            dailyXpDate: roomStats.dailyXpDate || getTodayDateKey(),
             totalDiamonds: roomStats.totalDiamonds,
             supportWeekKey: roomStats.supportWeekKey || getCurrentWeekKey(),
             redScore: roomStats.redScore,
@@ -3552,21 +3598,20 @@
             }
         });
 
-        if (gift.currency === 'diamonds') {
+      if (gift.currency === 'diamonds') {
             roomStats.totalDiamonds += totalCost;
-            roomStats.xp += Math.floor(totalCost * 0.5);
-        }
-
-        updateRoomStatsUI();
-        syncRoomStatsToServer();
-        render18Seats();
-
-        if (gift.currency === 'diamonds' && totalCost >= 800) {
-            pushGlobalBroadcast({
-                type: 'gift',
-                itemName: gift.name + (giftComboMultiplier > 1 ? ` x${giftComboMultiplier}` : ''),
-                amount: totalCost
-            });
+            const todayKey = getTodayDateKey();
+            if (roomStats.dailyXpDate !== todayKey) {
+                roomStats.dailyXpDate = todayKey;
+                roomStats.dailyDiamondXp = 0;
+            }
+            const remainingDailyXp = Math.max(0, 1000 - (roomStats.dailyDiamondXp || 0));
+            const rawXp = Math.floor(totalCost * 0.5);
+            const grantedXp = Math.min(remainingDailyXp, rawXp);
+            if (grantedXp > 0) {
+                roomStats.xp += grantedXp;
+                roomStats.dailyDiamondXp = (roomStats.dailyDiamondXp || 0) + grantedXp;
+            }
         }
 
         const targetLabel = sendToAllMode ? 'هەموو مایکەکان' : (targets[0] ? targets[0].name : 'پێشکەشکار');
