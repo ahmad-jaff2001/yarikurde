@@ -1,5 +1,6 @@
 // ============================================================================
-// YARI KURDI - MASTER ADMIN CONTROL PANEL (LOCKED TO: ah753038@gmail.com)
+// YARI KURDI - MASTER LIVE ADMIN & VISUAL THEME ENGINE
+// LOCKED EXCLUSIVELY TO: ah753038@gmail.com
 // ============================================================================
 
 const YK_ADMIN_EMAIL = 'ah753038@gmail.com';
@@ -7,16 +8,53 @@ const YK_ADMIN_EMAIL = 'ah753038@gmail.com';
 window.YariAdmin = {
   _isOwner: false,
   _extraGifts: [],
+  _themeConfig: {},
+  _gameCardsConfig: {},
+  _extraGames: [],
+  _authAttached: false,
 
   isAdmin() {
     return this._isOwner === true;
   },
 
   init() {
-    this.syncExtraGiftsFromServer();
+    this.applyCachedVisualsImmediately();
+    this.startFirebaseSyncLoop();
+  },
 
-    if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
-    firebase.auth().onAuthStateChanged((user) => {
+  // جێبەجێکردنی خێرای ڕەنگ و کارتەکان لە کاشەوە پێش باربوونی سێرڤەر
+  applyCachedVisualsImmediately() {
+    try {
+      this._extraGifts = JSON.parse(localStorage.getItem('yk_admin_extra_gifts') || '[]');
+      this._themeConfig = JSON.parse(localStorage.getItem('yk_admin_theme') || '{}');
+      this._gameCardsConfig = JSON.parse(localStorage.getItem('yk_admin_game_cards') || '{}');
+      this._extraGames = JSON.parse(localStorage.getItem('yk_admin_extra_games') || '[]');
+    } catch (e) {}
+
+    this.applyLiveTheme(this._themeConfig);
+    this.applyLiveGameCards(this._gameCardsConfig, this._extraGames);
+  },
+
+  // چاوەڕێکردنی Firebase تا ئامادە دەبێت و بەستنەوەی هەمیشەیی
+  startFirebaseSyncLoop() {
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts++;
+      if (window.firebase && firebase.apps && firebase.apps.length) {
+        clearInterval(timer);
+        this.bindRealtimeDatabase();
+        this.bindOwnerAuth();
+      } else if (attempts > 40) {
+        clearInterval(timer);
+      }
+    }, 250);
+  },
+
+  bindOwnerAuth() {
+    if (this._authAttached || !firebase.auth) return;
+    this._authAttached = true;
+
+    const checkUser = (user) => {
       const email = (user && user.email) ? user.email.trim().toLowerCase() : '';
       if (email === YK_ADMIN_EMAIL.toLowerCase()) {
         this._isOwner = true;
@@ -26,19 +64,17 @@ window.YariAdmin = {
         document.getElementById('ykAdminFab')?.remove();
         document.getElementById('ykAdminOverlay')?.remove();
       }
-    });
+    };
+
+    if (firebase.auth().currentUser) checkUser(firebase.auth().currentUser);
+    firebase.auth().onAuthStateChanged(checkUser);
   },
 
-  // بارکردنی هەموو دیارییە زیادکراوەکانی ئەدمین لە Firebase بۆ هەموو یاریزانەکان
-  syncExtraGiftsFromServer() {
-    try {
-      this._extraGifts = JSON.parse(localStorage.getItem('yk_admin_extra_gifts') || '[]');
-    } catch (e) {
-      this._extraGifts = [];
-    }
+  bindRealtimeDatabase() {
+    const db = firebase.database();
 
-    if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
-    firebase.database().ref('system_config/extra_gifts').on('value', (snap) => {
+    // ١. دیارییە زیادکراوەکان
+    db.ref('system_config/extra_gifts').on('value', (snap) => {
       const val = snap.val();
       const list = val ? Object.values(val) : [];
       this._extraGifts = list;
@@ -48,32 +84,182 @@ window.YariAdmin = {
       if (typeof renderGiftsGrid === 'function') renderGiftsGrid();
       if (this._isOwner) this.renderAdminGiftList();
     });
+
+    // ٢. ڕەنگ و ڕووکاری گشتیی ئەپەکە
+    db.ref('system_config/theme').on('value', (snap) => {
+      const cfg = snap.val() || {};
+      this._themeConfig = cfg;
+      localStorage.setItem('yk_admin_theme', JSON.stringify(cfg));
+      this.applyLiveTheme(cfg);
+    });
+
+    // ٣. دەستکاریی کارتی یارییەکان و یارییە نوێیەکان
+    db.ref('system_config/game_cards').on('value', (snap) => {
+      const cards = snap.val() || {};
+      this._gameCardsConfig = cards;
+      localStorage.setItem('yk_admin_game_cards', JSON.stringify(cards));
+      this.applyLiveGameCards(cards, this._extraGames);
+    });
+
+    db.ref('system_config/extra_games').on('value', (snap) => {
+      const val = snap.val();
+      const list = val ? Object.values(val) : [];
+      this._extraGames = list;
+      localStorage.setItem('yk_admin_extra_games', JSON.stringify(list));
+      this.applyLiveGameCards(this._gameCardsConfig, list);
+      if (this._isOwner) this.renderAdminExtraGamesList();
+    });
   },
 
+  // ==========================================================================
+  // بزوێنەری گۆڕینی ڕاستەوخۆی ڕەنگ و باکگراوندی هەموو ئەپەکە
+  // ==========================================================================
+  applyLiveTheme(cfg) {
+    let styleTag = document.getElementById('ykAdminDynamicThemeStyle');
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = 'ykAdminDynamicThemeStyle';
+      document.head.appendChild(styleTag);
+    }
+
+    if (!cfg || !cfg.primaryColor) {
+      styleTag.textContent = '';
+      return;
+    }
+
+    const p = cfg.primaryColor || '#ffb800';
+    const s = cfg.secondaryColor || '#ff2e54';
+    const bgDark = cfg.bgColor || '#05030f';
+    const bgImg = cfg.bgImage ? `url('${cfg.bgImage}')` : `url('images.png/background.png')`;
+
+    styleTag.textContent = `
+      :root {
+        --bg-dark: ${bgDark} !important;
+        --gold: ${p} !important;
+        --gold-bright: ${p} !important;
+        --gold-gradient: linear-gradient(135deg, ${p} 0%, ${s} 100%) !important;
+        --gold-grad: linear-gradient(180deg, ${p} 0%, ${s} 100%) !important;
+      }
+
+      body {
+        background-color: ${bgDark} !important;
+        background-image: linear-gradient(to bottom, rgba(5, 3, 15, 0.58), rgba(5, 3, 15, 0.94)), ${bgImg} !important;
+        background-size: cover !important;
+        background-position: center top !important;
+      }
+
+      .room-bg-layer {
+        background: linear-gradient(180deg, rgba(6, 12, 36, 0.42) 0%, rgba(3, 6, 20, 0.92) 100%), ${bgImg} center center / cover no-repeat !important;
+      }
+
+      .brand-logo, .join-btn, .create-btn, .yk-btn-3d-gold, .yalla-giant-start-btn {
+        background: linear-gradient(135deg, ${p} 0%, ${s} 100%) !important;
+        border-color: ${p} !important;
+      }
+
+      .brand-title span, .hero-title span, .page-title, .nav-item.active i {
+        color: ${p} !important;
+      }
+
+      .hero-banner, .game-card, .nav-wing, .nav-bazaar-center, .room-item-card, .create-room-banner {
+        border-color: ${p} !important;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 18px ${p}44 !important;
+      }
+
+      .play-arrow {
+        background: linear-gradient(135deg, ${p}, ${s}) !important;
+        box-shadow: 0 0 14px ${p} !important;
+      }
+    `;
+  },
+
+  // ==========================================================================
+  // بزوێنەری گۆڕینی کارتی یارییەکانی ناو index.html
+  // ==========================================================================
+  applyLiveGameCards(cardsCfg, extraGames) {
+    const grid = document.querySelector('.games-grid');
+    if (!grid) return;
+
+    // ناونیشان و وێنەی هەر ٦ کارتە سەرەکییەکە بەپێی لینکەکانیان
+    const cardEls = grid.querySelectorAll('.game-card:not(.yk-admin-custom-game)');
+    cardEls.forEach((card) => {
+      const onclickAttr = card.getAttribute('onclick') || '';
+      const match = onclickAttr.match(/openGame\('([^']+)'/);
+      if (!match) return;
+      const fileKey = match[1].replace('.html', '').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const custom = cardsCfg ? cardsCfg[fileKey] : null;
+
+      if (custom) {
+        if (custom.hidden) {
+          card.style.display = 'none';
+          return;
+        } else {
+          card.style.display = '';
+        }
+        const nameEl = card.querySelector('.game-name');
+        const descEl = card.querySelector('.game-desc');
+        const imgEl = card.querySelector('img.bg-img');
+        if (nameEl && custom.title) nameEl.textContent = custom.title;
+        if (descEl && custom.desc) descEl.textContent = custom.desc;
+        if (imgEl && custom.img) imgEl.src = custom.img;
+      }
+    });
+
+    // لابردنی کارتە زیادکراوەکانی پێشوو پێش دووبارە ڕیزکردنیان
+    grid.querySelectorAll('.yk-admin-custom-game').forEach(el => el.remove());
+
+    if (Array.isArray(extraGames)) {
+      extraGames.forEach((g) => {
+        const div = document.createElement('div');
+        div.className = 'game-card card-chess yk-admin-custom-game';
+        div.onclick = () => {
+          if (g.url) window.location.href = g.url;
+        };
+        div.innerHTML = `
+          <img src="${g.img || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" alt="" class="bg-img">
+          <div class="card-overlay">
+            <div class="card-top-icon"><i class="fa-solid fa-star"></i></div>
+            <div class="card-footer">
+              <div>
+                <div class="game-name">${g.title || 'یاری نوێ'}</div>
+                <div class="game-desc">${g.desc || 'یاری کوردی'}</div>
+              </div>
+              <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+  },
+
+  // ==========================================================================
+  // دوگمەی تاجە زێڕینەکەی تەنها خاوەنی ئەپەکە
+  // ==========================================================================
   mountFloatingButton() {
     if (document.getElementById('ykAdminFab')) return;
 
     const btn = document.createElement('button');
     btn.id = 'ykAdminFab';
-    btn.title = 'پانێڵی بەڕێوەبەر (Admin)';
+    btn.title = 'کۆنترۆڵی خاوەنی ئەپ (Admin)';
     btn.innerHTML = '<i class="fa-solid fa-crown"></i>';
     btn.style.cssText = `
       position: fixed;
-      bottom: 78px;
-      left: 12px;
+      bottom: 96px;
+      left: 14px;
       z-index: 999990;
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: linear-gradient(180deg, #fde047 0%, #f59e0b 60%, #b45309 100%);
-      border: 2px solid #ffffff;
+      border: 2.5px solid #ffffff;
       color: #1c0c00;
-      font-size: 18px;
+      font-size: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75), 0 0 16px rgba(250, 204, 21, 0.65);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), 0 0 18px rgba(250, 204, 21, 0.75);
     `;
     btn.onclick = () => this.openPanel();
     document.body.appendChild(btn);
@@ -89,13 +275,13 @@ window.YariAdmin = {
       overlay.style.cssText = `
         position: fixed;
         inset: 0;
-        background: rgba(3, 7, 22, 0.9);
+        background: rgba(3, 7, 22, 0.92);
         backdrop-filter: blur(12px);
         z-index: 999999;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 14px;
+        padding: 12px;
         direction: rtl;
         font-family: 'Vazirmatn', sans-serif;
         color: #fff;
@@ -104,58 +290,132 @@ window.YariAdmin = {
       document.body.appendChild(overlay);
     }
 
+    const curPrimary = this._themeConfig.primaryColor || '#ffb800';
+    const curSecondary = this._themeConfig.secondaryColor || '#ff8800';
+    const curBg = this._themeConfig.bgColor || '#05030f';
+    const curBgImg = this._themeConfig.bgImage || '';
+
     overlay.innerHTML = `
-      <div style="width:100%; max-width:430px; max-height:90dvh; background:linear-gradient(180deg, #16245c 0%, #09102e 100%); border:2px solid #ffb800; border-radius:24px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.95);">
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid rgba(255,208,0,0.25);">
-          <div style="font-size:16px; font-weight:900; color:#fde047;">👑 پانێڵی کۆنترۆڵی ئەدمین</div>
+      <div style="width:100%; max-width:440px; max-height:92dvh; background:linear-gradient(180deg, #16245c 0%, #09102e 100%); border:2px solid #ffb800; border-radius:24px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.95);">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:13px 16px; border-bottom:1px solid rgba(255,208,0,0.25);">
+          <div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 کۆنترۆڵی گشتیی ئەپ (بێ کۆد)</div>
           <button onclick="document.getElementById('ykAdminOverlay').style.display='none'" style="width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,0.14); color:#fff; cursor:pointer; font-weight:900;">✕</button>
         </div>
 
-        <div style="padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
-          
-          <!-- بەشی ١: زیادکردنی دیاریی نوێ (وێنە یان ڤیدیۆی MP4) -->
-          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(255, 208, 0, 0.4); border-radius:18px; padding:12px;">
-            <div style="font-size:14px; font-weight:900; color:#ffd000; margin-bottom:8px;">🎁 زیادکردنی دیاریی نوێ (بۆ هەموو یاریزانەکان)</div>
-            
-            <input id="admGiftName" type="text" placeholder="ناوی دیاری (نموونە: شێری زێڕین)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
-            
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:7px;">
-              <select id="admGiftCurrency" style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px; color:#fff; font-size:12px; outline:none;">
-                <option value="diamonds">💎 ئەڵماس (Diamonds)</option>
-                <option value="gold">🪙 گۆڵد (Gold)</option>
-              </select>
-              <input id="admGiftPrice" type="number" placeholder="نرخ (نموونە: 500)" style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+        <!-- تابە ئاسانەکان -->
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:8px 12px; background:rgba(0,0,0,0.3);">
+          <button onclick="YariAdmin.switchTab('theme')" id="admTabBtn_theme" style="padding:7px 4px; border-radius:10px; border:none; background:#f59e0b; color:#1c0c00; font-weight:900; font-size:11.5px; cursor:pointer;">🎨 ڕەنگ</button>
+          <button onclick="YariAdmin.switchTab('cards')" id="admTabBtn_cards" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">🎮 کارتەکان</button>
+          <button onclick="YariAdmin.switchTab('gifts')" id="admTabBtn_gifts" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">🎁 دیاری</button>
+          <button onclick="YariAdmin.switchTab('tools')" id="admTabBtn_tools" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">💎 جزدان</button>
+        </div>
+
+        <div style="padding:14px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
+
+          <!-- ١. بەشی گۆڕینی ڕەنگی هەموو ئەپەکە -->
+          <div id="admPane_theme" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:13px; font-weight:900; color:#fde047;">ڕەنگی ئامادە هەڵبژێرە (بە یەک کلیک هەموو ئەپەکە دەگۆڕێت):</div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:7px;">
+              <button onclick="YariAdmin.setPresetColors('#ef4444','#991b1b','#140305')" style="background:linear-gradient(135deg,#ef4444,#991b1b); color:#fff; border:1px solid #fca5a5; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🔴 سووری شاهانە</button>
+              <button onclick="YariAdmin.setPresetColors('#38bdf8','#1d4ed8','#040818')" style="background:linear-gradient(135deg,#38bdf8,#1d4ed8); color:#fff; border:1px solid #bae6fd; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🔵 شینی ئاسمانی</button>
+              <button onclick="YariAdmin.setPresetColors('#10b981','#065f46','#02140d')" style="background:linear-gradient(135deg,#10b981,#065f46); color:#fff; border:1px solid #6ee7b7; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🟢 سەوزی زمردی</button>
+              <button onclick="YariAdmin.setPresetColors('#c084fc','#6b21a8','#0c041a')" style="background:linear-gradient(135deg,#c084fc,#6b21a8); color:#fff; border:1px solid #e9d5ff; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🟣 مۆری شاهانە</button>
+              <button onclick="YariAdmin.setPresetColors('#ff5ca8','#be185d','#18040e')" style="background:linear-gradient(135deg,#ff5ca8,#be185d); color:#fff; border:1px solid #fbcfe8; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🌸 پەمەیی</button>
+              <button onclick="YariAdmin.setPresetColors('#ffb800','#ff8800','#05030f')" style="background:linear-gradient(135deg,#ffb800,#ff8800); color:#1c0c00; border:1px solid #fef08a; border-radius:11px; padding:9px; font-weight:900; font-size:11.5px; cursor:pointer;">🟡 زێڕینی بنەڕەتی</button>
             </div>
 
-            <input id="admGiftImg" type="text" placeholder="لینکی وێنە (نموونە: images.png/gift-lion.png یان https://...)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
-            
-            <input id="admGiftVideo" type="text" placeholder="لینکی ڤیدیۆی MP4 (ئارەزوومەندانە: https://...mp4)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:rgba(0,0,0,0.35); padding:10px; border-radius:14px;">
+              <div style="text-align:center;">
+                <div style="font-size:10.5px; margin-bottom:4px;">ڕەنگی سەرەکی</div>
+                <input id="admColorPrimary" type="color" value="${curPrimary}" style="width:100%; height:36px; border:none; border-radius:8px; cursor:pointer;">
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:10.5px; margin-bottom:4px;">ڕەنگی دووەم</div>
+                <input id="admColorSecondary" type="color" value="${curSecondary}" style="width:100%; height:36px; border:none; border-radius:8px; cursor:pointer;">
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:10.5px; margin-bottom:4px;">باکگراوند</div>
+                <input id="admColorBg" type="color" value="${curBg}" style="width:100%; height:36px; border:none; border-radius:8px; cursor:pointer;">
+              </div>
+            </div>
 
-            <input id="admGiftDuration" type="number" step="0.5" value="5" placeholder="ماوەی پیشاندان بە چرکە (نموونە: 5)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:9px; outline:none;">
+            <input id="admBgImageUrl" type="text" value="${curBgImg}" placeholder="لینکی وێنەی باکگراوندی نوێ (ئارەزوومەندانە)..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:9px 10px; color:#fff; font-size:12px; outline:none;">
 
-            <button onclick="YariAdmin.addGlobalGift()" style="width:100%; background:linear-gradient(180deg,#fde047,#f59e0b); color:#1c0c00; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
-              ➕ زیادکردنی دیاری بۆ هەموو ئەپەکە
+            <button onclick="YariAdmin.saveGlobalTheme()" style="width:100%; background:linear-gradient(180deg,#fde047,#f59e0b); color:#1c0c00; border:none; border-radius:12px; padding:11px; font-weight:900; font-size:13px; cursor:pointer;">
+              ✅ جێبەجێکردنی ڕەنگ بۆ هەموو یاریزانەکان
+            </button>
+            <button onclick="YariAdmin.resetGlobalTheme()" style="width:100%; background:rgba(255,255,255,0.1); color:#cbd5e1; border:none; border-radius:11px; padding:8px; font-weight:800; font-size:11.5px; cursor:pointer;">
+              🔄 گەڕاندنەوە بۆ ڕەنگی سەرەتایی
+            </button>
+          </div>
+
+          <!-- ٢. بەشی گۆڕینی کارتی یارییەکان -->
+          <div id="admPane_cards" style="display:none; flex-direction:column; gap:10px;">
+            <div style="font-size:13px; font-weight:900; color:#38bdf8;">دەستکاریکردنی کارتەکانی سەر شاشەی سەرەکی:</div>
+            <select id="admTargetCardKey" onchange="YariAdmin.loadCardFormFields()" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.25); border-radius:11px; padding:9px; color:#fff; font-size:12.5px; outline:none;">
+              <option value="chess">♟️ کارتی شەترەنج</option>
+              <option value="billiard">🎱 کارتی بڵیاردی شاهانە</option>
+              <option value="domino">🁣 کارتی دۆمینە</option>
+              <option value="ludo">🎲 کارتی لودۆ</option>
+              <option value="okay">👑 کارتی ئۆکەی</option>
+              <option value="halo-game">🦅 کارتی یاری هەڵۆ</option>
+            </select>
+
+            <input id="admCardTitle" type="text" placeholder="ناوی نوێی کارتەکە..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admCardDesc" type="text" placeholder="نووسینی ژێر ناوەکە..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admCardImg" type="text" placeholder="لینکی وێنەی نوێ (نموونە: images.png/ludo.png یان https://...)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+
+            <label style="display:flex; align-items:center; gap:7px; font-size:12px; cursor:pointer;">
+              <input id="admCardHidden" type="checkbox"> شاردنەوەی ئەم کارتە لە شاشەی سەرەکی
+            </label>
+
+            <button onclick="YariAdmin.saveCardChanges()" style="width:100%; background:#0284c7; color:#fff; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
+              💾 پاشەکەوتکردنی گۆڕانکاریی کارت
             </button>
 
-            <div id="admGiftsListBox" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
+            <hr style="border-color:rgba(255,255,255,0.1);">
+            <div style="font-size:12.5px; font-weight:900; color:#fde047;">➕ زیادکردنی کارتی یاری یان بەشی نوێ:</div>
+            <input id="admNewGameTitle" type="text" placeholder="ناوی کارتی نوێ..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admNewGameDesc" type="text" placeholder="وەسفی کورت..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admNewGameImg" type="text" placeholder="لینکی وێنە..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admNewGameUrl" type="text" placeholder="لینکی پەڕەکە (نموونە: rooms.html یان https://...)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <button onclick="YariAdmin.addExtraGameCard()" style="width:100%; background:#10b981; color:#fff; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:12.5px; cursor:pointer;">
+              ➕ زیادکردنی کارت بۆ هەموو یاریزانەکان
+            </button>
+            <div id="admExtraGamesList" style="display:flex; flex-direction:column; gap:5px;"></div>
           </div>
 
-          <!-- بەشی ٢: زیادکردنی گۆڵد و ئەڵماس بۆ خۆت -->
-          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(56, 189, 248, 0.4); border-radius:18px; padding:12px;">
-            <div style="font-size:14px; font-weight:900; color:#38bdf8; margin-bottom:8px;">💎 زیادکردنی باڵانسی خۆت</div>
+          <!-- ٣. بەشی دیارییەکان (وێنە یان ڤیدیۆی MP4) -->
+          <div id="admPane_gifts" style="display:none; flex-direction:column; gap:8px;">
+            <div style="font-size:13px; font-weight:900; color:#ffd000;">🎁 زیادکردنی دیاریی نوێ (وێنە یان ڤیدیۆ):</div>
+            <input id="admGiftName" type="text" placeholder="ناوی دیاری..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <select id="admGiftCurrency" style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px; color:#fff; font-size:12px; outline:none;">
+                <option value="diamonds">💎 ئەڵماس</option>
+                <option value="gold">🪙 گۆڵد</option>
+              </select>
+              <input id="admGiftPrice" type="number" placeholder="نرخ..." style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            </div>
+            <input id="admGiftImg" type="text" placeholder="لینکی وێنە (images.png/gift-lion.png یان https://...)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admGiftVideo" type="text" placeholder="لینکی ڤیدیۆی MP4 (ئارەزوومەندانە)..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <input id="admGiftDuration" type="number" step="0.5" value="5" placeholder="ماوە بە چرکە..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            <button onclick="YariAdmin.addGlobalGift()" style="width:100%; background:linear-gradient(180deg,#fde047,#f59e0b); color:#1c0c00; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
+              ➕ زیادکردنی دیاری بۆ هەموو ژوورەکان
+            </button>
+            <div id="admGiftsListBox" style="display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
+          </div>
+
+          <!-- ٤. بەشی جزدان و ڕاگەیاندن -->
+          <div id="admPane_tools" style="display:none; flex-direction:column; gap:10px;">
+            <div style="font-size:13px; font-weight:900; color:#38bdf8;">💎 زیادکردنی باڵانسی خۆت:</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button onclick="YariAdmin.giveSelfBalance('gold', 100000)" style="background:#d97706; color:#fff; border:none; border-radius:11px; padding:9px; font-weight:900; font-size:12px; cursor:pointer;">+100,000 گۆڵد</button>
-              <button onclick="YariAdmin.giveSelfBalance('diamonds', 5000)" style="background:#0284c7; color:#fff; border:none; border-radius:11px; padding:9px; font-weight:900; font-size:12px; cursor:pointer;">+5,000 ئەڵماس</button>
+              <button onclick="YariAdmin.giveSelfBalance('gold', 500000)" style="background:#d97706; color:#fff; border:none; border-radius:11px; padding:10px; font-weight:900; font-size:12px; cursor:pointer;">+500,000 گۆڵد</button>
+              <button onclick="YariAdmin.giveSelfBalance('diamonds', 10000)" style="background:#0284c7; color:#fff; border:none; border-radius:11px; padding:10px; font-weight:900; font-size:12px; cursor:pointer;">+10,000 ئەڵماس</button>
             </div>
-          </div>
 
-          <!-- بەشی ٣: ڕاگەیاندنی گشتی لە هەموو ژوورەکان -->
-          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(236, 72, 153, 0.4); border-radius:18px; padding:12px;">
-            <div style="font-size:14px; font-weight:900; color:#f472b6; margin-bottom:8px;">📢 ناردنی ڕاگەیاندنی گشتی (Global Banner)</div>
-            <div style="display:flex; gap:6px;">
-              <input id="admGlobalMsg" type="text" placeholder="پەیامێک بنووسە بۆ هەموو ژوورەکان..." style="flex:1; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
-              <button onclick="YariAdmin.sendGlobalAnnouncement()" style="background:#ec4899; color:#fff; border:none; border-radius:11px; padding:0 14px; font-weight:900; font-size:12px; cursor:pointer;">ناردن</button>
-            </div>
+            <div style="font-size:13px; font-weight:900; color:#f472b6; margin-top:4px;">📢 پەیامی گشتی بۆ هەموو ژوورەکان:</div>
+            <input id="admGlobalMsg" type="text" placeholder="پەیامێک بنووسە..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:9px 10px; color:#fff; font-size:12px; outline:none;">
+            <button onclick="YariAdmin.sendGlobalAnnouncement()" style="width:100%; background:#ec4899; color:#fff; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:12.5px; cursor:pointer;">ناردنی ڕاگەیاندن</button>
           </div>
 
         </div>
@@ -163,7 +423,115 @@ window.YariAdmin = {
     `;
 
     overlay.style.display = 'flex';
+    this.loadCardFormFields();
     this.renderAdminGiftList();
+    this.renderAdminExtraGamesList();
+  },
+
+  switchTab(tabName) {
+    ['theme', 'cards', 'gifts', 'tools'].forEach(t => {
+      const pane = document.getElementById(`admPane_${t}`);
+      const btn = document.getElementById(`admTabBtn_${t}`);
+      if (pane) pane.style.display = (t === tabName) ? 'flex' : 'none';
+      if (btn) {
+        btn.style.background = (t === tabName) ? '#f59e0b' : 'rgba(255,255,255,0.1)';
+        btn.style.color = (t === tabName) ? '#1c0c00' : '#ffffff';
+      }
+    });
+  },
+
+  setPresetColors(p, s, bg) {
+    document.getElementById('admColorPrimary').value = p;
+    document.getElementById('admColorSecondary').value = s;
+    document.getElementById('admColorBg').value = bg;
+    this.saveGlobalTheme();
+  },
+
+  async saveGlobalTheme() {
+    if (!this.isAdmin()) return;
+    const cfg = {
+      primaryColor: document.getElementById('admColorPrimary').value,
+      secondaryColor: document.getElementById('admColorSecondary').value,
+      bgColor: document.getElementById('admColorBg').value,
+      bgImage: document.getElementById('admBgImageUrl').value.trim(),
+      updatedAt: Date.now()
+    };
+    this.applyLiveTheme(cfg);
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref('system_config/theme').set(cfg);
+    }
+  },
+
+  async resetGlobalTheme() {
+    if (!this.isAdmin()) return;
+    localStorage.removeItem('yk_admin_theme');
+    this._themeConfig = {};
+    this.applyLiveTheme({});
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref('system_config/theme').remove();
+    }
+  },
+
+  loadCardFormFields() {
+    const key = document.getElementById('admTargetCardKey')?.value;
+    if (!key) return;
+    const cur = this._gameCardsConfig[key] || {};
+    document.getElementById('admCardTitle').value = cur.title || '';
+    document.getElementById('admCardDesc').value = cur.desc || '';
+    document.getElementById('admCardImg').value = cur.img || '';
+    document.getElementById('admCardHidden').checked = !!cur.hidden;
+  },
+
+  async saveCardChanges() {
+    if (!this.isAdmin()) return;
+    const key = document.getElementById('admTargetCardKey').value;
+    const data = {
+      title: document.getElementById('admCardTitle').value.trim(),
+      desc: document.getElementById('admCardDesc').value.trim(),
+      img: document.getElementById('admCardImg').value.trim(),
+      hidden: document.getElementById('admCardHidden').checked
+    };
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref(`system_config/game_cards/${key}`).set(data);
+      alert('گۆڕانکاریی کارتەکە بۆ هەموو یاریزانەکان پاشەکەوت کرا ✅');
+    }
+  },
+
+  async addExtraGameCard() {
+    if (!this.isAdmin()) return;
+    const title = document.getElementById('admNewGameTitle').value.trim();
+    const desc = document.getElementById('admNewGameDesc').value.trim();
+    const img = document.getElementById('admNewGameImg').value.trim() || 'images.png/controller.png';
+    const url = document.getElementById('admNewGameUrl').value.trim() || 'rooms.html';
+    if (!title) { alert('ناوی کارتەکە بنووسە!'); return; }
+
+    const id = 'card_' + Date.now();
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref(`system_config/extra_games/${id}`).set({ id, title, desc, img, url });
+      document.getElementById('admNewGameTitle').value = '';
+      document.getElementById('admNewGameDesc').value = '';
+      document.getElementById('admNewGameImg').value = '';
+      document.getElementById('admNewGameUrl').value = '';
+      alert('کارتی نوێ زیاد کرا ✅');
+    }
+  },
+
+  async removeExtraGameCard(id) {
+    if (!this.isAdmin()) return;
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref(`system_config/extra_games/${id}`).remove();
+    }
+  },
+
+  renderAdminExtraGamesList() {
+    const box = document.getElementById('admExtraGamesList');
+    if (!box) return;
+    box.innerHTML = this._extraGames.map(g => `
+      <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.06); padding:6px 10px; border-radius:10px; font-size:11.5px;">
+        <span>🎮 <b>${g.title}</b></span>
+        <button onclick="YariAdmin.removeExtraGameCard('${g.id}')" style="background:#dc2626; border:none; color:#fff; border-radius:7px; padding:2px 8px; font-size:10.5px; cursor:pointer;">سڕینەوە</button>
+      </div>
+    `).join('');
   },
 
   async addGlobalGift() {
@@ -175,10 +543,7 @@ window.YariAdmin = {
     const video = document.getElementById('admGiftVideo').value.trim();
     const duration = Math.max(2, Number(document.getElementById('admGiftDuration').value) || 5);
 
-    if (!name) {
-      alert('تکایە ناوی دیارییەکە بنووسە!');
-      return;
-    }
+    if (!name) { alert('تکایە ناوی دیارییەکە بنووسە!'); return; }
 
     const id = 'adm_gift_' + Date.now();
     const newGift = { id, name, currency, price, img, video, duration };
@@ -189,12 +554,12 @@ window.YariAdmin = {
       document.getElementById('admGiftPrice').value = '';
       document.getElementById('admGiftImg').value = '';
       document.getElementById('admGiftVideo').value = '';
-      alert('دیارییەکە زیاد کرا و ئێستا لای هەموو یاریزانەکان دەردەکەوێت ✅');
+      alert('دیارییەکە زیاد کرا بۆ هەموو یاریزانەکان ✅');
     }
   },
 
   async removeGlobalGift(giftId) {
-    if (!this.isAdmin() || !confirm('ئەم دیارییە بسڕێتەوە لە هەموو ئەپەکە؟')) return;
+    if (!this.isAdmin() || !confirm('ئەم دیارییە بسڕێتەوە؟')) return;
     if (window.firebase && firebase.apps.length) {
       await firebase.database().ref(`system_config/extra_gifts/${giftId}`).remove();
     }
@@ -243,6 +608,4 @@ window.YariAdmin = {
   }
 };
 
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => YariAdmin.init(), 350);
-});
+YariAdmin.init();
