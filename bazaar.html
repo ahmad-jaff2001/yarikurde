@@ -1016,23 +1016,29 @@
         const item = adminBazaarItems.find(i => i.id === itemId);
         if (item) previewItemOnShowroom(item);
     }
-
-    function buyOrEquipItem(itemId) {
+function buyOrEquipItem(itemId) {
         const item = adminBazaarItems.find(i => i.id === itemId);
         if (!item) return;
 
         previewItemOnShowroom(item);
 
-        if (ownedItemsMap[item.id]) {
-            equippedMap[item.category] = item.id;
+        const saveEquippedSkin = (it) => {
+            equippedMap[it.category] = it.id;
+            const skinsData = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
+            skinsData[it.category] = { id: it.id, name: it.name, img: it.img, category: it.category };
             localStorage.setItem('yk_bazaar_equipped', JSON.stringify(equippedMap));
+            localStorage.setItem('yk_bazaar_equipped_skins', JSON.stringify(skinsData));
             if (window.firebase && firebase.apps.length && me.uid) {
                 firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);
+                firebase.database().ref(`players/${me.uid}/equippedSkins/${it.category}`).set(skinsData[it.category]);
             }
+        };
+
+        if (ownedItemsMap[item.id]) {
+            saveEquippedSkin(item);
             renderBazaarGrid();
             return;
         }
-
         const cost = Number(item.price) || 0;
         if (window.YariWallet) {
             const ok = item.currency === 'gold'
@@ -1047,11 +1053,9 @@
             }
         }
 
-        ownedItemsMap[item.id] = { id: item.id, boughtAt: Date.now() };
-        equippedMap[item.category] = item.id;
+       ownedItemsMap[item.id] = { id: item.id, boughtAt: Date.now() };
         localStorage.setItem('yk_bazaar_owned', JSON.stringify(ownedItemsMap));
-        localStorage.setItem('yk_bazaar_equipped', JSON.stringify(equippedMap));
-
+        saveEquippedSkin(item);
         if (window.firebase && firebase.apps.length && me.uid) {
             firebase.database().ref(`players/${me.uid}/ownedItems/${item.id}`).set(true);
             firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);

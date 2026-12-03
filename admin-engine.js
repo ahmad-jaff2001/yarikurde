@@ -1468,3 +1468,141 @@ window.YariAdmin = {
 };
 
 YariAdmin.init();
+// ============================================================================
+// UNIVERSAL BAZAAR SKIN & BOARD APPLIER (CHESS, BILLIARD, DOMINO, LUDO, ROOMS)
+// ============================================================================
+window.YariBazaarSkins = {
+  init() {
+    this.applyCurrentPageSkin();
+    if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
+    firebase.auth().onAuthStateChanged((user) => {
+      if (!user || user.isAnonymous) return;
+      firebase.database().ref(`players/${user.uid}/equippedSkins`).on('value', (snap) => {
+        const val = snap.val();
+        if (val) {
+          localStorage.setItem('yk_bazaar_equipped_skins', JSON.stringify(val));
+          this.applyCurrentPageSkin();
+        }
+      });
+    });
+  },
+
+  // دەرهێنانی خۆکاری دوو ڕەنگە سەرەکییەکەی ناو وێنەی تەختەی شەترەنج (ڕەنگی کاڵ و ڕەنگی تۆخ)
+  extractChessColorsFromImage(imgSrc) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 64, 64);
+          const data = ctx.getImageData(0, 0, 64, 64).data;
+
+          let lightest = { r: 238, g: 238, b: 210, lum: -1 };
+          let darkest = { r: 118, g: 150, b: 86, lum: 999 };
+
+          for (let i = 0; i < data.length; i += 16) {
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if (a < 180) continue;
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum > lightest.lum && lum < 252) lightest = { r, g, b, lum };
+            if (lum < darkest.lum && lum > 25) darkest = { r, g, b, lum };
+          }
+
+          const toHex = (c) => '#' + [c.r, c.g, c.b].map(x => x.toString(16).padStart(2, '0')).join('');
+          resolve({ light: toHex(lightest), dark: toHex(darkest) });
+        } catch (e) {
+          resolve({ light: '#eeeed2', dark: '#769656' });
+        }
+      };
+      img.onerror = () => resolve({ light: '#eeeed2', dark: '#769656' });
+      img.src = imgSrc;
+    });
+  },
+
+  async applyCurrentPageSkin() {
+    const skins = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
+    const page = (location.pathname.split('/').pop() || '').toLowerCase();
+
+    // ١. چالاککردنی تەختەی شەترەنج لە chess.html
+    if (page.includes('chess') && skins.chess && skins.chess.img) {
+      const colors = await this.extractChessColorsFromImage(skins.chess.img);
+      let st = document.getElementById('ykChessBazaarSkinStyle');
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'ykChessBazaarSkinStyle';
+        document.head.appendChild(st);
+      }
+      st.textContent = `
+        :root {
+          --board-light: ${colors.light} !important;
+          --board-dark: ${colors.dark} !important;
+          --sq-light: ${colors.light} !important;
+          --sq-dark: ${colors.dark} !important;
+        }
+        .square.light, .sq-light, .white-sq, .cell.light, [class*="light-sq"] {
+          background: ${colors.light} !important;
+          background-color: ${colors.light} !important;
+        }
+        .square.dark, .sq-dark, .black-sq, .cell.dark, [class*="dark-sq"] {
+          background: ${colors.dark} !important;
+          background-color: ${colors.dark} !important;
+        }
+        #chessBoard, .chess-board, .board-grid, #board {
+          border-color: ${colors.dark} !important;
+          box-shadow: 0 12px 35px rgba(0,0,0,0.85), 0 0 22px ${colors.dark}66 !important;
+        }
+      `;
+    }
+
+    // ٢. چالاککردنی یاریگا و مێزی بڵیارد، دۆمینە، لودۆ، ئۆکەی، هەڵۆ
+    const gameMap = [
+      { key: 'billiard', match: 'billiard', selectors: '.pool-table, #billiardTable, .table-felt, #gameCanvas, .table-surface' },
+      { key: 'domino',   match: 'domino',   selectors: '.domino-table, #dominoBoard, .table-area, .board-surface, .game-table' },
+      { key: 'ludo',     match: 'ludo',     selectors: '.ludo-board, #ludoBoard, .board-wrap, .board-container' },
+      { key: 'okay',     match: 'okay',     selectors: '.okay-table, #okayBoard, .table-surface, .game-board' },
+      { key: 'halo',     match: 'halo',     selectors: '.game-stage, #haloCanvas, body' }
+    ];
+
+    gameMap.forEach((g) => {
+      if (page.includes(g.match) && skins[g.key] && skins[g.key].img) {
+        let st = document.getElementById(`ykSkin_${g.key}`);
+        if (!st) {
+          st = document.createElement('style');
+          st.id = `ykSkin_${g.key}`;
+          document.head.appendChild(st);
+        }
+        st.textContent = `
+          ${g.selectors} {
+            background-image: url('${skins[g.key].img}') !important;
+            background-size: cover !important;
+            background-position: center center !important;
+          }
+        `;
+      }
+    });
+
+    // ٣. چالاککردنی چوارچێوەی پڕۆفایل لە ژووری دەنگ و پەڕەی سەرەکی
+    if (skins.rooms && skins.rooms.img) {
+      let st = document.getElementById('ykRoomFrameSkin');
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'ykRoomFrameSkin';
+        document.head.appendChild(st);
+      }
+      st.textContent = `
+        .profile-pic, .seat-avatar-wrap {
+          border-color: #ffd000 !important;
+          box-shadow: 0 0 18px rgba(255, 208, 0, 0.75) !important;
+        }
+      `;
+    }
+  }
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => YariBazaarSkins.init(), 300);
+});
