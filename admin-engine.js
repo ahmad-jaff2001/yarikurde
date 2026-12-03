@@ -1,325 +1,248 @@
-// admin-engine.js - پەنێڵی دەسەڵاتی گشتیی ئەدمین بۆ تەواوی ئەپەکە
-(function () {
-    const ADMIN_PIN = '2026'; // دەتوانیت ئەم کۆدە نهێنییە بگۆڕیت بۆ هەر ژمارەیەک بتەوێت
+// ============================================================================
+// YARI KURDI - MASTER ADMIN CONTROL PANEL (LOCKED TO: ah753038@gmail.com)
+// ============================================================================
 
-    function isAdmin() {
-        return localStorage.getItem('yk_is_super_admin') === 'true';
-    }
+const YK_ADMIN_EMAIL = 'ah753038@gmail.com';
 
-    function applyGlobalAdminChanges() {
-        // ١. گۆڕینی ناوی ئەپ ئەگەر ئەدمین گۆڕیبێتی
-        const customAppName = localStorage.getItem('yk_admin_app_name');
-        if (customAppName) {
-            document.querySelectorAll('.brand-title, .host-pill-title').forEach(el => {
-                el.innerText = customAppName;
-            });
-        }
+window.YariAdmin = {
+  _isOwner: false,
+  _extraGifts: [],
 
-        // ٢. گۆڕینی باکگراوندی ژووری دەنگی ئەگەر ئەدمین گۆڕیبێتی
-        const customRoomBg = localStorage.getItem('yk_admin_room_bg');
-        const roomBgEl = document.querySelector('.room-bg');
-        if (customRoomBg && roomBgEl) {
-            roomBgEl.style.backgroundImage = `linear-gradient(180deg, rgba(8,3,24,0.55), rgba(6,2,18,0.92)), url('${customRoomBg}')`;
-        }
+  isAdmin() {
+    return this._isOwner === true;
+  },
 
-        // ٣. گۆڕینی لۆگۆی ئەپ ئەگەر ئەدمین گۆڕیبێتی
-        const customLogo = localStorage.getItem('yk_admin_logo');
-        if (customLogo) {
-            document.querySelectorAll('.brand-logo img, #topHostAvatar').forEach(img => {
-                img.src = customLogo;
-            });
-        }
-    }
+  init() {
+    this.syncExtraGiftsFromServer();
 
-    function injectAdminButtonAndModal() {
-        if (document.getElementById('yk-super-admin-btn')) return;
-
-        const style = document.createElement('style');
-        style.innerHTML = `
-            #yk-super-admin-btn {
-                position: fixed;
-                bottom: 78px;
-                left: 14px;
-                width: 44px;
-                height: 44px;
-                border-radius: 50%;
-                background: linear-gradient(135deg, #ffd000, #ff6b00);
-                color: #1a0f00;
-                border: 2px solid #fff;
-                box-shadow: 0 4px 20px rgba(255, 184, 0, 0.65);
-                font-size: 18px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                z-index: 9998;
-                transition: transform 0.2s;
-            }
-            #yk-super-admin-btn:active { transform: scale(0.9); }
-
-            #yk-admin-modal {
-                position: fixed;
-                inset: 0;
-                background: rgba(4, 2, 14, 0.88);
-                backdrop-filter: blur(12px);
-                z-index: 10000;
-                display: none;
-                align-items: center;
-                justify-content: center;
-                padding: 14px;
-                direction: rtl;
-                font-family: 'Vazirmatn', sans-serif;
-            }
-            #yk-admin-modal.open { display: flex; }
-
-            .yk-adm-card {
-                width: 100%;
-                max-width: 440px;
-                background: linear-gradient(180deg, #1b0e42 0%, #0b051f 100%);
-                border: 2px solid #ffb800;
-                border-radius: 24px;
-                padding: 18px;
-                color: #fff;
-                max-height: 88vh;
-                overflow-y: auto;
-                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
-            }
-            .yk-adm-section {
-                background: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 184, 0, 0.25);
-                border-radius: 16px;
-                padding: 12px;
-                margin-bottom: 12px;
-            }
-            .yk-adm-title {
-                font-size: 13px;
-                font-weight: 900;
-                color: #ffd000;
-                margin-bottom: 8px;
-            }
-            .yk-adm-input {
-                width: 100%;
-                background: rgba(0, 0, 0, 0.55);
-                border: 1px solid rgba(255, 255, 255, 0.2);
-                border-radius: 10px;
-                padding: 8px 10px;
-                color: #fff;
-                font-size: 12px;
-                margin-bottom: 8px;
-                outline: none;
-                font-family: inherit;
-            }
-            .yk-adm-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-            }
-            .yk-adm-btn {
-                width: 100%;
-                background: linear-gradient(135deg, #ffd000, #ff8800);
-                color: #1a0f00;
-                border: none;
-                border-radius: 12px;
-                padding: 9px;
-                font-size: 12.5px;
-                font-weight: 900;
-                cursor: pointer;
-                font-family: inherit;
-            }
-            .yk-adm-btn.blue {
-                background: linear-gradient(135deg, #38bdf8, #0284c7);
-                color: #fff;
-            }
-            .yk-adm-btn.red {
-                background: rgba(239, 68, 68, 0.25);
-                border: 1px solid #ef4444;
-                color: #fca5a5;
-            }
-        `;
-        document.head.appendChild(style);
-
-        // دوگمەی تاجی ئەدمین لە گۆشەی خوارەوە
-        const btn = document.createElement('button');
-        btn.id = 'yk-super-admin-btn';
-        btn.innerHTML = '👑';
-        btn.title = 'پەنێڵی دەسەڵاتی ئەدمین';
-        btn.onclick = openSuperAdmin;
-        document.body.appendChild(btn);
-
-        // پەنجەرەی کۆنتڕۆڵی گشتیی ئەدمین
-        const modal = document.createElement('div');
-        modal.id = 'yk-admin-modal';
-        modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
-        modal.innerHTML = `
-            <div class="yk-adm-card">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <div style="font-size:16px; font-weight:900; color:#ffd000;">👑 کۆنتڕۆڵی گشتیی ئەدمین</div>
-                    <button onclick="document.getElementById('yk-admin-modal').classList.remove('open')" style="background:rgba(255,255,255,0.1); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer;">✕</button>
-                </div>
-
-                <!-- ١. زیادکردنی ئەڵماس و گۆڵد بۆ خۆت -->
-                <div class="yk-adm-section">
-                    <div class="yk-adm-title">١. زیادکردنی ئەڵماس و گۆڵد (خۆڕایی بۆ ئەدمین)</div>
-                    <div class="yk-adm-grid" style="margin-bottom:8px;">
-                        <button class="yk-adm-btn blue" onclick="YariAdmin.giveMeDiamonds(5000)">+5,000 💎 ئەڵماس</button>
-                        <button class="yk-adm-btn blue" onclick="YariAdmin.giveMeDiamonds(50000)">+50,000 💎 ئەڵماس</button>
-                        <button class="yk-adm-btn" onclick="YariAdmin.giveMeGold(100000)">+100,000 🪙 گۆڵد</button>
-                        <button class="yk-adm-btn" onclick="YariAdmin.giveMeGold(1000000)">+1,000,000 🪙 گۆڵد</button>
-                    </div>
-                    <div class="yk-adm-grid">
-                        <input type="number" id="admCustomAmount" class="yk-adm-input" style="margin:0;" placeholder="بڕی دڵخواز بنووسە...">
-                        <button class="yk-adm-btn blue" onclick="YariAdmin.giveCustomDiamonds()">زیادکردنی ئەڵماس 💎</button>
-                    </div>
-                </div>
-
-                <!-- ٢. گۆڕینی وێنە و ناوی ئەپ و ژوور -->
-                <div class="yk-adm-section">
-                    <div class="yk-adm-title">٢. گۆڕینی وێنە، لۆگۆ و باکگراوندی ژوور</div>
-                    <input type="text" id="admAppName" class="yk-adm-input" placeholder="ناوی نوێی ئەپ یان ژوور (نموونە: یاری کوردی VIP)">
-                    <div style="font-size:11px; color:#d8b4fe; margin-bottom:4px;">وێنەی نوێی باکگراوندی ژووری دەنگی:</div>
-                    <input type="file" id="admRoomBgFile" accept="image/*" class="yk-adm-input">
-                    <div style="font-size:11px; color:#d8b4fe; margin-bottom:4px;">وێنەی نوێی پڕۆفایل / لۆگۆی ئەدمین:</div>
-                    <input type="file" id="admLogoFile" accept="image/*" class="yk-adm-input">
-                    <div class="yk-adm-grid">
-                        <button class="yk-adm-btn" onclick="YariAdmin.saveAppearance()">پاشەکەوتکردن ✨</button>
-                        <button class="yk-adm-btn red" onclick="YariAdmin.resetAppearance()">گەڕاندنەوەی سەرەتا</button>
-                    </div>
-                </div>
-
-                <!-- ٣. زیادکردنی دیاریی نوێ (وێنە یان ڤیدیۆ) -->
-                <div class="yk-adm-section">
-                    <div class="yk-adm-title">٣. زیادکردنی دیاریی نوێ بۆ سندوقی ژوور</div>
-                    <input type="text" id="admGiftName" class="yk-adm-input" placeholder="ناوی دیاری (نموونە: کۆشکی زێڕین)">
-                    <div class="yk-adm-grid">
-                        <input type="text" id="admGiftIcon" class="yk-adm-input" placeholder="ئیمۆجی (🏰)">
-                        <input type="number" id="admGiftPrice" class="yk-adm-input" placeholder="نرخ بە ئەڵماس (1000)">
-                    </div>
-                    <input type="text" id="admGiftVideoPath" class="yk-adm-input" placeholder="ناوی ڤیدیۆ لە images.png (نموونە: images.png/castle.mp4)">
-                    <button class="yk-adm-btn blue" onclick="YariAdmin.addCustomGift()">+ زیادکردنی دیاری</button>
-                </div>
-
-                <!-- ٤. دەرچوون لە دۆخی ئەدمین -->
-                <button class="yk-adm-btn red" onclick="YariAdmin.logoutAdmin()">قوفڵدانی پەنێڵی ئەدمین 🔒</button>
-            </div>
-        `;
-        document.body.appendChild(modal);
-    }
-
-    function openSuperAdmin() {
-        if (!isAdmin()) {
-            const entered = prompt('کۆدی نهێنیی ئەدمین بنووسە (2026):');
-            if (entered !== ADMIN_PIN) {
-                alert('کۆدەکە هەڵەیە! تەنها خاوەنی ئەپ دەسەڵاتی هەیە.');
-                return;
-            }
-            localStorage.setItem('yk_is_super_admin', 'true');
-            // زیادکردنی نیشانەی VIP بۆ ناوەکەت
-            const curName = localStorage.getItem('yk_player_name') || 'یاریزان';
-            if (!curName.includes('👑')) {
-                localStorage.setItem('yk_player_name', '👑 ' + curName);
-            }
-        }
-        document.getElementById('yk-admin-modal').classList.add('open');
-    }
-
-    function giveMeDiamonds(amount) {
-        if (window.YariWallet) {
-            YariWallet.addDiamonds(amount);
-            alert(`${amount.toLocaleString()} ئەڵماس چووە سەر هەژمارەکەت 💎`);
-        }
-    }
-
-    function giveMeGold(amount) {
-        if (window.YariWallet) {
-            YariWallet.addGold(amount);
-            alert(`${amount.toLocaleString()} گۆڵد چووە سەر هەژمارەکەت 🪙`);
-        }
-    }
-
-    function giveCustomDiamonds() {
-        const val = parseInt(document.getElementById('admCustomAmount').value, 10);
-        if (val > 0) giveMeDiamonds(val);
-    }
-
-    function saveAppearance() {
-        const newName = document.getElementById('admAppName').value.trim();
-        if (newName) localStorage.setItem('yk_admin_app_name', newName);
-
-        const bgFile = document.getElementById('admRoomBgFile').files[0];
-        const logoFile = document.getElementById('admLogoFile').files[0];
-
-        const finish = () => {
-            applyGlobalAdminChanges();
-            alert('هەموو گۆڕانکارییەکان بە سەرکەوتوویی جێگیر کران!');
-        };
-
-        if (bgFile) {
-            const r1 = new FileReader();
-            r1.onload = (e) => {
-                localStorage.setItem('yk_admin_room_bg', e.target.result);
-                if (!logoFile) finish();
-            };
-            r1.readAsDataURL(bgFile);
-        }
-
-        if (logoFile) {
-            const r2 = new FileReader();
-            r2.onload = (e) => {
-                localStorage.setItem('yk_admin_logo', e.target.result);
-                localStorage.setItem('yk_player_avatar', e.target.result);
-                finish();
-            };
-            r2.readAsDataURL(logoFile);
-        }
-
-        if (!bgFile && !logoFile) finish();
-    }
-
-    function resetAppearance() {
-        localStorage.removeItem('yk_admin_app_name');
-        localStorage.removeItem('yk_admin_room_bg');
-        localStorage.removeItem('yk_admin_logo');
-        alert('هەموو شتێک گەڕایەوە سەر دۆخی سەرەتایی، پەڕەکە Refresh بکەرەوە.');
-        location.reload();
-    }
-
-    function addCustomGift() {
-        const name = document.getElementById('admGiftName').value.trim();
-        const icon = document.getElementById('admGiftIcon').value.trim() || '🎁';
-        const price = parseInt(document.getElementById('admGiftPrice').value, 10) || 500;
-        const video = document.getElementById('admGiftVideoPath').value.trim();
-
-        if (!name) { alert('ناوی دیاری بنووسە!'); return; }
-
-        const list = JSON.parse(localStorage.getItem('yk_admin_extra_gifts') || '[]');
-        list.push({
-            id: 'adm_g_' + Date.now(),
-            name, icon, currency: 'diamonds', price, duration: 5, video
-        });
-        localStorage.setItem('yk_admin_extra_gifts', JSON.stringify(list));
-        alert(`دیاری "${name}" زیادکرا بۆ سندوقی دیارییەکان!`);
-    }
-
-    function logoutAdmin() {
-        localStorage.removeItem('yk_is_super_admin');
-        document.getElementById('yk-admin-modal').classList.remove('open');
-        alert('پەنێڵی ئەدمین قوفڵ درا.');
-    }
-
-    window.YariAdmin = {
-        isAdmin,
-        openSuperAdmin,
-        giveMeDiamonds,
-        giveMeGold,
-        giveCustomDiamonds,
-        saveAppearance,
-        resetAppearance,
-        addCustomGift,
-        logoutAdmin
-    };
-
-    window.addEventListener('DOMContentLoaded', () => {
-        injectAdminButtonAndModal();
-        applyGlobalAdminChanges();
+    if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
+    firebase.auth().onAuthStateChanged((user) => {
+      const email = (user && user.email) ? user.email.trim().toLowerCase() : '';
+      if (email === YK_ADMIN_EMAIL.toLowerCase()) {
+        this._isOwner = true;
+        this.mountFloatingButton();
+      } else {
+        this._isOwner = false;
+        document.getElementById('ykAdminFab')?.remove();
+        document.getElementById('ykAdminOverlay')?.remove();
+      }
     });
-})();
+  },
+
+  // بارکردنی هەموو دیارییە زیادکراوەکانی ئەدمین لە Firebase بۆ هەموو یاریزانەکان
+  syncExtraGiftsFromServer() {
+    try {
+      this._extraGifts = JSON.parse(localStorage.getItem('yk_admin_extra_gifts') || '[]');
+    } catch (e) {
+      this._extraGifts = [];
+    }
+
+    if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
+    firebase.database().ref('system_config/extra_gifts').on('value', (snap) => {
+      const val = snap.val();
+      const list = val ? Object.values(val) : [];
+      this._extraGifts = list;
+      localStorage.setItem('yk_admin_extra_gifts', JSON.stringify(list));
+
+      if (typeof preloadGiftVideos === 'function') preloadGiftVideos();
+      if (typeof renderGiftsGrid === 'function') renderGiftsGrid();
+      if (this._isOwner) this.renderAdminGiftList();
+    });
+  },
+
+  mountFloatingButton() {
+    if (document.getElementById('ykAdminFab')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'ykAdminFab';
+    btn.title = 'پانێڵی بەڕێوەبەر (Admin)';
+    btn.innerHTML = '<i class="fa-solid fa-crown"></i>';
+    btn.style.cssText = `
+      position: fixed;
+      bottom: 78px;
+      left: 12px;
+      z-index: 999990;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 60%, #b45309 100%);
+      border: 2px solid #ffffff;
+      color: #1c0c00;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75), 0 0 16px rgba(250, 204, 21, 0.65);
+    `;
+    btn.onclick = () => this.openPanel();
+    document.body.appendChild(btn);
+  },
+
+  openPanel() {
+    if (!this.isAdmin()) return;
+
+    let overlay = document.getElementById('ykAdminOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'ykAdminOverlay';
+      overlay.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(3, 7, 22, 0.9);
+        backdrop-filter: blur(12px);
+        z-index: 999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        direction: rtl;
+        font-family: 'Vazirmatn', sans-serif;
+        color: #fff;
+      `;
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.style.display = 'none'; };
+      document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = `
+      <div style="width:100%; max-width:430px; max-height:90dvh; background:linear-gradient(180deg, #16245c 0%, #09102e 100%); border:2px solid #ffb800; border-radius:24px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.95);">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid rgba(255,208,0,0.25);">
+          <div style="font-size:16px; font-weight:900; color:#fde047;">👑 پانێڵی کۆنترۆڵی ئەدمین</div>
+          <button onclick="document.getElementById('ykAdminOverlay').style.display='none'" style="width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,0.14); color:#fff; cursor:pointer; font-weight:900;">✕</button>
+        </div>
+
+        <div style="padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+          
+          <!-- بەشی ١: زیادکردنی دیاریی نوێ (وێنە یان ڤیدیۆی MP4) -->
+          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(255, 208, 0, 0.4); border-radius:18px; padding:12px;">
+            <div style="font-size:14px; font-weight:900; color:#ffd000; margin-bottom:8px;">🎁 زیادکردنی دیاریی نوێ (بۆ هەموو یاریزانەکان)</div>
+            
+            <input id="admGiftName" type="text" placeholder="ناوی دیاری (نموونە: شێری زێڕین)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:7px;">
+              <select id="admGiftCurrency" style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px; color:#fff; font-size:12px; outline:none;">
+                <option value="diamonds">💎 ئەڵماس (Diamonds)</option>
+                <option value="gold">🪙 گۆڵد (Gold)</option>
+              </select>
+              <input id="admGiftPrice" type="number" placeholder="نرخ (نموونە: 500)" style="background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+            </div>
+
+            <input id="admGiftImg" type="text" placeholder="لینکی وێنە (نموونە: images.png/gift-lion.png یان https://...)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
+            
+            <input id="admGiftVideo" type="text" placeholder="لینکی ڤیدیۆی MP4 (ئارەزوومەندانە: https://...mp4)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:7px; outline:none;">
+
+            <input id="admGiftDuration" type="number" step="0.5" value="5" placeholder="ماوەی پیشاندان بە چرکە (نموونە: 5)" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; margin-bottom:9px; outline:none;">
+
+            <button onclick="YariAdmin.addGlobalGift()" style="width:100%; background:linear-gradient(180deg,#fde047,#f59e0b); color:#1c0c00; border:none; border-radius:12px; padding:10px; font-weight:900; font-size:13px; cursor:pointer;">
+              ➕ زیادکردنی دیاری بۆ هەموو ئەپەکە
+            </button>
+
+            <div id="admGiftsListBox" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
+          </div>
+
+          <!-- بەشی ٢: زیادکردنی گۆڵد و ئەڵماس بۆ خۆت -->
+          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(56, 189, 248, 0.4); border-radius:18px; padding:12px;">
+            <div style="font-size:14px; font-weight:900; color:#38bdf8; margin-bottom:8px;">💎 زیادکردنی باڵانسی خۆت</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button onclick="YariAdmin.giveSelfBalance('gold', 100000)" style="background:#d97706; color:#fff; border:none; border-radius:11px; padding:9px; font-weight:900; font-size:12px; cursor:pointer;">+100,000 گۆڵد</button>
+              <button onclick="YariAdmin.giveSelfBalance('diamonds', 5000)" style="background:#0284c7; color:#fff; border:none; border-radius:11px; padding:9px; font-weight:900; font-size:12px; cursor:pointer;">+5,000 ئەڵماس</button>
+            </div>
+          </div>
+
+          <!-- بەشی ٣: ڕاگەیاندنی گشتی لە هەموو ژوورەکان -->
+          <div style="background:rgba(8, 13, 36, 0.85); border:1.5px solid rgba(236, 72, 153, 0.4); border-radius:18px; padding:12px;">
+            <div style="font-size:14px; font-weight:900; color:#f472b6; margin-bottom:8px;">📢 ناردنی ڕاگەیاندنی گشتی (Global Banner)</div>
+            <div style="display:flex; gap:6px;">
+              <input id="admGlobalMsg" type="text" placeholder="پەیامێک بنووسە بۆ هەموو ژوورەکان..." style="flex:1; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
+              <button onclick="YariAdmin.sendGlobalAnnouncement()" style="background:#ec4899; color:#fff; border:none; border-radius:11px; padding:0 14px; font-weight:900; font-size:12px; cursor:pointer;">ناردن</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `;
+
+    overlay.style.display = 'flex';
+    this.renderAdminGiftList();
+  },
+
+  async addGlobalGift() {
+    if (!this.isAdmin()) return;
+    const name = document.getElementById('admGiftName').value.trim();
+    const currency = document.getElementById('admGiftCurrency').value;
+    const price = Math.max(1, Number(document.getElementById('admGiftPrice').value) || 100);
+    const img = document.getElementById('admGiftImg').value.trim() || 'images.png/controller.png';
+    const video = document.getElementById('admGiftVideo').value.trim();
+    const duration = Math.max(2, Number(document.getElementById('admGiftDuration').value) || 5);
+
+    if (!name) {
+      alert('تکایە ناوی دیارییەکە بنووسە!');
+      return;
+    }
+
+    const id = 'adm_gift_' + Date.now();
+    const newGift = { id, name, currency, price, img, video, duration };
+
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref(`system_config/extra_gifts/${id}`).set(newGift);
+      document.getElementById('admGiftName').value = '';
+      document.getElementById('admGiftPrice').value = '';
+      document.getElementById('admGiftImg').value = '';
+      document.getElementById('admGiftVideo').value = '';
+      alert('دیارییەکە زیاد کرا و ئێستا لای هەموو یاریزانەکان دەردەکەوێت ✅');
+    }
+  },
+
+  async removeGlobalGift(giftId) {
+    if (!this.isAdmin() || !confirm('ئەم دیارییە بسڕێتەوە لە هەموو ئەپەکە؟')) return;
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref(`system_config/extra_gifts/${giftId}`).remove();
+    }
+  },
+
+  renderAdminGiftList() {
+    const box = document.getElementById('admGiftsListBox');
+    if (!box) return;
+    if (!this._extraGifts.length) {
+      box.innerHTML = '<div style="font-size:11px; color:#94a3b8; text-align:center;">هێشتا هیچ دیارییەکی زیادەت دانەناوە.</div>';
+      return;
+    }
+    box.innerHTML = this._extraGifts.map(g => `
+      <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.06); padding:6px 10px; border-radius:10px; font-size:11.5px;">
+        <span>${g.video ? '🎬' : '🖼️'} <b>${g.name}</b> (${g.price} ${g.currency === 'gold' ? '🪙' : '💎'})</span>
+        <button onclick="YariAdmin.removeGlobalGift('${g.id}')" style="background:#dc2626; border:none; color:#fff; border-radius:7px; padding:2px 8px; font-size:10.5px; cursor:pointer;">سڕینەوە</button>
+      </div>
+    `).join('');
+  },
+
+  giveSelfBalance(type, amount) {
+    if (!this.isAdmin()) return;
+    if (window.YariWallet) {
+      if (type === 'gold' && typeof YariWallet.addGold === 'function') YariWallet.addGold(amount);
+      if (type === 'diamonds' && typeof YariWallet.addDiamonds === 'function') YariWallet.addDiamonds(amount);
+      alert(`+${amount.toLocaleString()} زیاد کرا بۆ جزدانەکەت ✅`);
+    }
+  },
+
+  async sendGlobalAnnouncement() {
+    if (!this.isAdmin()) return;
+    const txt = document.getElementById('admGlobalMsg').value.trim();
+    if (!txt) return;
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref('global_room_broadcasts').push({
+        type: 'gift',
+        itemName: txt,
+        roomId: 'room_7701',
+        roomTitle: 'پەیامی بەڕێوەبەر 👑',
+        senderName: 'ئەدمین',
+        ts: Date.now()
+      });
+      document.getElementById('admGlobalMsg').value = '';
+      alert('ڕاگەیاندنەکە بۆ هەموو ژوورەکان نێردرا ✅');
+    }
+  }
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => YariAdmin.init(), 350);
+});
