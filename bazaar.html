@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بازاڕی شاهانە | یاری کوردی</title>
+    <link rel="icon" href="images.png/controller.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #040717;
+            --gold: #ffb800;
+            --gold-bright: #ffe680;
+            --gold-grad: linear-gradient(180deg, #fff3a1 0%, #ffb800 55%, #b45309 100%);
+            --blue-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 55%, #1e3a8a 100%);
+            --purple-grad: linear-gradient(180deg, #c084fc 0%, #7e22ce 60%, #3b0764 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(255, 184, 0, 0.18) 0%, transparent 48%),
+                linear-gradient(180deg, rgba(4, 7, 23, 0.5) 0%, rgba(4, 7, 23, 0.94) 100%),
+                url('background.png'),
+                url('images.png/background.png');
+            background-position: center top;
+            background-size: cover;
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            padding-bottom: 100px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .bazaar-shell {
+            width: 100%;
+            max-width: 480px;
+            padding: 14px 15px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* شریتی سەرەوە */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .back-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(24, 36, 88, 0.9) 0%, rgba(11, 17, 46, 0.96) 100%);
+            border: 1.5px solid rgba(255, 208, 0, 0.5);
+            border-bottom: 3.5px solid #92400e;
+            color: #ffd000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+        }
+        .back-btn:active { transform: translateY(2px) scale(0.95); }
+
+        .bazaar-title-box {
+            text-align: center;
+        }
+
+        .bazaar-title {
+            font-size: 20px;
+            font-weight: 900;
+            background: linear-gradient(180deg, #ffffff 0%, #ffe680 55%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(255, 184, 0, 0.35));
+        }
+
+        .wallet-strip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .w-pill {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(12, 19, 52, 0.9);
+            border: 1.5px solid rgba(255, 208, 0, 0.45);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+
+        /* شانۆی تاقیکردنەوەی زیندووی 3D (Live Avatar Preview Stage) */
+        .preview-stage {
+            position: relative;
+            background:
+                radial-gradient(circle at 50% 38%, rgba(255, 196, 0, 0.25) 0%, rgba(56, 189, 248, 0.14) 45%, transparent 72%),
+                linear-gradient(160deg, rgba(24, 38, 98, 0.92) 0%, rgba(8, 13, 38, 0.97) 100%);
+            border: 2px solid rgba(255, 214, 92, 0.72);
+            border-bottom: 5px solid #92400e;
+            border-radius: 26px;
+            padding: 18px 16px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+            box-shadow:
+                0 18px 40px rgba(0, 0, 0, 0.8),
+                0 0 32px rgba(255, 184, 0, 0.2),
+                inset 0 2px 10px rgba(255, 255, 255, 0.2);
+        }
+
+        .preview-stage::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 214, 92, 0.1) 60deg, transparent 120deg);
+            animation: rotateLight 12s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotateLight {
+            to { transform: rotate(360deg); }
+        }
+
+        .preview-badge-top {
+            position: relative;
+            z-index: 2;
+            font-size: 10.5px;
+            font-weight: 900;
+            padding: 3px 12px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 224, 102, 0.5);
+            color: #fde047;
+        }
+
+        .avatar-showcase-box {
+            position: relative;
+            z-index: 2;
+            width: 108px;
+            height: 108px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .showcase-wave-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            pointer-events: none;
+        }
+
+        .showcase-wave-ring.wave-gold {
+            border-color: #ffd000;
+            box-shadow: 0 0 22px #ffd000;
+            animation: pulseWave 1.1s infinite ease-out;
+        }
+        .showcase-wave-ring.wave-cyan {
+            border-color: #00f0ff;
+            box-shadow: 0 0 22px #00f0ff;
+            animation: pulseWave 1.1s infinite ease-out;
+        }
+        .showcase-wave-ring.wave-fire {
+            border-color: #f43f5e;
+            box-shadow: 0 0 24px #f43f5e;
+            animation: pulseWave 0.9s infinite ease-out;
+        }
+
+        @keyframes pulseWave {
+            0%   { transform: scale(0.92); opacity: 1; }
+            100% { transform: scale(1.24); opacity: 0; }
+        }
+
+        .showcase-avatar-img {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2.5px solid #ffd866;
+            background: #0b1336;
+            z-index: 2;
+        }
+
+        /* چوارچێوە 3D و CSSـەکان لەسەر ئەڤەتارەکە */
+        .showcase-frame-overlay {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            z-index: 3;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .showcase-frame-overlay img {
+            width: 112%;
+            height: 112%;
+            object-fit: contain;
+        }
+
+        .frame-style-gold-crown {
+            border: 4px solid #ffd000;
+            box-shadow: 0 0 20px rgba(255, 208, 0, 0.9), inset 0 0 12px rgba(255, 208, 0, 0.6);
+        }
+        .frame-style-neon-dragon {
+            border: 4px solid #00f0ff;
+            box-shadow: 0 0 22px #00f0ff, inset 0 0 12px #a855f7;
+        }
+        .frame-style-crimson-king {
+            border: 4px solid #f43f5e;
+            box-shadow: 0 0 24px #e11d48, inset 0 0 14px #fbbf24;
+        }
+        .frame-style-emerald-lord {
+            border: 4px solid #10b981;
+            box-shadow: 0 0 22px #10b981, inset 0 0 12px #fde047;
+        }
+
+        .preview-info-footer {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+        }
+
+        .preview-item-name {
+            font-size: 14.5px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .preview-user-title {
+            display: inline-block;
+            margin-top: 3px;
+            font-size: 10.5px;
+            font-weight: 900;
+            padding: 2px 10px;
+            border-radius: 8px;
+            background: var(--gold-grad);
+            color: #1c0c00;
+        }
+
+        /* دوگمەی تایبەتی ئەدمین بۆ زیادکردنی کاڵا */
+        .admin-bazaar-bar {
+            display: none;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(236, 72, 153, 0.22));
+            border: 1.5px dashed #ffd000;
+            border-radius: 18px;
+            padding: 10px 14px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .admin-bazaar-bar.show { display: flex; }
+
+        .admin-add-btn {
+            background: var(--gold-grad);
+            color: #1c0c00;
+            border: 1px solid #fffbeb;
+            border-bottom: 3px solid #78350f;
+            border-radius: 12px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* شریتی بەشەکانی بازاڕ */
+        .bazaar-tabs {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            overflow-x: auto;
+            padding-bottom: 3px;
+        }
+        .bazaar-tabs::-webkit-scrollbar { display: none; }
+
+        .b-tab {
+            background: rgba(14, 22, 58, 0.88);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 3.5px solid rgba(0, 0, 0, 0.65);
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 8px 14px;
+            border-radius: 15px;
+            white-space: nowrap;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.16s ease;
+        }
+
+        .b-tab.active {
+            background: var(--gold-grad);
+            color: #1c0c00;
+            border-color: #fffbeb;
+            border-bottom-color: #78350f;
+            font-weight: 900;
+            box-shadow: 0 5px 15px rgba(255, 184, 0, 0.4);
+        }
+
+        /* تۆڕی کارتی کاڵاکان (3D Luxury Cards) */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 13px;
+        }
+
+        .shop-card {
+            position: relative;
+            background: linear-gradient(160deg, rgba(24, 38, 96, 0.9) 0%, rgba(10, 16, 44, 0.96) 100%);
+            border: 1.5px solid rgba(96, 165, 250, 0.35);
+            border-top: 1.5px solid rgba(255, 238, 170, 0.6);
+            border-bottom: 4.5px solid #060a1e;
+            border-radius: 22px;
+            padding: 14px 11px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.68), inset 0 1.5px 3px rgba(255, 255, 255, 0.18);
+            transition: transform 0.16s ease, border-color 0.16s ease;
+        }
+
+        .shop-card.selected-preview {
+            border-color: #ffd000;
+            border-bottom-color: #92400e;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.8), 0 0 22px rgba(255, 184, 0, 0.45);
+        }
+
+        .shop-card:active { transform: translateY(2px) scale(0.98); }
+
+        .card-rarity-tag {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #f59e0b, #b45309);
+            color: #fff;
+            border: 1px solid #fde047;
+        }
+
+        .admin-del-chip {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(220, 38, 38, 0.9);
+            border: 1px solid #fca5a5;
+            color: #fff;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .item-visual-box {
+            width: 82px;
+            height: 82px;
+            border-radius: 20px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(6, 10, 30, 0.75) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-top: 6px;
+        }
+
+        .item-visual-box img,
+        .item-visual-box video {
+            width: 84%;
+            height: 84%;
+            object-fit: contain;
+            border-radius: 14px;
+        }
+
+        .item-name {
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #ffffff;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .item-sub {
+            font-size: 10.5px;
+            color: #cbd5e1;
+            text-align: center;
+            margin-top: -4px;
+        }
+
+        .buy-action-btn {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 13px;
+            border: 1px solid #fffbeb;
+            border-bottom: 3.5px solid #78350f;
+            background: var(--gold-grad);
+            color: #1c0c00;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 5px 14px rgba(245, 158, 11, 0.35);
+        }
+
+        .buy-action-btn.owned {
+            background: linear-gradient(180deg, #38bdf8, #0284c7);
+            border-color: #bae6fd;
+            border-bottom-color: #0c4a6e;
+            color: #ffffff;
+        }
+
+        .buy-action-btn.equipped {
+            background: linear-gradient(180deg, #34d399, #059669);
+            border-color: #a7f3d0;
+            border-bottom-color: #064e3b;
+            color: #ffffff;
+        }
+
+        /* مۆداڵی ئەدمین بۆ زیادکردنی کاڵا بۆ بازاڕ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 20, 0.88);
+            backdrop-filter: blur(12px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 410px;
+            background: linear-gradient(180deg, #16245c 0%, #09102e 100%);
+            border: 2px solid var(--gold);
+            border-bottom: 5px solid #92400e;
+            border-radius: 26px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
+        }
+
+        .m-inp {
+            width: 100%;
+            background: #040818;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 9px 12px;
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            outline: none;
+        }
+        .m-inp:focus { border-color: var(--gold); }
+
+        .gallery-pick-lbl {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(255, 208, 0, 0.15);
+            border: 1.5px dashed #ffd000;
+            border-radius: 13px;
+            padding: 11px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 900;
+            color: #fde047;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bazaar-shell">
+    <!-- ١. شریتی سەرەوە -->
+    <div class="top-bar">
+        <button class="back-btn" onclick="window.location.href='index.html'" title="گەڕانەوە">
+            <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+        <div class="bazaar-title-box">
+            <div class="bazaar-title">👑 بازاڕی شاهانە</div>
+        </div>
+
+        <div class="wallet-strip">
+            <div class="w-pill" onclick="if(window.YariWallet) YariWallet.openStore('gold')">
+                <i class="fa-solid fa-coins" style="color:#ffd000;"></i>
+                <span data-wallet="gold" style="color:#ffd000;">5,000</span>
+            </div>
+            <div class="w-pill" style="border-color:rgba(56,189,248,0.5);" onclick="if(window.YariWallet) YariWallet.openStore('diamonds')">
+                <span>💎</span>
+                <span data-wallet="diamonds" style="color:#38bdf8;">50</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ٢. شانۆی تاقیکردنەوەی زیندووی 3D -->
+    <div class="preview-stage">
+        <div class="preview-badge-top">✨ پەنجەرەی تاقیکردنەوەی ڕاستەوخۆ</div>
+
+        <div class="avatar-showcase-box">
+            <div id="previewWaveRing" class="showcase-wave-ring"></div>
+            <img id="previewUserAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" class="showcase-avatar-img" alt="">
+            <div id="previewFrameOverlay" class="showcase-frame-overlay frame-style-gold-crown"></div>
+        </div>
+
+        <div class="preview-info-footer">
+            <div class="preview-item-name" id="previewItemTitle">تاجی زێڕینی شاهانە</div>
+            <div class="preview-user-title" id="previewBadgeTitle">👑 پادشای دیوەخان</div>
+        </div>
+    </div>
+
+    <!-- ٣. شریتی تایبەتی ئەدمین بۆ زیادکردنی کاڵا لە گەلەرییەوە -->
+    <div class="admin-bazaar-bar" id="adminBazaarBar">
+        <div>
+            <div style="font-size:12.5px; font-weight:900; color:#fde047;">👑 کۆنترۆڵی بازاڕ (Admin)</div>
+            <div style="font-size:10.5px; color:#cbd5e1;">کاڵای نوێ لە گەلەرییەوە زیاد بکە بۆ هەمووان</div>
+        </div>
+        <button class="admin-add-btn" onclick="openAddBazaarItemModal()">+ زیادکردنی کاڵا</button>
+    </div>
+
+    <!-- ٤. شریتی بەشەکانی بازاڕ -->
+    <div class="bazaar-tabs">
+        <button class="b-tab active" onclick="switchBazaarCategory('frames', this)">🖼️ چوارچێوە</button>
+        <button class="b-tab" onclick="switchBazaarCategory('waves', this)">🎙️ شەپۆلی مایک</button>
+        <button class="b-tab" onclick="switchBazaarCategory('entrances', this)">🚀 هاتنەژوورەوە</button>
+        <button class="b-tab" onclick="switchBazaarCategory('badges', this)">👑 ناسناو و باج</button>
+        <button class="b-tab" onclick="switchBazaarCategory('owned', this)">🎒 کەلوپەلەکانم</button>
+    </div>
+
+    <!-- ٥. تۆڕی کارتی کاڵاکان -->
+    <div class="items-grid" id="bazaarItemsGrid"></div>
+</div>
+
+<!-- مۆداڵی زیادکردنی کاڵا بۆ بازاڕ لەلایەن ئەدمینەوە -->
+<div class="modal-overlay" id="addBazaarItemModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:15.5px; font-weight:900; color:#fde047;">➕ زیادکردنی کاڵای نوێ بۆ بازاڕ</div>
+            <button onclick="document.getElementById('addBazaarItemModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
+        </div>
+
+        <input id="bzNewName" class="m-inp" type="text" placeholder="ناوی کاڵا (نموونە: چوارچێوەی شێری ئاگرین)">
+        <input id="bzNewSub" class="m-inp" type="text" placeholder="وەسفی کورت (نموونە: تایبەت بە VIP)">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="bzNewCategory" class="m-inp">
+                <option value="frames">🖼️ چوارچێوە (Frame)</option>
+                <option value="waves">🎙️ شەپۆلی مایک (Mic Wave)</option>
+                <option value="entrances">🚀 هاتنەژوورەوە (Entrance)</option>
+                <option value="badges">👑 ناسناو و باج (Badge)</option>
+            </select>
+            <input id="bzNewRarity" class="m-inp" type="text" value="VIP 👑" placeholder="پلە (VIP / Mythic)">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="bzNewCurrency" class="m-inp">
+                <option value="gold">🪙 گۆڵد (Gold)</option>
+                <option value="diamonds">💎 ئەڵماس (Diamonds)</option>
+            </select>
+            <input id="bzNewPrice" class="m-inp" type="number" placeholder="نرخ (نموونە: 15000)">
+        </div>
+
+        <input id="bzNewImgData" type="hidden">
+        <label class="gallery-pick-lbl">
+            <i class="fa-solid fa-image"></i> هەڵبژاردنی وێنەی کاڵا لە گەلەری (PNG/WebP)
+            <input type="file" accept="image/*" style="display:none;" onchange="handleBazaarGalleryPick(this)">
+        </label>
+        <div id="bzNewImgPreview" style="display:flex; align-items:center; justify-content:center; gap:8px;"></div>
+
+        <button class="buy-action-btn" style="padding:11px; font-size:13px;" onclick="saveNewAdminBazaarItem()">
+            ✅ بڵاوکردنەوە لە بازاڕ بۆ هەمووان
+        </button>
+    </div>
+</div>
+
+<!-- سکریپتە بنەڕەتییەکان -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="online-engine.js"></script>
+<script src="auth-engine.js"></script>
+<script src="wallet-engine.js"></script>
+<script src="admin-engine.js"></script>
+<script src="fx-4d-engine.js"></script>
+
+<script>
+    const me = {
+        uid: localStorage.getItem('yk_player_uid') || 'player_' + Math.floor(10000 + Math.random() * 90000),
+        name: localStorage.getItem('yk_player_name') || 'یاریزان',
+        avatar: localStorage.getItem('yk_player_avatar') || 'images.png/controller.png'
+    };
+
+    const previewAv = document.getElementById('previewUserAvatar');
+    if (previewAv && me.avatar && !me.avatar.includes('diwaxan-bg')) {
+        previewAv.src = me.avatar;
+    }
+
+    // کاڵا بنەڕەتییەکانی بازاڕی شاهانە
+    const DEFAULT_BAZAAR_ITEMS = [
+        {
+            id: 'frame_gold_crown',
+            category: 'frames',
+            name: 'تاجی زێڕینی شاهانە',
+            sub: 'چوارچێوەی درەوشاوەی VIP',
+            rarity: 'Mythic 👑',
+            currency: 'gold',
+            price: 15000,
+            cssClass: 'frame-style-gold-crown',
+            iconHtml: '<i class="fa-solid fa-crown" style="font-size:34px; color:#ffd000; filter:drop-shadow(0 0 12px #ffd000);"></i>'
+        },
+        {
+            id: 'frame_neon_dragon',
+            category: 'frames',
+            name: 'ئەژدیهای نیۆنی شین',
+            sub: 'چوارچێوەی کارەبایی 4K',
+            rarity: 'Legendary ⚡',
+            currency: 'diamonds',
+            price: 250,
+            cssClass: 'frame-style-neon-dragon',
+            iconHtml: '<i class="fa-solid fa-dragon" style="font-size:34px; color:#00f0ff; filter:drop-shadow(0 0 12px #00f0ff);"></i>'
+        },
+        {
+            id: 'frame_crimson_king',
+            category: 'frames',
+            name: 'پادشای ئاگرین',
+            sub: 'چوارچێوەی سووری ئیمپراتۆری',
+            rarity: 'Royal 🔥',
+            currency: 'diamonds',
+            price: 450,
+            cssClass: 'frame-style-crimson-king',
+            iconHtml: '<i class="fa-solid fa-fire-flame-curved" style="font-size:34px; color:#f43f5e; filter:drop-shadow(0 0 12px #f43f5e);"></i>'
+        },
+        {
+            id: 'frame_emerald_lord',
+            category: 'frames',
+            name: 'زمردی سەوزی شاهانە',
+            sub: 'چوارچێوەی ئەڵماسی سەوز',
+            rarity: 'Epic 💎',
+            currency: 'gold',
+            price: 25000,
+            cssClass: 'frame-style-emerald-lord',
+            iconHtml: '<i class="fa-solid fa-gem" style="font-size:34px; color:#10b981; filter:drop-shadow(0 0 12px #10b981);"></i>'
+        },
+        {
+            id: 'wave_gold_pulse',
+            category: 'waves',
+            name: 'شەپۆلی زێڕینی مایک',
+            sub: 'لە کاتی قسەکردندا دەدرەوشێتەوە',
+            rarity: 'VIP 🎙️',
+            currency: 'gold',
+            price: 12000,
+            waveClass: 'wave-gold',
+            iconHtml: '<i class="fa-solid fa-microphone-lines" style="font-size:34px; color:#ffd000; filter:drop-shadow(0 0 12px #ffd000);"></i>'
+        },
+        {
+            id: 'wave_cyan_laser',
+            category: 'waves',
+            name: 'شەپۆلی لەیزەری شین',
+            sub: 'شەپۆلی دەنگیی خێرا لە ژوور',
+            rarity: 'Neon ❄️',
+            currency: 'diamonds',
+            price: 180,
+            waveClass: 'wave-cyan',
+            iconHtml: '<i class="fa-solid fa-compact-disc" style="font-size:34px; color:#00f0ff; filter:drop-shadow(0 0 12px #00f0ff);"></i>'
+        },
+        {
+            id: 'wave_fire_storm',
+            category: 'waves',
+            name: 'شەپۆلی گەردەلوولی ئاگر',
+            sub: 'شەپۆلی سووری بەهێز لەسەر مایک',
+            rarity: 'Mythic 🔥',
+            currency: 'diamonds',
+            price: 320,
+            waveClass: 'wave-fire',
+            iconHtml: '<i class="fa-solid fa-burst" style="font-size:34px; color:#f43f5e; filter:drop-shadow(0 0 12px #f43f5e);"></i>'
+        },
+        {
+            id: 'ent_golden_lambo',
+            category: 'entrances',
+            name: 'هاتنەژوورەوەی لامبۆرگینی',
+            sub: 'بانەری تایبەت کاتێک دەچیتە ژوور',
+            rarity: 'Luxury 🏎️',
+            currency: 'diamonds',
+            price: 600,
+            img: 'images.png/gift-lambo.png'
+        },
+        {
+            id: 'ent_royal_lion',
+            category: 'entrances',
+            name: 'هاتنەژوورەوەی شێری شاهانە',
+            sub: 'نیشاندانی شکۆ لە هەموو ژوورەکان',
+            rarity: 'Emperor 🦁',
+            currency: 'diamonds',
+            price: 950,
+            img: 'images.png/gift-royallions.png'
+        },
+        {
+            id: 'badge_kurd_king',
+            category: 'badges',
+            name: '👑 پادشای دیوەخان',
+            sub: 'ناسناوی زێڕین لە تەنیشت ناوەکەت',
+            rarity: 'Title ✨',
+            currency: 'gold',
+            price: 18000,
+            badgeText: '👑 پادشای دیوەخان',
+            iconHtml: '<i class="fa-solid fa-medal" style="font-size:34px; color:#fde047;"></i>'
+        },
+        {
+            id: 'badge_ludo_master',
+            category: 'badges',
+            name: '🎲 ئەفسانەی لودۆ',
+            sub: 'ناسناوی پاڵەوانی یارییەکان',
+            rarity: 'Master 🏆',
+            currency: 'diamonds',
+            price: 200,
+            badgeText: '🎲 ئەفسانەی لودۆ',
+            iconHtml: '<i class="fa-solid fa-trophy" style="font-size:34px; color:#38bdf8;"></i>'
+        }
+    ];
+
+    let adminBazaarItems = [];
+    let ownedItemsMap = JSON.parse(localStorage.getItem('yk_bazaar_owned') || '{}');
+    let equippedMap = JSON.parse(localStorage.getItem('yk_bazaar_equipped') || '{}');
+    let activeCategory = 'frames';
+    let selectedPreviewId = 'frame_gold_crown';
+
+    function getAllBazaarItems() {
+        return [...adminBazaarItems, ...DEFAULT_BAZAAR_ITEMS];
+    }
+
+    function switchBazaarCategory(cat, btnEl) {
+        activeCategory = cat;
+        document.querySelectorAll('.b-tab').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        renderBazaarGrid();
+    }
+
+    function previewItemOnStage(item) {
+        if (!item) return;
+        selectedPreviewId = item.id;
+        document.getElementById('previewItemTitle').textContent = item.name;
+
+        const frameBox = document.getElementById('previewFrameOverlay');
+        const waveBox = document.getElementById('previewWaveRing');
+        const badgeBox = document.getElementById('previewBadgeTitle');
+
+        if (item.category === 'frames') {
+            frameBox.className = 'showcase-frame-overlay ' + (item.cssClass || '');
+            frameBox.innerHTML = item.img ? `<img src="${item.img}" alt="">` : '';
+        } else if (item.category === 'waves') {
+            waveBox.className = 'showcase-wave-ring ' + (item.waveClass || 'wave-gold');
+        } else if (item.category === 'badges') {
+            badgeBox.textContent = item.badgeText || item.name;
+        }
+        renderBazaarGrid();
+    }
+
+    function renderBazaarGrid() {
+        const grid = document.getElementById('bazaarItemsGrid');
+        if (!grid) return;
+
+        const all = getAllBazaarItems();
+        const filtered = activeCategory === 'owned'
+            ? all.filter(it => !!ownedItemsMap[it.id])
+            : all.filter(it => it.category === activeCategory);
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px 16px; color:#94a3b8; font-size:13px; background:rgba(11,17,46,0.7); border-radius:20px; border:1px dashed rgba(255,208,0,0.3);">هیچ کاڵایەک لەم بەشەدا نییە.</div>`;
+            return;
+        }
+
+        const isAdminUser = window.YariAdmin && YariAdmin.isAdmin();
+
+        grid.innerHTML = filtered.map(item => {
+            const isOwned = !!ownedItemsMap[item.id];
+            const isEquipped = equippedMap[item.category] === item.id;
+            const isSelected = selectedPreviewId === item.id;
+            const isCustomAdminItem = String(item.id).startsWith('adm_bz_');
+
+            const visualHtml = item.img
+                ? `<img src="${item.img}" onerror="this.src='images.png/controller.png'" alt="">`
+                : (item.iconHtml || '<i class="fa-solid fa-crown" style="font-size:32px; color:#ffd000;"></i>');
+
+            let btnLabel = `${item.currency === 'gold' ? '🪙' : '💎'} ${Number(item.price).toLocaleString()} • کڕین`;
+            let btnClass = 'buy-action-btn';
+            if (isEquipped) {
+                btnLabel = 'چالاککراوە ✅';
+                btnClass = 'buy-action-btn equipped';
+            } else if (isOwned) {
+                btnLabel = 'بەکارهێنان ✨';
+                btnClass = 'buy-action-btn owned';
+            }
+
+            const delBtn = (isAdminUser && isCustomAdminItem)
+                ? `<div class="admin-del-chip" onclick="event.stopPropagation(); deleteAdminBazaarItem('${item.id}')" title="سڕینەوە">✕</div>`
+                : '';
+
+            return `
+                <div class="shop-card ${isSelected ? 'selected-preview' : ''}" onclick="handleCardTap('${item.id}')">
+                    ${delBtn}
+                    <span class="card-rarity-tag">${item.rarity || 'VIP 👑'}</span>
+                    <div class="item-visual-box">${visualHtml}</div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-sub">${item.sub || 'تایبەت بە یاری کوردی'}</div>
+                    <button class="${btnClass}" onclick="event.stopPropagation(); buyOrEquipBazaarItem('${item.id}')">
+                        ${btnLabel}
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function handleCardTap(itemId) {
+        const item = getAllBazaarItems().find(i => i.id === itemId);
+        if (item) previewItemOnStage(item);
+    }
+
+    function buyOrEquipBazaarItem(itemId) {
+        const item = getAllBazaarItems().find(i => i.id === itemId);
+        if (!item) return;
+
+        previewItemOnStage(item);
+
+        // ئەگەر پێشتر کڕدرابێت، ڕاستەوخۆ چالاکی بکە
+        if (ownedItemsMap[item.id]) {
+            equippedMap[item.category] = item.id;
+            localStorage.setItem('yk_bazaar_equipped', JSON.stringify(equippedMap));
+            if (item.badgeText) localStorage.setItem('yk_player_badge', item.badgeText);
+            if (window.firebase && firebase.apps.length && me.uid) {
+                firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);
+            }
+            renderBazaarGrid();
+            return;
+        }
+
+        // کڕینی کاڵا بە گۆڵد یان ئەڵماس
+        const cost = Number(item.price) || 0;
+        if (window.YariWallet) {
+            const ok = item.currency === 'gold'
+                ? YariWallet.spendGold(cost)
+                : YariWallet.spendDiamonds(cost);
+
+            if (!ok) {
+                alert(item.currency === 'gold' ? 'گۆڵدی پێویستت نییە!' : 'ئەڵماسی پێویستت نییە!');
+                YariWallet.openStore(item.currency);
+                return;
+            }
+        }
+
+        ownedItemsMap[item.id] = { id: item.id, boughtAt: Date.now() };
+        equippedMap[item.category] = item.id;
+        localStorage.setItem('yk_bazaar_owned', JSON.stringify(ownedItemsMap));
+        localStorage.setItem('yk_bazaar_equipped', JSON.stringify(equippedMap));
+
+        if (window.firebase && firebase.apps.length && me.uid) {
+            firebase.database().ref(`players/${me.uid}/ownedItems/${item.id}`).set(true);
+            firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);
+        }
+
+        if (window.Yari4D && typeof Yari4D.open3DChestCelebration === 'function') {
+            Yari4D.open3DChestCelebration(cost);
+        } else {
+            alert(`پیرۆزە! «${item.name}» کڕدرا و چالاک کرا ✅`);
+        }
+        renderBazaarGrid();
+    }
+
+    // =========================================================================
+    // بەشی ئەدمین بۆ زیادکردن و سڕینەوەی کاڵای بازاڕ لە گەلەرییەوە
+    // =========================================================================
+    function openAddBazaarItemModal() {
+        document.getElementById('addBazaarItemModal')?.classList.add('open');
+    }
+
+    async function handleBazaarGalleryPick(inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const prev = document.getElementById('bzNewImgPreview');
+        if (prev) prev.innerHTML = '<span style="color:#fde047; font-size:11px;">⏳ ئامادەکردنی وێنە...</span>';
+
+        try {
+            const dataUrl = await window.YariAdmin.processImageFromGallery(file, 420, 0.85);
+            document.getElementById('bzNewImgData').value = dataUrl;
+            if (prev) {
+                prev.innerHTML = `<img src="${dataUrl}" style="width:52px; height:52px; object-fit:contain; border-radius:10px; border:1.5px solid #ffd000;"> <span style="color:#4ade80; font-size:11.5px; font-weight:800;">✅ ئامادەیە</span>`;
+            }
+        } catch (e) {
+            if (prev) prev.innerHTML = '<span style="color:#fb7185; font-size:11px;">❌ کێشە لە وێنەکەدا هەیە</span>';
+        }
+    }
+
+    async function saveNewAdminBazaarItem() {
+        if (!window.YariAdmin || !YariAdmin.isAdmin()) return;
+        const name = document.getElementById('bzNewName').value.trim();
+        const sub = document.getElementById('bzNewSub').value.trim() || 'تایبەت بە بازاڕی شاهانە';
+        const category = document.getElementById('bzNewCategory').value;
+        const rarity = document.getElementById('bzNewRarity').value.trim() || 'VIP 👑';
+        const currency = document.getElementById('bzNewCurrency').value;
+        const price = Math.max(1, Number(document.getElementById('bzNewPrice').value) || 5000);
+        const img = document.getElementById('bzNewImgData').value.trim() || 'images.png/controller.png';
+
+        if (!name) {
+            alert('تکایە ناوی کاڵاکە بنووسە!');
+            return;
+        }
+
+        const id = 'adm_bz_' + Date.now();
+        const newItem = { id, name, sub, category, rarity, currency, price, img, badgeText: name, createdAt: Date.now() };
+
+        if (window.firebase && firebase.apps.length) {
+            await firebase.database().ref(`system_config/bazaar_items/${id}`).set(newItem);
+            document.getElementById('bzNewName').value = '';
+            document.getElementById('bzNewSub').value = '';
+            document.getElementById('bzNewPrice').value = '';
+            document.getElementById('bzNewImgData').value = '';
+            document.getElementById('bzNewImgPreview').innerHTML = '';
+            document.getElementById('addBazaarItemModal').classList.remove('open');
+            YariAdmin.showToast('✅ کاڵاکە لە بازاڕدا بۆ هەموو یاریزانەکان بڵاوکرایەوە!');
+        }
+    }
+
+    async function deleteAdminBazaarItem(itemId) {
+        if (!window.YariAdmin || !YariAdmin.isAdmin()) return;
+        if (!confirm('ئەم کاڵایە لە بازاڕ بسڕێتەوە؟')) return;
+        if (window.firebase && firebase.apps.length) {
+            await firebase.database().ref(`system_config/bazaar_items/${itemId}`).remove();
+            YariAdmin.showToast('🗑️ کاڵاکە سڕایەوە');
+        }
+    }
+
+    function initBazaarRealtimeSync() {
+        renderBazaarGrid();
+        if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
+
+        const db = firebase.database();
+        db.ref('system_config/bazaar_items').on('value', snap => {
+            const val = snap.val();
+            adminBazaarItems = val ? Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
+            renderBazaarGrid();
+        });
+
+        firebase.auth().onAuthStateChanged(user => {
+            if (user && !user.isAnonymous) {
+                me.uid = user.uid;
+                db.ref(`players/${me.uid}/ownedItems`).on('value', s => {
+                    const v = s.val() || {};
+                    ownedItemsMap = { ...ownedItemsMap, ...v };
+                    renderBazaarGrid();
+                });
+                db.ref(`players/${me.uid}/equipped`).on('value', s => {
+                    const v = s.val();
+                    if (v) {
+                        equippedMap = { ...equippedMap, ...v };
+                        renderBazaarGrid();
+                    }
+                });
+            }
+            setTimeout(() => {
+                if (window.YariAdmin && YariAdmin.isAdmin()) {
+                    document.getElementById('adminBazaarBar')?.classList.add('show');
+                    renderBazaarGrid();
+                }
+            }, 400);
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', initBazaarRealtimeSync);
+</script>
+</body>
+</html>
