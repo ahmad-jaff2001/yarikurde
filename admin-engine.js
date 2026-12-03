@@ -3,7 +3,7 @@
 // LOCKED EXCLUSIVELY TO: ah6753038@gmail.com
 // ============================================================================
 
-const YK_ADMIN_EMAIL = 'ah6753038@gmail.com';
+const YK_ADMIN_EMAILS = ['ah6753038@gmail.com', 'mohamadxaki8@gmail.com'];
 
 window.YariAdmin = {
   _isOwner: false,
@@ -297,7 +297,7 @@ window.YariAdmin = {
 
     const checkUser = (user) => {
       const email = (user && user.email) ? user.email.trim().toLowerCase() : '';
-      if (email === YK_ADMIN_EMAIL.toLowerCase()) {
+      if (YK_ADMIN_EMAILS.includes(email)) {
         this._isOwner = true;
         this.mountFloatingButton();
       } else {
