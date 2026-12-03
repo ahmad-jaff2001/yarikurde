@@ -1,5 +1,5 @@
 // ============================================================================
-// YARI KURDI - MASTER LIVE ADMIN ENGINE (WITH DIRECT GALLERY UPLOAD)
+// YARI KURDI - MASTER LIVE ADMIN & VISUAL LAYOUT ENGINE
 // LOCKED EXCLUSIVELY TO: ah6753038@gmail.com
 // ============================================================================
 
@@ -11,6 +11,7 @@ window.YariAdmin = {
   _themeConfig: {},
   _gameCardsConfig: {},
   _extraGames: [],
+  _layoutConfig: {},
   _authAttached: false,
 
   isAdmin() {
@@ -28,9 +29,11 @@ window.YariAdmin = {
       this._themeConfig = JSON.parse(localStorage.getItem('yk_admin_theme') || '{}');
       this._gameCardsConfig = JSON.parse(localStorage.getItem('yk_admin_game_cards') || '{}');
       this._extraGames = JSON.parse(localStorage.getItem('yk_admin_extra_games') || '[]');
+      this._layoutConfig = JSON.parse(localStorage.getItem('yk_admin_layout') || '{}');
     } catch (e) {}
 
     this.applyLiveTheme(this._themeConfig);
+    this.applyLiveLayout(this._layoutConfig);
     this.applyLiveGameCards(this._gameCardsConfig, this._extraGames);
   },
 
@@ -89,6 +92,13 @@ window.YariAdmin = {
       this.applyLiveTheme(cfg);
     });
 
+    db.ref('system_config/layout').on('value', (snap) => {
+      const lcfg = snap.val() || {};
+      this._layoutConfig = lcfg;
+      localStorage.setItem('yk_admin_layout', JSON.stringify(lcfg));
+      this.applyLiveLayout(lcfg);
+    });
+
     db.ref('system_config/game_cards').on('value', (snap) => {
       const cards = snap.val() || {};
       this._gameCardsConfig = cards;
@@ -106,8 +116,8 @@ window.YariAdmin = {
     });
   },
 
-  // گۆڕینی قەبارە و پەستاندنی وێنەی هەڵبژێردراو لە گەلەری تا خێرا بێت
-  processImageFromGallery(file, maxW = 540, quality = 0.82) {
+  // پەستاندنی وێنە بێ تێکدانی ڕوونی و ڕێکخستنی تەواو بۆ چوارچێوەی کارت
+  processImageFromGallery(file, maxW = 720, quality = 0.88) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -129,7 +139,6 @@ window.YariAdmin = {
     });
   },
 
-  // خوێندنەوەی ڤیدیۆی بچووک یان GIF لە گەلەرییەوە
   processVideoFromGallery(file) {
     return new Promise((resolve, reject) => {
       if (file.size > 4.5 * 1024 * 1024) {
@@ -152,17 +161,68 @@ window.YariAdmin = {
     try {
       const dataUrl = isVideo
         ? await this.processVideoFromGallery(file)
-        : await this.processImageFromGallery(file, isVideo ? 400 : 650, 0.82);
+        : await this.processImageFromGallery(file, 760, 0.88);
 
       document.getElementById(targetHiddenId).value = dataUrl;
       if (preview) {
         preview.innerHTML = isVideo
           ? `<span style="color:#4ade80; font-size:11.5px; font-weight:800;">✅ ڤیدیۆکە ئامادەیە (${file.name})</span>`
-          : `<img src="${dataUrl}" style="height:48px; border-radius:8px; border:1px solid #ffd000;"> <span style="color:#4ade80; font-size:11px; font-weight:800;">✅ هەڵبژێردرا</span>`;
+          : `<img src="${dataUrl}" style="height:54px; width:54px; object-fit:cover; border-radius:10px; border:1.5px solid #ffd000;"> <span style="color:#4ade80; font-size:11px; font-weight:800;">✅ ئامادەیە</span>`;
       }
     } catch (err) {
       if (preview) preview.innerHTML = `<span style="color:#fb7185; font-size:11px;">❌ ${err.message || 'هەڵە ڕوویدا'}</span>`;
     }
+  },
+
+  // ==========================================================================
+  // بزوێنەری پڕکردنەوەی تەواوی کارتەکان و قەبارەکان (Layout & Card Fit Engine)
+  // ==========================================================================
+  applyLiveLayout(lcfg) {
+    let styleTag = document.getElementById('ykAdminDynamicLayoutStyle');
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = 'ykAdminDynamicLayoutStyle';
+      document.head.appendChild(styleTag);
+    }
+
+    const cardH = Number(lcfg.cardHeight) || 190;
+    const cardRad = lcfg.cardRadius !== undefined ? Number(lcfg.cardRadius) : 24;
+    const imgFit = lcfg.imageFit || 'cover';
+    const imgPos = lcfg.imagePosition || 'center center';
+    const overlayOpacity = lcfg.overlayDarkness !== undefined ? Number(lcfg.overlayDarkness) : 0.85;
+    const brandTitleText = lcfg.brandTitle || '';
+
+    if (brandTitleText) {
+      const brandEl = document.getElementById('appMainBrandTitle');
+      if (brandEl) brandEl.textContent = brandTitleText;
+    }
+
+    styleTag.textContent = `
+      .game-card {
+        height: ${cardH}px !important;
+        border-radius: ${cardRad}px !important;
+        overflow: hidden !important;
+        background: #070414 !important;
+      }
+
+      .game-card img.bg-img {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 100% !important;
+        min-height: 100% !important;
+        object-fit: ${imgFit} !important;
+        object-position: ${imgPos} !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .game-card .card-overlay {
+        background: linear-gradient(to top, rgba(5, 3, 15, ${overlayOpacity}) 8%, rgba(5, 3, 15, 0.15) 55%, transparent 100%) !important;
+      }
+    `;
   },
 
   applyLiveTheme(cfg) {
@@ -248,7 +308,12 @@ window.YariAdmin = {
         const imgEl = card.querySelector('img.bg-img');
         if (nameEl && custom.title) nameEl.textContent = custom.title;
         if (descEl && custom.desc) descEl.textContent = custom.desc;
-        if (imgEl && custom.img) imgEl.src = custom.img;
+        if (imgEl && custom.img) {
+          imgEl.src = custom.img;
+          imgEl.style.objectFit = 'cover';
+          imgEl.style.width = '100%';
+          imgEl.style.height = '100%';
+        }
       }
     });
 
@@ -338,23 +403,30 @@ window.YariAdmin = {
     const curBg = this._themeConfig.bgColor || '#05030f';
     const curBgImg = this._themeConfig.bgImage || '';
 
+    const curCardH = Number(this._layoutConfig.cardHeight) || 190;
+    const curCardRad = this._layoutConfig.cardRadius !== undefined ? Number(this._layoutConfig.cardRadius) : 24;
+    const curImgFit = this._layoutConfig.imageFit || 'cover';
+    const curImgPos = this._layoutConfig.imagePosition || 'center center';
+    const curDarkness = this._layoutConfig.overlayDarkness !== undefined ? Number(this._layoutConfig.overlayDarkness) : 0.85;
+
     overlay.innerHTML = `
-      <div style="width:100%; max-width:440px; max-height:92dvh; background:linear-gradient(180deg, #16245c 0%, #09102e 100%); border:2px solid #ffb800; border-radius:24px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.95);">
+      <div style="width:100%; max-width:445px; max-height:92dvh; background:linear-gradient(180deg, #16245c 0%, #09102e 100%); border:2px solid #ffb800; border-radius:24px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.95);">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:13px 16px; border-bottom:1px solid rgba(255,208,0,0.25);">
-          <div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 کۆنترۆڵی ئاسانی ئەپ</div>
+          <div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 کۆنترۆڵی گشتیی ئەپ (بێ کۆد)</div>
           <button onclick="document.getElementById('ykAdminOverlay').style.display='none'" style="width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,0.14); color:#fff; cursor:pointer; font-weight:900;">✕</button>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:8px 12px; background:rgba(0,0,0,0.3);">
-          <button onclick="YariAdmin.switchTab('theme')" id="admTabBtn_theme" style="padding:7px 4px; border-radius:10px; border:none; background:#f59e0b; color:#1c0c00; font-weight:900; font-size:11.5px; cursor:pointer;">🎨 ڕەنگ</button>
-          <button onclick="YariAdmin.switchTab('cards')" id="admTabBtn_cards" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">🎮 کارتەکان</button>
-          <button onclick="YariAdmin.switchTab('gifts')" id="admTabBtn_gifts" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">🎁 دیاری</button>
-          <button onclick="YariAdmin.switchTab('tools')" id="admTabBtn_tools" style="padding:7px 4px; border-radius:10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11.5px; cursor:pointer;">💎 جزدان</button>
+        <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px; padding:8px 10px; background:rgba(0,0,0,0.3);">
+          <button onclick="YariAdmin.switchTab('theme')" id="admTabBtn_theme" style="padding:7px 2px; border-radius:9px; border:none; background:#f59e0b; color:#1c0c00; font-weight:900; font-size:11px; cursor:pointer;">🎨 ڕەنگ</button>
+          <button onclick="YariAdmin.switchTab('cards')" id="admTabBtn_cards" style="padding:7px 2px; border-radius:9px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11px; cursor:pointer;">🎮 کارتەکان</button>
+          <button onclick="YariAdmin.switchTab('layout')" id="admTabBtn_layout" style="padding:7px 2px; border-radius:9px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11px; cursor:pointer;">📐 قەبارە</button>
+          <button onclick="YariAdmin.switchTab('gifts')" id="admTabBtn_gifts" style="padding:7px 2px; border-radius:9px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11px; cursor:pointer;">🎁 دیاری</button>
+          <button onclick="YariAdmin.switchTab('tools')" id="admTabBtn_tools" style="padding:7px 2px; border-radius:9px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-weight:900; font-size:11px; cursor:pointer;">💎 جزدان</button>
         </div>
 
         <div style="padding:14px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:12px;">
 
-          <!-- ١. گۆڕینی ڕەنگ و باکگراوند لە گەلەرییەوە -->
+          <!-- ١. گۆڕینی ڕەنگ و باکگراوند -->
           <div id="admPane_theme" style="display:flex; flex-direction:column; gap:10px;">
             <div style="font-size:13px; font-weight:900; color:#fde047;">ڕەنگی ئامادە هەڵبژێرە:</div>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:7px;">
@@ -396,7 +468,7 @@ window.YariAdmin = {
             </button>
           </div>
 
-          <!-- ٢. گۆڕینی کارتی یارییەکان ڕاستەوخۆ لە گەلەری -->
+          <!-- ٢. گۆڕینی کارتی یارییەکان -->
           <div id="admPane_cards" style="display:none; flex-direction:column; gap:9px;">
             <div style="font-size:13px; font-weight:900; color:#38bdf8;">گۆڕینی کارتی یاری لە گەلەرییەوە:</div>
             <select id="admTargetCardKey" onchange="YariAdmin.loadCardFormFields()" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.25); border-radius:11px; padding:9px; color:#fff; font-size:12.5px; outline:none;">
@@ -445,7 +517,58 @@ window.YariAdmin = {
             <div id="admExtraGamesList" style="display:flex; flex-direction:column; gap:5px;"></div>
           </div>
 
-          <!-- ٣. زیادکردنی دیاری ڕاستەوخۆ لە گەلەرییەوە -->
+          <!-- ٣. بەشی قەبارە و پڕکردنەوەی وێنەکان (Layout & Fit Controls) -->
+          <div id="admPane_layout" style="display:none; flex-direction:column; gap:10px;">
+            <div style="font-size:13px; font-weight:900; color:#fde047;">ڕێکخستنی قەبارە و پڕبوونەوەی وێنە لەناو کارتەکاندا:</div>
+
+            <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:13px;">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+                <span>بەرزیی کارتی یارییەکان:</span>
+                <b id="admCardHVal" style="color:#ffd000;">${curCardH}px</b>
+              </div>
+              <input id="admLayoutCardH" type="range" min="140" max="260" value="${curCardH}" oninput="document.getElementById('admCardHVal').textContent=this.value+'px'; YariAdmin.previewLayoutLive()" style="width:100%;">
+            </div>
+
+            <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:13px;">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+                <span>چەمانەوەی گۆشەی کارتەکان:</span>
+                <b id="admCardRadVal" style="color:#ffd000;">${curCardRad}px</b>
+              </div>
+              <input id="admLayoutCardRad" type="range" min="8" max="36" value="${curCardRad}" oninput="document.getElementById('admCardRadVal').textContent=this.value+'px'; YariAdmin.previewLayoutLive()" style="width:100%;">
+            </div>
+
+            <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:13px;">
+              <div style="font-size:11.5px; margin-bottom:5px;">شێوازی پڕکردنەوەی وێنە لەناو چوارچێوە:</div>
+              <select id="admLayoutImgFit" onchange="YariAdmin.previewLayoutLive()" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:10px; padding:8px; color:#fff; font-size:12px;">
+                <option value="cover" ${curImgFit === 'cover' ? 'selected' : ''}>پڕکردنەوەی تەواوی چوارچێوە (Cover - بێ بۆشایی)</option>
+                <option value="fill" ${curImgFit === 'fill' ? 'selected' : ''}>کێشانی تەواوی وێنە بۆ ناو کارتەکە (Stretch Fill)</option>
+                <option value="contain" ${curImgFit === 'contain' ? 'selected' : ''}>پیشاندانی هەموو وێنەکە وەک خۆی (Contain)</option>
+              </select>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:13px;">
+              <div style="font-size:11.5px; margin-bottom:5px;">شوێنی جێگیربوونی وێنەکە (Position):</div>
+              <select id="admLayoutImgPos" onchange="YariAdmin.previewLayoutLive()" style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:10px; padding:8px; color:#fff; font-size:12px;">
+                <option value="center center" ${curImgPos === 'center center' ? 'selected' : ''}>ناوەڕاست (Center)</option>
+                <option value="center top" ${curImgPos === 'center top' ? 'selected' : ''}>سەرەوە (Top)</option>
+                <option value="center bottom" ${curImgPos === 'center bottom' ? 'selected' : ''}>خوارەوە (Bottom)</option>
+              </select>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:13px;">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+                <span>تاریکیی سێبەری ژێر نووسینی کارتەکان:</span>
+                <b id="admDarknessVal" style="color:#ffd000;">${Math.round(curDarkness * 100)}%</b>
+              </div>
+              <input id="admLayoutDarkness" type="range" min="0" max="100" value="${Math.round(curDarkness * 100)}" oninput="document.getElementById('admDarknessVal').textContent=this.value+'%'; YariAdmin.previewLayoutLive()" style="width:100%;">
+            </div>
+
+            <button onclick="YariAdmin.saveGlobalLayout()" style="width:100%; background:linear-gradient(180deg,#fde047,#f59e0b); color:#1c0c00; border:none; border-radius:12px; padding:11px; font-weight:900; font-size:13px; cursor:pointer;">
+              ✅ پاشەکەوتکردنی قەبارە و شێواز بۆ هەمووان
+            </button>
+          </div>
+
+          <!-- ٤. زیادکردنی دیاری ڕاستەوخۆ لە گەلەرییەوە -->
           <div id="admPane_gifts" style="display:none; flex-direction:column; gap:8px;">
             <div style="font-size:13px; font-weight:900; color:#ffd000;">🎁 زیادکردنی دیاریی نوێ لە گەلەرییەوە:</div>
             <input id="admGiftName" type="text" placeholder="ناوی دیاری..." style="width:100%; background:#040818; border:1px solid rgba(255,255,255,0.2); border-radius:11px; padding:8px 10px; color:#fff; font-size:12px; outline:none;">
@@ -479,7 +602,7 @@ window.YariAdmin = {
             <div id="admGiftsListBox" style="display:flex; flex-direction:column; gap:6px; max-height:130px; overflow-y:auto;"></div>
           </div>
 
-          <!-- ٤. جزدان و ڕاگەیاندن -->
+          <!-- ٥. جزدان و ڕاگەیاندن -->
           <div id="admPane_tools" style="display:none; flex-direction:column; gap:10px;">
             <div style="font-size:13px; font-weight:900; color:#38bdf8;">💎 زیادکردنی باڵانسی خۆت:</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -503,7 +626,7 @@ window.YariAdmin = {
   },
 
   switchTab(tabName) {
-    ['theme', 'cards', 'gifts', 'tools'].forEach(t => {
+    ['theme', 'cards', 'layout', 'gifts', 'tools'].forEach(t => {
       const pane = document.getElementById(`admPane_${t}`);
       const btn = document.getElementById(`admTabBtn_${t}`);
       if (pane) pane.style.display = (t === tabName) ? 'flex' : 'none';
@@ -512,6 +635,29 @@ window.YariAdmin = {
         btn.style.color = (t === tabName) ? '#1c0c00' : '#ffffff';
       }
     });
+  },
+
+  previewLayoutLive() {
+    const lcfg = {
+      cardHeight: Number(document.getElementById('admLayoutCardH').value) || 190,
+      cardRadius: Number(document.getElementById('admLayoutCardRad').value),
+      imageFit: document.getElementById('admLayoutImgFit').value,
+      imagePosition: document.getElementById('admLayoutImgPos').value,
+      overlayDarkness: (Number(document.getElementById('admLayoutDarkness').value) || 0) / 100
+    };
+    this.applyLiveLayout(lcfg);
+    return lcfg;
+  },
+
+  async saveGlobalLayout() {
+    if (!this.isAdmin()) return;
+    const lcfg = this.previewLayoutLive();
+    this._layoutConfig = lcfg;
+    localStorage.setItem('yk_admin_layout', JSON.stringify(lcfg));
+    if (window.firebase && firebase.apps.length) {
+      await firebase.database().ref('system_config/layout').set(lcfg);
+      alert('قەبارە و شێوازە نوێیەکە بۆ هەموو یاریزانەکان پاشەکەوت کرا ✅');
+    }
   },
 
   setPresetColors(p, s, bg) {
@@ -555,7 +701,7 @@ window.YariAdmin = {
     document.getElementById('admCardImg').value = cur.img || '';
     document.getElementById('admCardHidden').checked = !!cur.hidden;
     const prev = document.getElementById('admCardPreviewBox');
-    if (prev) prev.innerHTML = cur.img ? `<img src="${cur.img}" style="height:44px; border-radius:8px;">` : '';
+    if (prev) prev.innerHTML = cur.img ? `<img src="${cur.img}" style="height:48px; width:48px; object-fit:cover; border-radius:8px;">` : '';
   },
 
   async saveCardChanges() {
