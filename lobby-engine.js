@@ -1,422 +1,318 @@
 // ============================================================================
-// YARI KURDI - 3D PRE-GAME LOADOUT LOBBY (یاریگا و پارچەکانت)
+// YARI KURDI - IN-GAME BOTTOM SKIN BAR & CANVAS BOARD PAINTER
 // ============================================================================
 
 window.YariLobby = {
     bazaarItems: [],
     ownedIds: {},
-    selectedItem: null,
-    selectedPieceStyle: 'classic',
     activeCategory: null,
-    activeUrl: null,
-    _currentOptions: [],
 
     init() {
-        this.injectCSS();
-        this.syncData();
-        this.overrideGlobalPlay();
+        const page = (location.pathname.split('/').pop() || '').toLowerCase();
+        if (page.includes('chess')) this.activeCategory = 'chess';
+        else if (page.includes('ludo')) this.activeCategory = 'ludo';
+        else if (page.includes('billiard')) this.activeCategory = 'billiard';
+        else if (page.includes('domino')) this.activeCategory = 'domino';
+        else if (page.includes('okay')) this.activeCategory = 'okay';
+        else if (page.includes('halo')) this.activeCategory = 'halo';
+        else return; // لە پەڕەی سەرەکی هیچ پەنجەرەیەک ناکاتەوە
+
+        this.loadLocalData();
+        this.injectBottomBarUI();
+        this.applySavedBoardToCanvas();
+        this.syncFirebaseData();
     },
 
-    injectCSS() {
-        if (document.getElementById('ykLobbyEngineCSS')) return;
-        const st = document.createElement('style');
-        st.id = 'ykLobbyEngineCSS';
-        st.textContent = `
-            #ykLobbyOverlay {
-                position: fixed;
-                inset: 0;
-                background: rgba(2, 5, 18, 0.92);
-                backdrop-filter: blur(18px);
-                -webkit-backdrop-filter: blur(18px);
-                z-index: 9999999;
-                display: none;
-                align-items: center;
-                justify-content: center;
-                padding: 16px;
-                direction: rtl;
-                font-family: 'Vazirmatn', sans-serif;
-                color: #fff;
-            }
-            .yk-lobby-box {
-                width: 100%;
-                max-width: 440px;
-                background:
-                    radial-gradient(circle at 50% -20%, rgba(255, 184, 0, 0.25) 0%, transparent 60%),
-                    linear-gradient(180deg, #101942 0%, #050817 100%);
-                border: 2px solid rgba(255, 214, 92, 0.8);
-                border-bottom: 5px solid #92400e;
-                border-radius: 30px;
-                padding: 20px 16px;
-                display: flex;
-                flex-direction: column;
-                gap: 13px;
-                box-shadow: 0 30px 70px rgba(0,0,0,0.95), 0 0 40px rgba(255, 184, 0, 0.18);
-                animation: lobbyPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-            }
-            @keyframes lobbyPop {
-                from { opacity: 0; transform: scale(0.92) translateY(18px); }
-                to { opacity: 1; transform: scale(1) translateY(0); }
-            }
-            .yk-lobby-header {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-            .yk-lobby-title {
-                font-size: 17px;
-                font-weight: 900;
-                color: #fde047;
-                display: flex;
-                align-items: center;
-                gap: 8px;
-            }
-            .yk-lobby-close {
-                width: 34px;
-                height: 34px;
-                border-radius: 50%;
-                background: rgba(255,255,255,0.12);
-                border: 1px solid rgba(255,255,255,0.2);
-                color: #fff;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                font-weight: 900;
-            }
-            .yk-lobby-stage {
-                position: relative;
-                width: 100%;
-                height: 175px;
-                border-radius: 20px;
-                background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(6, 10, 30, 0.88) 100%);
-                border: 1.5px solid rgba(255, 214, 92, 0.35);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                overflow: hidden;
-            }
-            .yk-lobby-stage img {
-                width: 82%;
-                height: 82%;
-                object-fit: contain;
-                border-radius: 14px;
-                filter: drop-shadow(0 10px 20px rgba(0,0,0,0.75));
-                animation: floatStage 2s infinite alternate ease-in-out;
-            }
-            @keyframes floatStage {
-                from { transform: translateY(-4px) scale(1); }
-                to { transform: translateY(4px) scale(1.03); }
-            }
-            .yk-lobby-skin-name {
-                text-align: center;
-                font-size: 15px;
-                font-weight: 900;
-                color: #fff;
-            }
-            .yk-lobby-scroller-wrap {
-                background: rgba(0,0,0,0.42);
-                border: 1px solid rgba(255,255,255,0.1);
-                border-radius: 16px;
-                padding: 10px;
-            }
-            .yk-lobby-scroller-title {
-                font-size: 11px;
-                font-weight: 900;
-                color: #fde68a;
-                margin-bottom: 8px;
-            }
-            .yk-lobby-scroller {
-                display: flex;
-                align-items: center;
-                gap: 9px;
-                overflow-x: auto;
-                padding-bottom: 3px;
-            }
-            .yk-lobby-scroller::-webkit-scrollbar { display: none; }
-            .yk-lobby-item {
-                flex-shrink: 0;
-                width: 66px;
-                height: 66px;
-                border-radius: 14px;
-                background: rgba(14, 22, 58, 0.85);
-                border: 2px solid rgba(255,255,255,0.16);
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                overflow: hidden;
-                padding: 4px;
-            }
-            .yk-lobby-item img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                border-radius: 9px;
-            }
-            .yk-lobby-item.active {
-                border-color: #ffd000;
-                background: rgba(255, 184, 0, 0.18);
-                box-shadow: 0 0 15px rgba(255, 184, 0, 0.5);
-                transform: translateY(-2px);
-            }
-            .yk-piece-pills {
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 6px;
-            }
-            .yk-piece-pill {
-                padding: 7px 4px;
-                border-radius: 11px;
-                background: rgba(16, 26, 68, 0.9);
-                border: 1.5px solid rgba(255,255,255,0.15);
-                color: #e2e8f0;
-                font-size: 11px;
-                font-weight: 900;
-                text-align: center;
-                cursor: pointer;
-            }
-            .yk-piece-pill.active {
-                background: linear-gradient(135deg, #ffd000, #ff8800);
-                border-color: #fffbeb;
-                color: #1c0c00;
-            }
-            .yk-lobby-actions {
-                display: flex;
-                gap: 9px;
-                margin-top: 2px;
-            }
-            .yk-lobby-start-btn {
-                flex: 2;
-                background: linear-gradient(180deg, #34d399 0%, #059669 100%);
-                color: #fff;
-                border: 1.5px solid #6ee7b7;
-                border-bottom: 4px solid #064e3b;
-                border-radius: 14px;
-                padding: 12px;
-                font-weight: 900;
-                font-size: 14px;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-            }
-            .yk-lobby-store-btn {
-                flex: 1;
-                background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
-                color: #1c0c00;
-                border: 1.5px solid #fffbeb;
-                border-bottom: 4px solid #78350f;
-                border-radius: 14px;
-                padding: 12px;
-                font-weight: 900;
-                font-size: 12.5px;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-            }
-        `;
-        document.head.appendChild(st);
-    },
-
-    syncData() {
+    loadLocalData() {
         try {
             this.ownedIds = JSON.parse(localStorage.getItem('yk_bazaar_owned') || '{}');
+            this.bazaarItems = JSON.parse(localStorage.getItem('yk_bazaar_items_cache') || '[]');
         } catch (e) {
             this.ownedIds = {};
+            this.bazaarItems = [];
         }
+    },
 
+    syncFirebaseData() {
         let tries = 0;
-        const waitFb = setInterval(() => {
+        const timer = setInterval(() => {
             tries++;
             if (window.firebase && firebase.apps && firebase.apps.length) {
-                clearInterval(waitFb);
+                clearInterval(timer);
                 const db = firebase.database();
-                db.ref('system_config/bazaar_items').on('value', snap => {
+
+                db.ref('system_config/bazaar_items').on('value', (snap) => {
                     const val = snap.val();
                     this.bazaarItems = val ? Object.values(val) : [];
+                    try {
+                        localStorage.setItem('yk_bazaar_items_cache', JSON.stringify(this.bazaarItems));
+                    } catch (e) {}
+                    this.renderBottomStrip();
                 });
-                firebase.auth().onAuthStateChanged(user => {
+
+                firebase.auth().onAuthStateChanged((user) => {
                     if (user && !user.isAnonymous) {
-                        db.ref(`players/${user.uid}/ownedItems`).on('value', s => {
+                        db.ref(`players/${user.uid}/ownedItems`).on('value', (s) => {
                             this.ownedIds = { ...this.ownedIds, ...(s.val() || {}) };
-                            try { localStorage.setItem('yk_bazaar_owned', JSON.stringify(this.ownedIds)); } catch (e) {}
+                            try {
+                                localStorage.setItem('yk_bazaar_owned', JSON.stringify(this.ownedIds));
+                            } catch (e) {}
+                            this.renderBottomStrip();
                         });
                     }
                 });
             } else if (tries > 30) {
-                clearInterval(waitFb);
+                clearInterval(timer);
             }
         }, 250);
     },
 
-    // جێگرەوەی ڕاستەوخۆی openGame (بێ چاوەڕێکردنی DOMContentLoaded)
-    overrideGlobalPlay() {
-        const attachHook = () => {
-            if (typeof window.openGame === 'function' && !window.openGame._ykHooked) {
-                const orig = window.openGame;
-                const hooked = (fileUrl, gameName) => {
-                    const rawKey = String(fileUrl || '').replace('.html', '').toLowerCase();
-                    const category = rawKey === 'halo-game' ? 'halo' : rawKey;
-                    const supportedGames = ['chess', 'ludo', 'billiard', 'domino', 'okay', 'halo'];
+    // دروستکردنی دوگمەیەکی سادە لە خوارەوەی شاشەی یارییەکە
+    injectBottomBarUI() {
+        if (document.getElementById('ykInGameSkinDock')) return;
 
-                    if (supportedGames.includes(category)) {
-                        this.openLobby(category, fileUrl, gameName);
-                    } else {
-                        orig(fileUrl, gameName);
-                    }
-                };
-                hooked._ykHooked = true;
-                window.openGame = hooked;
+        const style = document.createElement('style');
+        style.textContent = `
+            #ykInGameSkinDock {
+                position: fixed;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 99999;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 7px;
+                direction: rtl;
+                font-family: 'Vazirmatn', sans-serif;
             }
-        };
+            .yk-skin-toggle-btn {
+                background: rgba(12, 18, 48, 0.92);
+                backdrop-filter: blur(10px);
+                border: 1.5px solid rgba(255, 208, 0, 0.65);
+                border-bottom: 3px solid #92400e;
+                color: #fde047;
+                padding: 7px 16px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 900;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+            }
+            .yk-skin-drawer-strip {
+                display: none;
+                align-items: center;
+                gap: 8px;
+                background: rgba(8, 13, 36, 0.96);
+                border: 1.5px solid #ffd000;
+                border-radius: 18px;
+                padding: 8px 10px;
+                max-width: 92vw;
+                overflow-x: auto;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+            }
+            .yk-skin-drawer-strip.open {
+                display: flex;
+            }
+            .yk-mini-skin-chip {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3px;
+                min-width: 62px;
+                padding: 5px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1.5px solid transparent;
+                cursor: pointer;
+                color: #fff;
+                font-size: 9.5px;
+                font-weight: 800;
+            }
+            .yk-mini-skin-chip.active {
+                border-color: #ffd000;
+                background: rgba(255, 184, 0, 0.2);
+                color: #fde047;
+            }
+            .yk-mini-skin-chip img {
+                width: 38px;
+                height: 38px;
+                border-radius: 8px;
+                object-fit: cover;
+            }
+        `;
+        document.head.appendChild(style);
 
-        attachHook();
-        setTimeout(attachHook, 150);
+        const dock = document.createElement('div');
+        dock.id = 'ykInGameSkinDock';
+        dock.innerHTML = `
+            <div class="yk-skin-drawer-strip" id="ykSkinDrawerStrip"></div>
+            <button class="yk-skin-toggle-btn" onclick="document.getElementById('ykSkinDrawerStrip').classList.toggle('open')">
+                <span>🎨</span>
+                <span>گۆڕینی یاریگا</span>
+            </button>
+        `;
+        document.body.appendChild(dock);
+        this.renderBottomStrip();
     },
 
-    openLobby(category, url, name) {
-        this.activeCategory = category;
-        this.activeUrl = url;
+    renderBottomStrip() {
+        const strip = document.getElementById('ykSkinDrawerStrip');
+        if (!strip) return;
 
-        const mySkins = this.bazaarItems.filter(item => item.category === category && this.ownedIds[item.id]);
-        const defaultImgMap = {
-            chess: 'images.png/chess.png',
-            ludo: 'images.png/ludo.png',
-            billiard: 'images.png/Royal-Billiard.png',
-            domino: 'images.png/domino.jpg',
-            okay: 'images.png/okay.png',
-            halo: 'images.png/hallo.png'
-        };
+        const equipped = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
+        const currentId = equipped[this.activeCategory]?.id || 'default';
 
-        const defaultItem = {
-            id: 'default',
-            name: 'یاریگای ئاسایی (Default)',
-            img: defaultImgMap[category] || 'images.png/controller.png'
-        };
-        const allOptions = [defaultItem, ...mySkins];
-        this._currentOptions = allOptions;
+        const mySkins = this.bazaarItems.filter(
+            (item) => item.category === this.activeCategory && this.ownedIds[item.id]
+        );
 
-        const equippedConfig = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
-        const currentlyEquipped = equippedConfig[category];
+        const defaultThumb = this.activeCategory === 'chess' ? 'images.png/chess.png' : 'images.png/ludo.png';
+        const items = [
+            { id: 'default', name: 'ئاسایی', img: defaultThumb },
+            ...mySkins
+        ];
 
-        if (currentlyEquipped && this.ownedIds[currentlyEquipped.id]) {
-            this.selectedItem = mySkins.find(i => i.id === currentlyEquipped.id) || currentlyEquipped;
-        } else {
-            this.selectedItem = defaultItem;
-        }
-
-        const savedPieces = JSON.parse(localStorage.getItem('yk_bazaar_piece_styles') || '{}');
-        this.selectedPieceStyle = savedPieces[category] || 'classic';
-
-        let overlay = document.getElementById('ykLobbyOverlay');
-        if (!overlay) {
-            overlay = document.createElement('div');
-            overlay.id = 'ykLobbyOverlay';
-            overlay.onclick = (e) => { if (e.target === overlay) overlay.style.display = 'none'; };
-            document.body.appendChild(overlay);
-        }
-
-        const scrollerHtml = allOptions.map(opt => `
-            <div class="yk-lobby-item ${this.selectedItem.id === opt.id ? 'active' : ''}"
-                 onclick="YariLobby.selectSkin('${opt.id}')" id="ykLobbyOpt_${opt.id}">
-                <img src="${opt.img}" onerror="this.src='images.png/controller.png'" alt="">
+        strip.innerHTML = items.map((it) => `
+            <div class="yk-mini-skin-chip ${currentId === it.id ? 'active' : ''}" onclick="YariLobby.equipInGameSkin('${it.id}')">
+                <img src="${it.img}" onerror="this.src='images.png/controller.png'" alt="">
+                <span style="max-width:60px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${it.name}</span>
             </div>
-        `).join('');
-
-        const pieceSelectorHtml = (category === 'chess' || category === 'ludo') ? `
-            <div class="yk-lobby-scroller-wrap">
-                <div class="yk-lobby-scroller-title">♟️ شێوازی داش و پارچەکانت:</div>
-                <div class="yk-piece-pills">
-                    <div class="yk-piece-pill ${this.selectedPieceStyle === 'classic' ? 'active' : ''}" onclick="YariLobby.selectPieceStyle('classic', this)">ئاسایی</div>
-                    <div class="yk-piece-pill ${this.selectedPieceStyle === 'gold' ? 'active' : ''}" onclick="YariLobby.selectPieceStyle('gold', this)">👑 زێڕین</div>
-                    <div class="yk-piece-pill ${this.selectedPieceStyle === 'neon' ? 'active' : ''}" onclick="YariLobby.selectPieceStyle('neon', this)">⚡ نیۆن</div>
-                </div>
-            </div>
-        ` : '';
-
-        overlay.innerHTML = `
-            <div class="yk-lobby-box">
-                <div class="yk-lobby-header">
-                    <div class="yk-lobby-title"><span>🎮</span> ئامادەکاریی ${name}</div>
-                    <div class="yk-lobby-close" onclick="document.getElementById('ykLobbyOverlay').style.display='none'">✕</div>
-                </div>
-
-                <div class="yk-lobby-stage">
-                    <img id="ykLobbyStageImg" src="${this.selectedItem.img}" onerror="this.src='images.png/controller.png'">
-                </div>
-
-                <div class="yk-lobby-skin-name" id="ykLobbyStageName">${this.selectedItem.name}</div>
-
-                <div class="yk-lobby-scroller-wrap">
-                    <div class="yk-lobby-scroller-title">✨ یاریگای هەڵبژێردراوت (${mySkins.length} یاریگای کڕدراو):</div>
-                    <div class="yk-lobby-scroller">
-                        ${scrollerHtml}
-                    </div>
-                </div>
-
-                ${pieceSelectorHtml}
-
-                <div class="yk-lobby-actions">
-                    <button class="yk-lobby-store-btn" onclick="window.location.href='bazaar.html'">
-                        <i class="fa-solid fa-store"></i> مۆڵ
-                    </button>
-                    <button class="yk-lobby-start-btn" onclick="YariLobby.startGame()">
-                        چوونە ناو یاری <i class="fa-solid fa-rocket"></i>
-                    </button>
-                </div>
+        `).join('') + `
+            <div class="yk-mini-skin-chip" onclick="window.location.href='bazaar.html'" style="border:1px dashed #ffd000;">
+                <div style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-size:18px; color:#ffd000;">+</div>
+                <span style="color:#fde047;">مۆڵ</span>
             </div>
         `;
-
-        overlay.style.display = 'flex';
     },
 
-    selectSkin(id) {
-        const item = this._currentOptions.find(i => i.id === id);
-        if (!item) return;
-        this.selectedItem = item;
-
-        document.getElementById('ykLobbyStageImg').src = item.img || 'images.png/controller.png';
-        document.getElementById('ykLobbyStageName').textContent = item.name;
-
-        document.querySelectorAll('.yk-lobby-item').forEach(el => el.classList.remove('active'));
-        document.getElementById(`ykLobbyOpt_${id}`)?.classList.add('active');
-    },
-
-    selectPieceStyle(styleKey, btnEl) {
-        this.selectedPieceStyle = styleKey;
-        document.querySelectorAll('.yk-piece-pill').forEach(p => p.classList.remove('active'));
-        if (btnEl) btnEl.classList.add('active');
-    },
-
-    startGame() {
+    async equipInGameSkin(skinId) {
         const skins = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
-        const pieceStyles = JSON.parse(localStorage.getItem('yk_bazaar_piece_styles') || '{}');
 
-        if (this.selectedItem.id === 'default') {
+        if (skinId === 'default') {
             delete skins[this.activeCategory];
         } else {
+            const found = this.bazaarItems.find((i) => i.id === skinId);
+            if (!found) return;
             skins[this.activeCategory] = {
-                id: this.selectedItem.id,
-                name: this.selectedItem.name,
-                img: this.selectedItem.img,
+                id: found.id,
+                name: found.name,
+                img: found.img,
                 category: this.activeCategory
             };
         }
 
-        pieceStyles[this.activeCategory] = this.selectedPieceStyle;
+        localStorage.setItem('yk_bazaar_equipped_skins', JSON.stringify(skins));
+        document.getElementById('ykSkinDrawerStrip')?.classList.remove('open');
+        this.renderBottomStrip();
 
-        try {
-            localStorage.setItem('yk_bazaar_equipped_skins', JSON.stringify(skins));
-            localStorage.setItem('yk_bazaar_piece_styles', JSON.stringify(pieceStyles));
-        } catch (e) {}
+        // نوێکردنەوەی خێرای تەختەکە
+        await this.applySavedBoardToCanvas();
+        if (this.activeCategory === 'chess' && skinId === 'default') {
+            window.location.reload();
+        }
+    },
 
-        document.getElementById('ykLobbyOverlay').style.display = 'none';
-        window.location.href = this.activeUrl;
+    // دەرهێنانی دوو ڕەنگی تەختەکە لە وێنەی بازاڕەوە و گۆڕینی تەختەی شەترەنجەکە (تەنانەت ئەگەر PixiJS Canvas بێت)
+    extractColors(imgSrc) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = 'Anonymous';
+            img.onload = () => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = 64;
+                    c.height = 64;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0, 64, 64);
+                    const d = ctx.getImageData(0, 0, 64, 64).data;
+
+                    let light = { r: 238, g: 238, b: 210, lum: -1 };
+                    let dark = { r: 118, g: 150, b: 86, lum: 999 };
+
+                    for (let i = 0; i < d.length; i += 16) {
+                        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                        if (a < 180) continue;
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                        if (lum > light.lum && lum < 253) light = { r, g, b, lum };
+                        if (lum < dark.lum && lum > 20) dark = { r, g, b, lum };
+                    }
+                    const hex = (o) => '#' + [o.r, o.g, o.b].map(v => v.toString(16).padStart(2, '0')).join('');
+                    const num = (o) => (o.r << 16) | (o.g << 8) | o.b;
+                    resolve({ lightHex: hex(light), darkHex: hex(dark), lightNum: num(light), darkNum: num(dark) });
+                } catch (e) {
+                    resolve({ lightHex: '#eeeed2', darkHex: '#769656', lightNum: 0xeeeed2, darkNum: 0x769656 });
+                }
+            };
+            img.onerror = () => resolve({ lightHex: '#eeeed2', darkHex: '#769656', lightNum: 0xeeeed2, darkNum: 0x769656 });
+            img.src = imgSrc;
+        });
+    },
+
+    async applySavedBoardToCanvas() {
+        const skins = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
+        const activeSkin = skins[this.activeCategory];
+        if (!activeSkin || !activeSkin.img) return;
+
+        if (this.activeCategory === 'chess') {
+            const colors = await this.extractColors(activeSkin.img);
+
+            // ١. دانانی وێنەی یاریگاکە لە ژێر Canvas و گۆڕینی رنگە گشتییەکان
+            let st = document.getElementById('ykChessLiveBoardStyle');
+            if (!st) {
+                st = document.createElement('style');
+                st.id = 'ykChessLiveBoardStyle';
+                document.head.appendChild(st);
+            }
+            st.textContent = `
+                canvas {
+                    border: 3px solid ${colors.darkHex} !important;
+                    border-radius: 14px !important;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.85), 0 0 20px ${colors.darkHex}88 !important;
+                }
+            `;
+
+            // ٢. گۆڕینی ڕەنگی چوارگۆشەکانی ناو PixiJS Canvasـی شەترەنجەکە
+            const paintPixiSquares = () => {
+                const appInstance = window.app || window.pixiApp || window.chessApp;
+                if (appInstance && appInstance.stage && appInstance.stage.children) {
+                    const recolor = (container) => {
+                        if (!container.children) return;
+                        container.children.forEach((child) => {
+                            if (child.geometry && child.geometry.graphicsData) {
+                                child.geometry.graphicsData.forEach((gData) => {
+                                    if (gData.fillStyle && gData.fillStyle.visible) {
+                                        const c = gData.fillStyle.color;
+                                        // گۆڕینی خانە شینەکان بۆ ڕەنگی تۆخی یاریگاکە و خانە سپییەکان بۆ ڕەنگی کاڵی یاریگاکە
+                                        if (c === 0x1e3a8a || c === 0x1d4ed8 || c === 0x2563eb || c === 0x1e40af || c === 0x0f172a || c === 0x172554 || c === 0x2b3a67 || c === 0x3b82f6) {
+                                            gData.fillStyle.color = colors.darkNum;
+                                            child.geometry.invalidate();
+                                        } else if (c === 0xe2e8f0 || c === 0xf8fafc || c === 0xf1f5f9 || c === 0xffffff || c === 0xdbeafe || c === 0xcbd5e1) {
+                                            gData.fillStyle.color = colors.lightNum;
+                                            child.geometry.invalidate();
+                                        }
+                                    }
+                                });
+                            }
+                            recolor(child);
+                        });
+                    };
+                    recolor(appInstance.stage);
+                }
+            };
+
+            paintPixiSquares();
+            setTimeout(paintPixiSquares, 350);
+            setTimeout(paintPixiSquares, 900);
+        }
     }
 };
 
-YariLobby.init();
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => YariLobby.init());
+} else {
+    YariLobby.init();
+}
