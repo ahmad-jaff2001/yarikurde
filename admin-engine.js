@@ -3,7 +3,7 @@
 // LOCKED EXCLUSIVELY TO: ah753038@gmail.com
 // ============================================================================
 
-const YK_ADMIN_EMAIL = 'ah753038@gmail.com';
+const YK_ADMIN_EMAIL = 'ah6753038@gmail.com';
 
 window.YariAdmin = {
   _isOwner: false,
