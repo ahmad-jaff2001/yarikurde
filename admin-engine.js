@@ -2427,3 +2427,35 @@ window.YariAdmin = {
 };
 
 YariAdmin.init();
+// گۆڕینی خۆکاری هەموو ئیمۆجییەکانی 🪙 بۆ سکەی زێڕینی FontAwesome لە هەموو پەڕەکاندا
+(function autoUpgradeGoldCoinIcons() {
+  const replaceCoins = (root) => {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.includes('🪙')) nodes.push(n);
+    }
+    nodes.forEach((textNode) => {
+      const parent = textNode.parentElement;
+      if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') return;
+      const span = document.createElement('span');
+      span.innerHTML = textNode.nodeValue.replace(
+        /🪙/g,
+        '<i class="fa-solid fa-coins" style="color:#ffd000; filter:drop-shadow(0 1px 4px rgba(0,0,0,0.6));"></i>'
+      );
+      parent.replaceChild(span, textNode);
+    });
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    replaceCoins(document.body);
+    const obs = new MutationObserver((muts) => {
+      muts.forEach((m) => m.addedNodes.forEach((node) => {
+        if (node.nodeType === 1) replaceCoins(node);
+      }));
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
