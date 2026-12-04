@@ -2,23 +2,23 @@
 <html lang="ku" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>شەترەنجی شاهانە | یاری کوردی</title>
-    
-    <!-- فۆنت، ئایکۆن، Tailwind و PixiJS v7 (120FPS) -->
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="images.png/controller.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.0/pixi.min.js"></script>
 
     <style>
         :root {
-            --bg-dark: #05030f;
+            --bg-dark: #040716;
             --gold: #ffb800;
-            --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
-            --card-bg: rgba(18, 12, 42, 0.88);
-            --text-main: #ffffff;
-            --text-muted: #a49ec8;
+            --gold-grad: linear-gradient(180deg, #fff3a1 0%, #ffb800 55%, #b45309 100%);
+            --green-chess: linear-gradient(180deg, #81b64c 0%, #5d9948 55%, #457533 100%);
+            --blue-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #1e3a8a 100%);
+            --card-surface: linear-gradient(165deg, rgba(20, 31, 82, 0.94) 0%, rgba(8, 12, 34, 0.98) 100%);
         }
 
         * {
@@ -27,154 +27,539 @@
             box-sizing: border-box;
             font-family: 'Vazirmatn', sans-serif;
             -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
 
         body {
-            background: linear-gradient(to bottom, rgba(5, 3, 15, 0.72), rgba(5, 3, 15, 0.96)), 
-                        url('images.png/background.png') no-repeat center top / cover;
             background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(129, 182, 76, 0.16) 0%, transparent 48%),
+                linear-gradient(180deg, rgba(4, 7, 22, 0.65) 0%, rgba(4, 7, 22, 0.96) 100%),
+                url('images.png/background.png');
+            background-position: center top;
+            background-size: cover;
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100dvh;
             display: flex;
             justify-content: center;
+            overflow-x: hidden;
         }
 
-        .app-wrapper {
+        .chess-shell {
             width: 100%;
-            max-width: 480px;
-            padding: 14px;
+            max-width: 485px;
+            padding: 12px 13px 26px;
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            min-height: 100dvh;
+            gap: 11px;
         }
 
-        .top-bar {
+        /* شریتی سەرەوە */
+        .top-nav {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            padding-bottom: 12px;
+            justify-content: space-between;
+            gap: 8px;
         }
 
-        .back-btn {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 14px;
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
+        .btn-3d-nav {
+            height: 40px;
+            padding: 0 13px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, rgba(24, 38, 96, 0.92), rgba(10, 16, 44, 0.97));
+            border: 1.5px solid rgba(255, 208, 0, 0.5);
+            border-bottom: 3.5px solid #78350f;
+            color: #fde047;
+            font-size: 12.5px;
+            font-weight: 900;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            transition: 0.2s;
+            gap: 7px;
             cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+        }
+        .btn-3d-nav:active { transform: translateY(2px); }
+
+        .wallet-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(10, 17, 46, 0.92);
+            border: 1.5px solid rgba(255, 208, 0, 0.55);
+            border-bottom: 3px solid #78350f;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 900;
+            color: #ffd000;
         }
 
-        .back-btn:active { transform: scale(0.95); }
-
-        .game-badge {
-            background: rgba(255, 184, 0, 0.18);
-            border: 1px solid rgba(255, 184, 0, 0.5);
-            color: var(--gold);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .setup-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(16px);
-            border: 1.5px solid rgba(168, 85, 247, 0.45);
+        /* ١. ستۆدیۆی ئامادەکاریی پێش یاری (Setup Lobby) */
+        .setup-studio {
+            background: var(--card-surface);
+            border: 2px solid rgba(255, 214, 92, 0.72);
+            border-bottom: 5px solid #92400e;
             border-radius: 26px;
-            padding: 24px 20px;
-            margin-top: 10px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            padding: 16px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            box-shadow: 0 22px 50px rgba(0,0,0,0.85), 0 0 30px rgba(255, 184, 0, 0.14);
         }
 
-        .gold-btn {
-            background: var(--gold-gradient);
-            color: #1a0f00;
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: rgba(4, 7, 22, 0.85);
+            padding: 5px;
+            border-radius: 17px;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .mode-tab-btn {
+            padding: 10px 8px;
+            border-radius: 13px;
+            font-size: 12.5px;
             font-weight: 900;
-            border-radius: 18px;
-            padding: 14px;
-            width: 100%;
-            border: none;
-            font-size: 16px;
+            color: #cbd5e1;
+            border: 1.5px solid transparent;
+            background: transparent;
             cursor: pointer;
-            box-shadow: 0 6px 20px rgba(255, 184, 0, 0.4);
-            transition: transform 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 6px;
+            transition: all 0.18s ease;
         }
 
-        .gold-btn:active { transform: scale(0.97); }
-
-        .online-btn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        .mode-tab-btn.active-online {
+            background: var(--green-chess);
             color: #ffffff;
-            font-weight: 900;
-            border-radius: 18px;
-            padding: 14px;
-            width: 100%;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            font-size: 16px;
-            cursor: pointer;
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
-            transition: transform 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 12px;
+            border-color: #bbf7d0;
+            border-bottom: 3.5px solid #27491c;
+            box-shadow: 0 5px 16px rgba(129, 182, 76, 0.45);
         }
 
-        .online-btn:active { transform: scale(0.97); }
+        .mode-tab-btn.active-bot {
+            background: var(--gold-grad);
+            color: #1c0c00;
+            border-color: #fffbeb;
+            border-bottom: 3.5px solid #78350f;
+            box-shadow: 0 5px 16px rgba(245, 158, 11, 0.45);
+        }
 
-        .player-bar {
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 18px;
-            padding: 9px 14px;
+        .sec-label {
+            font-size: 11.5px;
+            font-weight: 900;
+            color: #fde047;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            margin-bottom: -4px;
         }
 
-        .clock-box {
-            background: #0a061c;
-            border: 1.5px solid rgba(255, 184, 0, 0.45);
-            color: var(--gold);
+        /* مێزەکانی گرەوی ئۆنڵاین هاوشێوەی 8 Ball Pool */
+        .stakes-scroller {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .stake-card {
+            background: linear-gradient(180deg, rgba(16, 26, 68, 0.9), rgba(7, 12, 32, 0.96));
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-bottom: 3.5px solid #040714;
+            border-radius: 16px;
+            padding: 9px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            position: relative;
+        }
+
+        .stake-card.active {
+            background: linear-gradient(180deg, rgba(255, 184, 0, 0.24), rgba(146, 64, 14, 0.38));
+            border-color: #ffd000;
+            border-bottom-color: #92400e;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 184, 0, 0.3);
+        }
+
+        .stake-arena-name {
+            font-size: 10.5px;
+            font-weight: 900;
+            color: #93c5fd;
+        }
+
+        .stake-prize-val {
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #ffd000;
+            margin: 2px 0;
+        }
+
+        .stake-entry-sub {
+            font-size: 9.5px;
+            color: #cbd5e1;
+        }
+
+        /* دوگمەکانی هەڵبژاردنی کاتی یاری */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+        }
+
+        .time-chip {
+            background: rgba(11, 18, 48, 0.92);
+            border: 1.5px solid rgba(255,255,255,0.14);
+            border-bottom: 3px solid #040714;
+            border-radius: 13px;
+            padding: 8px 4px;
+            text-align: center;
+            cursor: pointer;
+            color: #cbd5e1;
+            font-size: 11.5px;
+            font-weight: 900;
+            transition: all 0.15s;
+        }
+
+        .time-chip.active {
+            background: var(--green-chess);
+            color: #fff;
+            border-color: #d9f99d;
+            border-bottom-color: #27491c;
+            box-shadow: 0 4px 12px rgba(129, 182, 76, 0.4);
+        }
+
+        /* کەسایەتییەکانی بۆت وەک Chess.com */
+        .bots-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+        }
+
+        .bot-card {
+            background: rgba(11, 18, 48, 0.92);
+            border: 1.5px solid rgba(255,255,255,0.14);
+            border-radius: 14px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .bot-card.active {
+            border-color: #ffd000;
+            background: rgba(255, 184, 0, 0.18);
+            box-shadow: 0 0 14px rgba(255, 184, 0, 0.35);
+        }
+
+        /* هەڵبژاردنی یاریگاکان (لەوانەش یاریگا کڕدراوەکانی ناو بازاڕ) */
+        .boards-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 3px;
+        }
+        .boards-strip::-webkit-scrollbar { display: none; }
+
+        .board-skin-chip {
+            flex-shrink: 0;
+            width: 72px;
+            background: rgba(9, 15, 40, 0.92);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 14px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.16s;
+        }
+
+        .board-skin-chip.active {
+            border-color: #ffd000;
+            background: rgba(255, 184, 0, 0.2);
+            box-shadow: 0 0 14px rgba(255, 184, 0, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .board-mini-swatch {
+            width: 48px;
+            height: 48px;
+            border-radius: 9px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .piece-style-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 7px;
+        }
+
+        .piece-style-btn {
+            background: rgba(11, 18, 48, 0.9);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 7px 6px;
+            font-size: 11px;
+            font-weight: 900;
+            color: #e2e8f0;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .piece-style-btn.active {
+            background: linear-gradient(135deg, #ffd000, #f59e0b);
+            color: #1c0c00;
+            border-color: #fffbeb;
+        }
+
+        .big-play-btn {
+            width: 100%;
+            padding: 13px;
+            border-radius: 17px;
+            border: 1.5px solid #d9f99d;
+            border-bottom: 4.5px solid #27491c;
+            background: var(--green-chess);
+            color: #ffffff;
+            font-size: 15.5px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            box-shadow: 0 10px 25px rgba(93, 153, 72, 0.45);
+            transition: transform 0.12s;
+        }
+        .big-play-btn:active { transform: translateY(2px); }
+
+        /* =========================================================
+           ٢. شاشەی گەڕان بەدوای یاریزان وەک 8 Ball Pool (VS Matchmaking)
+           ========================================================= */
+        .matchmaking-overlay {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(255, 184, 0, 0.24) 0%, rgba(4, 7, 22, 0.96) 70%);
+            backdrop-filter: blur(18px);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            direction: rtl;
+        }
+        .matchmaking-overlay.open { display: flex; }
+
+        .mm-arena-box {
+            width: 100%;
+            max-width: 420px;
+            background: linear-gradient(180deg, #152259 0%, #070c24 100%);
+            border: 2px solid #ffd000;
+            border-bottom: 5px solid #92400e;
+            border-radius: 28px;
+            padding: 22px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            box-shadow: 0 28px 70px rgba(0,0,0,0.95), 0 0 40px rgba(255, 184, 0, 0.25);
+        }
+
+        .mm-vs-stage {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 8px;
+        }
+
+        .mm-player-pod {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            width: 120px;
+        }
+
+        .mm-avatar-ring {
+            width: 82px;
+            height: 82px;
+            border-radius: 22px;
+            padding: 3px;
+            background: linear-gradient(135deg, #ffd000, #ff8800);
+            box-shadow: 0 8px 24px rgba(255, 184, 0, 0.45);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .mm-avatar-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 19px;
+            object-fit: cover;
+            background: #0a102d;
+        }
+
+        .mm-vs-badge {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #991b1b);
+            border: 2.5px solid #fde047;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            color: #fff;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+            animation: vsPulse 0.9s infinite alternate;
+        }
+        @keyframes vsPulse {
+            from { transform: scale(0.94); }
+            to   { transform: scale(1.1); }
+        }
+
+        .mm-pot-pill {
+            background: rgba(0,0,0,0.5);
+            border: 1.5px solid #ffd000;
+            border-radius: 999px;
+            padding: 7px 20px;
+            font-size: 15px;
+            font-weight: 900;
+            color: #fde047;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 20px rgba(255, 184, 0, 0.35);
+        }
+
+        /* =========================================================
+           ٣. گۆڕەپانی چالاکی یاریی شەترەنج بە ستایلی Chess.com
+           ========================================================= */
+        .player-strip {
+            background: rgba(13, 20, 52, 0.94);
+            border: 1.5px solid rgba(255,255,255,0.14);
+            border-radius: 18px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+        }
+
+        .captured-row {
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            min-height: 16px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .adv-badge {
+            font-size: 10px;
+            font-weight: 900;
+            background: rgba(255,255,255,0.14);
+            color: #fde047;
+            padding: 1px 6px;
+            border-radius: 6px;
+            margin-right: 4px;
+        }
+
+        .chess-clock {
+            background: #070b1e;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            color: #cbd5e1;
             font-family: monospace;
             font-size: 17px;
             font-weight: 900;
             padding: 5px 12px;
             border-radius: 12px;
             letter-spacing: 1px;
+            min-width: 78px;
+            text-align: center;
+            transition: all 0.2s;
         }
 
-        .board-frame {
+        .chess-clock.active-clock {
+            background: #5d9948;
+            border-color: #d9f99d;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(129, 182, 76, 0.65);
+        }
+
+        .chess-clock.low-time {
+            background: #dc2626;
+            border-color: #fca5a5;
+            color: #fff;
+            animation: vsPulse 0.5s infinite alternate;
+        }
+
+        /* چوارچێوەی تەختە + ستوونی هەڵسەنگاندنی هێز (Eval Bar) */
+        .board-stage-row {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
             width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+
+        .eval-bar-outer {
+            width: 12px;
+            border-radius: 8px;
+            background: #262421;
+            border: 1.5px solid rgba(255,255,255,0.22);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        .eval-bar-white-fill {
+            width: 100%;
+            height: 50%;
+            background: #ffffff;
+            transition: height 0.35s ease;
+        }
+
+        .board-outer-frame {
+            flex: 1;
             aspect-ratio: 1 / 1;
-            max-width: 452px;
-            margin: 8px auto;
-            border-radius: 20px;
-            padding: 5px;
-            background: linear-gradient(135deg, #ffd000, #a855f7, #00f0ff);
-            box-shadow: 0 12px 35px rgba(138, 43, 226, 0.35);
+            border-radius: 16px;
+            padding: 4px;
+            background: linear-gradient(135deg, #ffd000, #5d9948, #38bdf8);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+            position: relative;
         }
 
         #boardWrapper {
             width: 100%;
             height: 100%;
-            border-radius: 16px;
+            border-radius: 12px;
             overflow: hidden;
-            background: #120d29;
+            background: #312e2b;
             position: relative;
         }
 
@@ -190,182 +575,408 @@
             height: 100% !important;
         }
 
-        .modal-backdrop {
-            position: fixed;
+        /* مۆداڵی گۆڕینی سەرباز لە کۆتایی تەختەدا (Pawn Promotion) */
+        .promo-modal {
+            position: absolute;
             inset: 0;
-            background: rgba(5, 3, 15, 0.85);
-            backdrop-filter: blur(8px);
+            background: rgba(4, 7, 22, 0.82);
+            backdrop-filter: blur(6px);
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .promo-modal.open { display: flex; }
+
+        .promo-card {
+            background: #141f52;
+            border: 2px solid #ffd000;
+            border-radius: 20px;
+            padding: 14px;
+            display: flex;
+            gap: 10px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.9);
+        }
+
+        .promo-choice-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.1);
+            border: 1.5px solid rgba(255,208,0,0.5);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            z-index: 999;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s;
+        }
+        .promo-choice-btn:hover {
+            background: rgba(255, 184, 0, 0.28);
+            transform: scale(1.08);
+        }
+        .promo-choice-btn img {
+            width: 82%;
+            height: 82%;
+            object-fit: contain;
         }
 
+        /* شریتی دوگمەکانی خوارەوەی ناو یاری */
+        .ingame-controls-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+        }
+
+        .ctrl-action-btn {
+            background: rgba(13, 21, 56, 0.92);
+            border: 1.5px solid rgba(255,255,255,0.14);
+            border-bottom: 3px solid #040714;
+            color: #e2e8f0;
+            border-radius: 13px;
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .ctrl-action-btn:active { transform: translateY(2px); }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 7, 22, 0.88);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 9999;
+        }
+        .modal-backdrop.open { display: flex; }
+
         .modal-box {
-            background: #160f36;
+            background: linear-gradient(180deg, #16245c, #080d26);
             border: 2px solid var(--gold);
+            border-bottom: 5px solid #92400e;
             border-radius: 26px;
-            padding: 28px 22px;
+            padding: 24px 18px;
             width: 100%;
-            max-width: 360px;
+            max-width: 365px;
             text-align: center;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
         }
     </style>
 </head>
 <body>
 
-    <div class="app-wrapper">
-        <!-- بەشی سەرەوە -->
-        <header class="top-bar">
-            <a href="index.html" class="back-btn">
-                <i class="fa-solid fa-arrow-right"></i>
-                <span>سەرەکی</span>
-            </a>
-            <div class="game-badge">شەترەنج 120FPS ♔</div>
-            <button onclick="clearArrows()" class="back-btn" style="padding: 8px 12px;" title="سڕینەوەی سەهمەکان">
-                <i class="fa-solid fa-eraser text-yellow-400"></i>
-            </button>
-        </header>
+<div class="chess-shell">
+    <!-- شریتی سەرەوە -->
+    <header class="top-nav">
+        <a href="index.html" class="btn-3d-nav">
+            <i class="fa-solid fa-arrow-right"></i>
+            <span>سەرەکی</span>
+        </a>
 
-        <!-- ١. پانێڵی ئامادەکاری پێش یاری -->
-        <div id="chessSetupPanel" class="setup-card">
-            <div class="text-center mb-5">
-                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center text-3xl" style="background: var(--gold-gradient); color: #1a0f00;">
-                    <i class="fa-solid fa-chess-king"></i>
-                </div>
-                <h2 class="text-xl font-black text-white">شەترەنجی شاهانە (PixiJS 120FPS)</h2>
-                <p class="text-xs text-slate-300 mt-1">کاتی یاری و ئاستی زیرەکی هەڵبژێرە</p>
-            </div>
+        <div style="font-size:16px; font-weight:900; color:#fde047; display:flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-chess-knight" style="color:#81b64c;"></i>
+            <span>شەترەنجی شاهانە</span>
+        </div>
 
-            <!-- هەڵبژاردنی کات -->
-            <label class="block text-xs font-bold text-yellow-400 mb-2">⏱️ کاتی یاری (خولەک):</label>
-            <div class="grid grid-cols-3 gap-2 mb-5">
-                <button type="button" onclick="selectTime(60, 0, this)" class="time-btn py-2.5 rounded-xl text-xs font-extrabold bg-[#0d1933] text-slate-300 border border-white/10 transition">
-                    ⚡ 1 خولەک
-                </button>
-                <button type="button" onclick="selectTime(180, 0, this)" class="time-btn py-2.5 rounded-xl text-xs font-extrabold bg-yellow-500 text-[#050b18] border border-yellow-400 transition">
-                    🔥 3 خولەک
-                </button>
-                <button type="button" onclick="selectTime(600, 0, this)" class="time-btn py-2.5 rounded-xl text-xs font-extrabold bg-[#0d1933] text-slate-300 border border-white/10 transition">
-                    👑 10 خولەک
-                </button>
-            </div>
+        <div class="wallet-pill" onclick="window.location.href='bazaar.html'" style="cursor:pointer;">
+            <i class="fa-solid fa-coins"></i>
+            <span data-wallet="gold">5,000</span>
+        </div>
+    </header>
 
-            <!-- دوگمەی یاری ئۆنڵاین -->
-            <button onclick="openChessOnlineLobby()" class="online-btn">
+    <!-- =========================================================
+         ١. ستۆدیۆی پێش یاری (هەڵبژاردنی ئۆنڵاین/بۆت، کات، گرەو، یاریگا و داش)
+         ========================================================= -->
+    <div id="chessSetupPanel" class="setup-studio">
+
+        <!-- سویچی نێوان ئۆنڵاین (وەک 8 Ball Pool) و یاری لەگەڵ بۆت -->
+        <div class="mode-tabs">
+            <button type="button" id="tabModeOnline" class="mode-tab-btn active-online" onclick="switchSetupMode('online')">
                 <i class="fa-solid fa-globe"></i>
-                <span>یاری ئۆنڵاین (لەگەڵ هاوڕێ)</span>
+                <span>ئۆنڵاین (دژی یاریزان)</span>
             </button>
-
-            <!-- ٣ ئاستی بۆت -->
-            <label class="block text-xs font-bold text-purple-300 mb-2 mt-3">🤖 ئاستی زیرەکی بۆت (٣ ئاست):</label>
-            <select id="botLevelSelect" class="w-full bg-[#0d1933] text-white text-sm font-bold p-3 rounded-xl border border-purple-500/40 mb-4 outline-none">
-                <option value="1">🟢 ئاستی لاواز (سەرەتایی - 800 Elo)</option>
-                <option value="2" selected>🟡 ئاستی ناوەند (پڕۆفیشناڵ - 1500 Elo)</option>
-                <option value="3">🔥 ئاستی زۆر بەهێز (Stockfish - 2500+ Elo)</option>
-            </select>
-
-            <!-- دوگمەی دەستپێکردن لەگەڵ بۆت -->
-            <button onclick="startBotGame()" class="gold-btn">
-                <i class="fa-solid fa-play"></i>
-                <span>یاری لەگەڵ بۆت</span>
+            <button type="button" id="tabModeBot" class="mode-tab-btn" onclick="switchSetupMode('bot')">
+                <i class="fa-solid fa-robot"></i>
+                <span>ڕاهێنان دژی بۆت (AI)</span>
             </button>
         </div>
 
-        <!-- ٢. گۆڕەپانی چالاکی یارییەکە -->
-        <div id="activeGameArea" class="hidden flex-1 flex flex-col justify-between">
-            <!-- یاریزانی بەرامبەر -->
-            <div class="player-bar">
-                <div class="flex items-center gap-2.5">
-                    <div id="oppAvatar" class="w-10 h-10 rounded-xl bg-purple-900/60 border border-purple-400/50 flex items-center justify-center text-lg overflow-hidden">🤖</div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span id="oppName" class="text-sm font-extrabold">Stockfish AI</span>
-                            <span id="oppEloBadge" class="text-[11px] text-yellow-400 font-bold">(2500)</span>
-                        </div>
-                        <span id="turnIndicator" class="text-xs font-bold text-yellow-300">نۆرەی سپییە</span>
-                    </div>
+        <!-- بەشی مێزی گرەو و خەڵات (تایبەت بە ئۆنڵاین وەک 8 Ball Pool) -->
+        <div id="onlineStakesBox" style="display:flex; flex-direction:column; gap:8px;">
+            <div class="sec-label">
+                <span>🏆 مێزی ڕکابەری و خەڵاتی براوە هەڵبژێرە:</span>
+                <span style="color:#81b64c; font-size:10.5px;">براوە دوو هێندە دەباتەوە</span>
+            </div>
+            <div class="stakes-scroller">
+                <div class="stake-card active" onclick="selectChessStake(500, 'دیوەخانی هەولێر', this)">
+                    <div class="stake-arena-name">دیوەخانی هەولێر</div>
+                    <div class="stake-prize-val">🪙 1,000</div>
+                    <div class="stake-entry-sub">چوونەژوورەوە: 500</div>
                 </div>
-                <div id="oppClock" class="clock-box">03:00</div>
+                <div class="stake-card" onclick="selectChessStake(2500, 'قەڵای سلێمانی', this)">
+                    <div class="stake-arena-name">قەڵای سلێمانی</div>
+                    <div class="stake-prize-val">🪙 5,000</div>
+                    <div class="stake-entry-sub">چوونەژوورەوە: 2,500</div>
+                </div>
+                <div class="stake-card" onclick="selectChessStake(10000, 'تاجی کوردستان', this)">
+                    <div class="stake-arena-name">تاجی کوردستان</div>
+                    <div class="stake-prize-val">🪙 20,000</div>
+                    <div class="stake-entry-sub">چوونەژوورەوە: 10,000</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- بەشی هەڵبژاردنی پاڵەوانی بۆت (تایبەت بە دۆخی بۆت وەک Chess.com) -->
+        <div id="botDifficultyBox" style="display:none; flex-direction:column; gap:8px;">
+            <div class="sec-label">
+                <span>🤖 پاڵەوانی بەرامبەرت هەڵبژێرە:</span>
+                <span id="selectedBotEloTxt" style="color:#38bdf8; font-size:10.5px;">1500 Elo</span>
+            </div>
+            <div class="bots-grid">
+                <div class="bot-card" onclick="selectBotCoach(1, 'کاروان', 800, '🟢', this)">
+                    <span style="font-size:22px;">🟢</span>
+                    <span style="font-size:11px; font-weight:900;">کاروان</span>
+                    <span style="font-size:9.5px; color:#94a3b8;">800 Elo</span>
+                </div>
+                <div class="bot-card active" onclick="selectBotCoach(2, 'شێرکۆ', 1500, '🟡', this)">
+                    <span style="font-size:22px;">🟡</span>
+                    <span style="font-size:11px; font-weight:900;">شێرکۆ</span>
+                    <span style="font-size:9.5px; color:#fde047;">1500 Elo</span>
+                </div>
+                <div class="bot-card" onclick="selectBotCoach(3, 'مارتین پرو', 2100, '🟠', this)">
+                    <span style="font-size:22px;">🟠</span>
+                    <span style="font-size:11px; font-weight:900;">مارتین</span>
+                    <span style="font-size:9.5px; color:#fb923c;">2100 Elo</span>
+                </div>
+                <div class="bot-card" onclick="selectBotCoach(4, 'Stockfish 👑', 2800, '🔥', this)">
+                    <span style="font-size:22px;">🔥</span>
+                    <span style="font-size:11px; font-weight:900;">ئیمپراتۆر</span>
+                    <span style="font-size:9.5px; color:#f43f5e;">2800 Elo</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- هەڵبژاردنی کاتی یاری (Time Control) -->
+        <div class="sec-label">
+            <span>⏱️ کاتی یاری (Time Control):</span>
+            <span id="timeModeTag" style="color:#cbd5e1; font-size:10.5px;">Blitz • 3 خولەک</span>
+        </div>
+        <div class="time-grid">
+            <div class="time-chip" onclick="selectTime(60, 0, 'Bullet • 1 خولەک', this)">⚡ 1 خولەک</div>
+            <div class="time-chip active" onclick="selectTime(180, 0, 'Blitz • 3 خولەک', this)">🔥 3 خولەک</div>
+            <div class="time-chip" onclick="selectTime(300, 0, 'Blitz • 5 خولەک', this)">⚔️ 5 خولەک</div>
+            <div class="time-chip" onclick="selectTime(600, 0, 'Rapid • 10 خولەک', this)">👑 10 خولەک</div>
+        </div>
+
+        <!-- هەڵبژاردنی یاریگای شەترەنج (ئۆتۆماتیکی بەستراوە بە بازاڕەوە) -->
+        <div class="sec-label">
+            <span>🎨 یاریگای شەترەنجەکەت هەڵبژێرە:</span>
+            <a href="bazaar.html" style="color:#38bdf8; font-size:10.5px; text-decoration:none;">+ کڕینی یاریگای نوێ لە مۆڵ</a>
+        </div>
+        <div class="boards-strip" id="boardSkinsStrip"></div>
+
+        <!-- هەڵبژاردنی شێوازی داشەکان (Chess.com Neo / Royal Gold / Neon) -->
+        <div class="sec-label">
+            <span>♟️ شێوازی داش و پارچەکانت (Chess.com Style):</span>
+        </div>
+        <div class="piece-style-grid">
+            <div class="piece-style-btn active" onclick="selectChessPieceTheme('neo', this)">♟️ Chess.com Neo</div>
+            <div class="piece-style-btn" onclick="selectChessPieceTheme('gold', this)">👑 زێڕینی شاهانە</div>
+            <div class="piece-style-btn" onclick="selectChessPieceTheme('neon', this)">⚡ کریستاڵی شین</div>
+        </div>
+
+        <!-- دوگمەی دەستپێکردن -->
+        <button id="mainStartActionBtn" class="big-play-btn" onclick="triggerMainChessStart()">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span id="mainStartBtnLabel">گەڕان بەدوای یاریزان (🪙 1,000)</span>
+        </button>
+
+        <button id="privateFriendRoomBtn" onclick="openPrivateFriendRoomLobby()" style="width:100%; background:rgba(56,189,248,0.14); border:1.5px solid rgba(56,189,248,0.45); color:#bae6fd; border-radius:14px; padding:9px; font-size:12px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;">
+            <i class="fa-solid fa-user-group"></i>
+            <span>دروستکردنی ژووری کۆد لەگەڵ هاوڕێ</span>
+        </button>
+    </div>
+
+    <!-- =========================================================
+         ٢. گۆڕەپانی چالاکی یارییەکە (Active Chess.com Arena)
+         ========================================================= -->
+    <div id="activeGameArea" class="hidden flex-1 flex flex-col justify-between gap-2">
+
+        <!-- شریتی یاریزانی بەرامبەر -->
+        <div class="player-strip">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="oppAvatar" class="w-11 h-11 rounded-xl bg-slate-800 border-2 border-yellow-400/60 flex items-center justify-center text-xl overflow-hidden shrink-0">🤖</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="oppName" class="text-sm font-black truncate">Stockfish AI</span>
+                        <span id="oppEloBadge" class="text-[11px] text-yellow-400 font-bold">(1500)</span>
+                    </div>
+                    <div class="captured-row" id="oppCapturedRow"></div>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+                <div id="oppClock" class="chess-clock">03:00</div>
+                <span id="turnIndicator" class="text-[10.5px] font-extrabold text-yellow-300">نۆرەی سپییە</span>
+            </div>
+        </div>
+
+        <!-- تەختەی شەترەنج + ستوونی هەڵسەنگاندنی هێز (Eval Bar) -->
+        <div class="board-stage-row">
+            <div class="eval-bar-outer" title="هەڵسەنگاندنی هێزی یاری">
+                <div id="evalBarWhiteFill" class="eval-bar-white-fill"></div>
             </div>
 
-            <!-- تەختەی شەترەنج (PixiJS 120FPS) -->
-            <div class="board-frame">
+            <div class="board-outer-frame" id="boardOuterFrame">
                 <div id="boardWrapper">
                     <div id="chessBoard"></div>
-                </div>
-            </div>
 
-            <!-- یاریزانی خۆت -->
-            <div class="player-bar">
-                <div class="flex items-center gap-2.5">
-                    <div id="selfAvatar" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-black overflow-hidden" style="background: var(--gold-gradient); color: #1a0f00;">♔</div>
-                    <div>
-                        <div id="selfName" class="text-sm font-extrabold">تۆ (یاری کوردی)</div>
-                        <div id="selfColorLabel" class="text-[11px] text-slate-400">داشە سپییەکان</div>
+                    <!-- پەنجەرەی هەڵبژاردنی داش کاتێک سەرباز دەگاتە کۆتایی -->
+                    <div id="pawnPromoModal" class="promo-modal">
+                        <div class="promo-card" id="pawnPromoChoices"></div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <div id="selfClock" class="clock-box">03:00</div>
-                    <button onclick="resignGame()" class="bg-red-500/20 border border-red-500/50 text-red-300 px-3 py-2 rounded-xl text-xs font-bold" title="خۆبەدەستەوەدان">
-                        <i class="fa-solid fa-flag"></i>
-                    </button>
+            </div>
+        </div>
+
+        <!-- شریتی یاریزانی خۆت -->
+        <div class="player-strip">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="selfAvatar" class="w-11 h-11 rounded-xl flex items-center justify-center text-xl font-black overflow-hidden shrink-0" style="background: var(--gold-grad); color: #1a0f00;">♔</div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="selfName" class="text-sm font-black truncate">تۆ</span>
+                        <span id="selfColorLabel" class="text-[10.5px] text-emerald-400 font-bold">(سپی)</span>
+                    </div>
+                    <div class="captured-row" id="selfCapturedRow"></div>
                 </div>
             </div>
-
-            <!-- مێژووی جووڵەکان -->
-            <div id="moveHistoryBox" class="mt-2 bg-[#0d091e]/90 border border-white/10 rounded-xl p-2 text-xs overflow-x-auto whitespace-nowrap min-h-[34px]"></div>
+            <div id="selfClock" class="chess-clock active-clock">03:00</div>
         </div>
-    </div>
 
-    <!-- پەنجەرەی کۆتایی یاری -->
-    <div id="gameOverModal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div id="modalIcon" class="text-5xl mb-3">🏆</div>
-            <h3 id="modalTitle" class="text-2xl font-black text-yellow-400 mb-1">سەرکەوتن!</h3>
-            <p id="modalSubtitle" class="text-sm text-slate-300 mb-4">کش و مات! تۆ یارییەکەت بردەوە</p>
-            <div id="eloChangeBox" class="hidden bg-white/5 rounded-xl p-2 mb-4 text-xs font-bold text-emerald-400">
-                <span id="eloChangeText"></span>
-            </div>
-            <button onclick="closeGameOverModal()" class="gold-btn">
-                <i class="fa-solid fa-rotate-right"></i>
-                <span>یارییەکی نوێ</span>
+        <!-- شریتی مێژووی جووڵەکان -->
+        <div id="moveHistoryBox" class="bg-[#080d24]/90 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs overflow-x-auto whitespace-nowrap min-h-[32px] flex items-center"></div>
+
+        <!-- دوگمەکانی کۆنترۆڵی ناو یاری (لەگەڵ گۆڕینی یاریگا ڕاستەوخۆ لەناو یاری) -->
+        <div class="ingame-controls-bar">
+            <button class="ctrl-action-btn" onclick="cycleBoardThemeInGame()">
+                <i class="fa-solid fa-palette text-yellow-400"></i>
+                <span>گۆڕینی یاریگا</span>
+            </button>
+            <button class="ctrl-action-btn" onclick="cyclePieceStyleInGame()">
+                <i class="fa-solid fa-chess-knight text-sky-400"></i>
+                <span>گۆڕینی داش</span>
+            </button>
+            <button class="ctrl-action-btn" onclick="clearArrows()">
+                <i class="fa-solid fa-eraser text-emerald-400"></i>
+                <span>پاککردنەوە</span>
+            </button>
+            <button class="ctrl-action-btn" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;" onclick="resignGame()">
+                <i class="fa-solid fa-flag"></i>
+                <span>وازهێنان</span>
             </button>
         </div>
     </div>
+</div>
 
-    <!-- Firebase SDK + سێرڤەری ئۆنڵاین -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="online-engine.js"></script>
+<!-- =========================================================
+     شاشەی گەڕان بەدوای یاریزان وەک 8 Ball Pool (VS Matchmaking)
+     ========================================================= -->
+<div class="matchmaking-overlay" id="poolStyleMatchOverlay">
+    <div class="mm-arena-box">
+        <div style="text-align:center;">
+            <div id="mmArenaTitle" style="font-size:17px; font-weight:900; color:#fde047;">👑 دیوەخانی هەولێر</div>
+            <div id="mmStatusSub" style="font-size:11.5px; color:#93c5fd; margin-top:2px;">خەریکی گەڕانە بەدوای یاریزانی ئۆنڵاین...</div>
+        </div>
 
-    <!-- دەنگە کاریگەرەکانی شەترەنج + مەکینەی PixiJS 120FPS -->
-    <script>
-        function playChessSound(type) {
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = type === 'check' ? 'sawtooth' : 'triangle';
-                osc.frequency.setValueAtTime(type === 'capture' ? 280 : (type === 'check' ? 560 : 440), now);
-                osc.frequency.exponentialRampToValueAtTime(type === 'capture' ? 110 : 190, now + 0.075);
-                gain.gain.setValueAtTime(0.22, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-                osc.connect(gain); gain.connect(ctx.destination);
-                osc.start(now); osc.stop(now + 0.09);
-            } catch (e) {}
-        }
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-    </script>
-    <script src="chess-engine.js"></script>
-    <script src="admin-engine.js"></script>
-    <script src="lobby-engine.js"></script>
+        <div class="mm-vs-stage">
+            <div class="mm-player-pod">
+                <div class="mm-avatar-ring">
+                    <img id="mmMyAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt="">
+                </div>
+                <div id="mmMyName" style="font-size:12.5px; font-weight:900; color:#fff;">تۆ</div>
+                <span style="font-size:10px; color:#4ade80; font-weight:800;">ئامادەیە ✅</span>
+            </div>
+
+            <div class="mm-vs-badge">VS</div>
+
+            <div class="mm-player-pod">
+                <div class="mm-avatar-ring" style="background:linear-gradient(135deg,#38bdf8,#a855f7);">
+                    <img id="mmOppAvatar" src="images.png/gamer-hero.png" onerror="this.src='images.png/controller.png'" alt="">
+                </div>
+                <div id="mmOppName" style="font-size:12.5px; font-weight:900; color:#fde047;">دەگەڕێت...</div>
+                <span id="mmOppTag" style="font-size:10px; color:#cbd5e1; font-weight:800;">چاوەڕێ بکە</span>
+            </div>
+        </div>
+
+        <div class="mm-pot-pill">
+            <i class="fa-solid fa-coins"></i>
+            <span>خەڵاتی مێز:</span>
+            <span id="mmPotTotalAmount">1,000</span>
+        </div>
+
+        <button onclick="cancelPoolStyleMatchmaking()" style="background:rgba(239,68,68,0.2); border:1.5px solid #ef4444; color:#fca5a5; padding:8px 24px; border-radius:12px; font-size:12px; font-weight:900; cursor:pointer;">
+            هەڵوەشاندنەوە ✕
+        </button>
+    </div>
+</div>
+
+<!-- پەنجەرەی کۆتایی یاری -->
+<div id="gameOverModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div id="modalIcon" class="text-5xl mb-3">🏆</div>
+        <h3 id="modalTitle" class="text-2xl font-black text-yellow-400 mb-1">سەرکەوتن!</h3>
+        <p id="modalSubtitle" class="text-sm text-slate-300 mb-3">کش و مات! تۆ یارییەکەت بردەوە</p>
+        <div id="prizeWonBanner" class="hidden bg-amber-500/20 border border-amber-400 rounded-xl p-2.5 mb-3 text-sm font-black text-yellow-300"></div>
+        <div id="eloChangeBox" class="hidden bg-white/5 rounded-xl p-2 mb-4 text-xs font-bold text-emerald-400">
+            <span id="eloChangeText"></span>
+        </div>
+        <button onclick="closeGameOverModal()" class="big-play-btn">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>یارییەکی نوێ</span>
+        </button>
+    </div>
+</div>
+
+<!-- سکریپتەکان -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="online-engine.js"></script>
+<script src="wallet-engine.js"></script>
+
+<script>
+    function playChessSound(type) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type === 'check' ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(type === 'capture' ? 260 : (type === 'check' ? 580 : 420), now);
+            osc.frequency.exponentialRampToValueAtTime(type === 'capture' ? 105 : 185, now + 0.08);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.095);
+        } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
+</script>
+<script src="chess-engine.js"></script>
+<script src="admin-engine.js"></script>
 </body>
 </html>
