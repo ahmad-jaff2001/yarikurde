@@ -574,6 +574,7 @@
     window.addEventListener('resize', resizeCanvas);
 
     function setupHorizontalRack() {
+        pocketOrder = [];
         balls = [];
         tubeBalls = [];
         particles = [];
@@ -712,6 +713,7 @@
         setupHorizontalRack();
         breakShotPending = true;
         ballInHand = true;
+        updateVoiceUI();
 
         updateHudSlots();
         setTimeout(resizeCanvas, 50);
@@ -732,6 +734,9 @@
 
     function cleanupOnline() {
         if (mmTimer) { clearTimeout(mmTimer); mmTimer = null; }
+        onlineChildRefs.forEach(r => { try { r.off(); } catch (e) {} });
+        onlineChildRefs = [];
+        teardownVoice();
         if (roomRef) { roomRef.off(); roomRef = null; }
     }
 
@@ -826,7 +831,17 @@
     function bindOnlineEvents(ref) {
         lastProcessedShotId = 0;
 
-        ref.child('lastShot').on('value', snap => {
+        // نامەکانی چات
+        trackRef(ref.child('chat')).on('child_added', snap => {
+            const m = snap.val();
+            if (!m || m.by === myPlayerNum || !m.text) return;
+            showSpeechBubble('right', m.text);
+        });
+
+        // پەیوەندیی دەنگی نێوان دوو یاریزان
+        setupVoiceLink(ref);
+
+        trackRef(ref.child('lastShot')).on('value', snap => {
             const s = snap.val();
             if (!s || !s.shotId || s.shotId === lastProcessedShotId) return;
             lastProcessedShotId = s.shotId;
@@ -842,7 +857,7 @@
             launchShot(s.power, false);
         });
 
-        ref.child('syncState').on('value', snap => {
+        trackRef(ref.child('syncState')).on('value', snap => {
             const st = snap.val();
             if (!st || st.byPlayer === myPlayerNum || isMoving) return;
             if (Array.isArray(st.balls)) {
@@ -865,7 +880,7 @@
             updateHudSlots();
         });
 
-        ref.child('reaction').on('value', snap => {
+        trackRef(ref.child('reaction')).on('value', snap => {
             const r = snap.val();
             if (!r || !r.ts || Date.now() - r.ts > 5000) return;
             showSpeechBubble(r.byPlayer === myPlayerNum ? 'left' : 'right', r.text);
@@ -907,31 +922,317 @@
         if (code && code.trim()) startOnlineMatch(code.trim());
     }
 
+    // =========================================================================
+    // چات و دەنگ (Voice) لە ناو یاری + تۆپە خراوەکان لە ژێر ناوی یاریزان
+    // =========================================================================
+    const CHAT_EMOJIS = ['😂', '😎', '🔥', '👏', '😮', '😡', '🤝', '❤️'];
+    const CHAT_PHRASES = [
+        'سڵاو 👋', 'بەختێکی باش 🤝', 'لێدانێکی نایاب بوو! 🔥', 'دەستخۆش 👏',
+        'زۆر نزیک بوو! 😮', 'خێراکە 😅', 'ئاگاداربە نۆرەی منە 😎', 'یارییەکی خۆش بوو 🏆'
+    ];
+    const BOT_REPLIES = ['هاهاها 😂', 'ئێستا دەبینیت 😎', 'دەستخۆش 👏', 'بەختت باش بوو 😅', 'سوپاس 🤝', '🔥🔥'];
+    const RTC_CONFIG = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            { urls: 'turn:a.relay.metered.ca:80', username: 'e8dd65b92f6dde431467e46c', credential: 'uWdWNmkhvyqTEAcO' },
+            { urls: 'turn:a.relay.metered.ca:443?transport=tcp', username: 'e8dd65b92f6dde431467e46c', credential: 'uWdWNmkhvyqTEAcO' }
+        ],
+        iceCandidatePoolSize: 4
+    };
+
+    let pocketOrder = [];
+    let onlineChildRefs = [];
+    function trackRef(r) { onlineChildRefs.push(r); return r; }
+
+    // ---------- تۆپە خراوەکان لە ژێر ناو ----------
+    function miniBallHTML(n) {
+        const c = BALL_COLORS[n] || { base: '#eab308', dark: '#854d0e' };
+        const stripe = n >= 9;
+        return `<span class="mini-ball${stripe ? ' stripe' : ''}" style="--c:${c.base};--d:${c.dark || c.base};"><i>${n}</i></span>`;
+    }
+
+    function renderPocketedSlots(elId, group) {
+        const box = byId(elId);
+        if (!box) return;
+        let html = '';
+        let count = 0;
+        if (group) {
+            const nums = group === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
+            const gone = nums.filter(n => { const b = balls.find(x => x.num === n); return !b || b.pocketed; });
+            gone.sort((a, b) => {
+                const ia = pocketOrder.indexOf(a), ib = pocketOrder.indexOf(b);
+                return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+            });
+            gone.forEach(n => { html += miniBallHTML(n); count++; });
+        }
+        for (; count < 7; count++) html += '<span class="slot-empty"></span>';
+        box.innerHTML = html;
+    }
+
+    // ---------- بڵقی قسە لە ژێر وێنەی یاریزان ----------
+    function showSpeechBubble(side, text) {
+        const parent = byId(side === 'left' ? 'leftPlayerHud' : 'rightPlayerHud');
+        if (!parent || !parent.isConnected) return;
+        const old = parent.querySelector('.floating-speech');
+        if (old) old.remove();
+        const div = document.createElement('div');
+        div.className = 'floating-speech';
+        div.textContent = String(text).slice(0, 80);
+        parent.appendChild(div);
+        setTimeout(() => div.classList.add('out'), 3200);
+        setTimeout(() => div.remove(), 3600);
+        playSfx('hit', 0.15);
+    }
+
+    // ---------- چات ----------
+    function openChat() {
+        const em = byId('chatEmojiRow');
+        if (em && !em.childElementCount) {
+            em.innerHTML = CHAT_EMOJIS.map(e => `<button type="button" class="chat-emoji">${e}</button>`).join('');
+            em.querySelectorAll('button').forEach(b => b.onclick = () => sendChat(b.textContent));
+        }
+        const qg = byId('chatQuickGrid');
+        if (qg && !qg.childElementCount) {
+            qg.innerHTML = CHAT_PHRASES.map(p => `<button type="button" class="chat-chip"></button>`).join('');
+            qg.querySelectorAll('button').forEach((b, i) => { b.textContent = CHAT_PHRASES[i]; b.onclick = () => sendChat(CHAT_PHRASES[i]); });
+        }
+        updateVoiceUI();
+        byId('chatSheet').classList.add('open');
+    }
+
+    function closeChat() { byId('chatSheet').classList.remove('open'); }
+
+    function sendChat(text) {
+        const msg = String(text || '').trim().slice(0, 60);
+        if (!msg) return;
+        closeChat();
+        showSpeechBubble('left', msg);
+        if (gameMode === 'online' && roomRef) {
+            roomRef.child('chat').push({ by: myPlayerNum, text: msg, ts: Date.now() });
+        } else if (gameMode === 'bot' && Math.random() < 0.65) {
+            setTimeout(() => {
+                if (matchActive) showSpeechBubble('right', BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)]);
+            }, 1100 + Math.random() * 900);
+        }
+    }
+
+    function sendChatInput() {
+        const inp = byId('chatInput');
+        if (!inp) return;
+        sendChat(inp.value);
+        inp.value = '';
+    }
+
+    // ---------- دەنگ (WebRTC بە Firebase) ----------
+    const voice = { pc: null, sender: null, micStream: null, micOn: false, muteOpp: false, audioEl: null, rtcRef: null, pendingCands: [], meters: [], raf: 0 };
+
+    function getAudioCtx() {
+        if (window.YariSound && YariSound.ctx) return YariSound.ctx();
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        voice._ctx = voice._ctx || new A();
+        return voice._ctx;
+    }
+
+    function addMeter(stream, avatarId) {
+        const ac = getAudioCtx();
+        if (!ac || !stream) return;
+        try {
+            const src = ac.createMediaStreamSource(stream);
+            const an = ac.createAnalyser();
+            an.fftSize = 512;
+            src.connect(an);
+            voice.meters = voice.meters.filter(m => m.avatarId !== avatarId);
+            voice.meters.push({ an, avatarId, buf: new Uint8Array(an.fftSize), src });
+            if (!voice.raf) meterLoop();
+        } catch (e) {}
+    }
+
+    function meterLoop() {
+        voice.raf = requestAnimationFrame(meterLoop);
+        for (const m of voice.meters) {
+            m.an.getByteTimeDomainData(m.buf);
+            let sum = 0;
+            for (let i = 0; i < m.buf.length; i++) { const v = (m.buf[i] - 128) / 128; sum += v * v; }
+            const rms = Math.sqrt(sum / m.buf.length);
+            const el = byId(m.avatarId);
+            const active = m.avatarId === 'p1AvatarFrame' ? (voice.micOn && rms > 0.04) : (!voice.muteOpp && rms > 0.03);
+            if (el) el.classList.toggle('speaking', active);
+        }
+    }
+
+    function attachRemoteAudio(stream) {
+        if (!voice.audioEl) {
+            const a = document.createElement('audio');
+            a.autoplay = true;
+            a.setAttribute('playsinline', '');
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            voice.audioEl = a;
+        }
+        voice.audioEl.srcObject = stream;
+        voice.audioEl.muted = voice.muteOpp;
+        voice.audioEl.play().catch(() => {});
+        addMeter(stream, 'p2AvatarFrame');
+    }
+
+    // iPhone: دەنگی ڕکابەر تەنها دوای دەستلێدان لێدەدرێت
+    ['touchstart', 'pointerdown'].forEach(ev => document.addEventListener(ev, () => {
+        if (voice.audioEl && voice.audioEl.paused) voice.audioEl.play().catch(() => {});
+    }, { passive: true }));
+
+    function setupVoiceLink(ref) {
+        teardownVoice();
+        if (!window.RTCPeerConnection || !ref) return;
+        const rtcRef = ref.child('rtc');
+        voice.rtcRef = rtcRef;
+        const myKey = 'p' + myPlayerNum;
+        const oppKey = 'p' + (myPlayerNum === 1 ? 2 : 1);
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        voice.pc = pc;
+        voice.pendingCands = [];
+
+        pc.onicecandidate = (e) => { if (e.candidate) rtcRef.child('cand_' + myKey).push(e.candidate.toJSON()); };
+        pc.ontrack = (e) => attachRemoteAudio(e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]));
+
+        const flush = () => {
+            voice.pendingCands.splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {}));
+        };
+        rtcRef.child('cand_' + oppKey).on('child_added', snap => {
+            const c = snap.val();
+            if (!c || voice.pc !== pc) return;
+            if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {});
+            else voice.pendingCands.push(c);
+        });
+
+        if (myPlayerNum === 1) {
+            const tr = pc.addTransceiver('audio', { direction: 'sendrecv' });
+            voice.sender = tr.sender;
+            applyMicToSender();
+            pc.createOffer()
+                .then(o => pc.setLocalDescription(o))
+                .then(() => rtcRef.child('offer').set({ type: pc.localDescription.type, sdp: pc.localDescription.sdp }))
+                .catch(() => {});
+            rtcRef.child('answer').on('value', snap => {
+                const a = snap.val();
+                if (!a || voice.pc !== pc || pc.currentRemoteDescription) return;
+                pc.setRemoteDescription(a).then(flush).catch(() => {});
+            });
+        } else {
+            rtcRef.child('offer').on('value', async snap => {
+                const o = snap.val();
+                if (!o || voice.pc !== pc || pc.currentRemoteDescription) return;
+                try {
+                    await pc.setRemoteDescription(o);
+                    const tr = pc.getTransceivers()[0];
+                    if (tr) { tr.direction = 'sendrecv'; voice.sender = tr.sender; }
+                    applyMicToSender();
+                    const ans = await pc.createAnswer();
+                    await pc.setLocalDescription(ans);
+                    await rtcRef.child('answer').set({ type: ans.type, sdp: ans.sdp });
+                    flush();
+                } catch (e) {}
+            });
+        }
+
+        trackRef(ref.child('voice/' + oppKey)).on('value', snap => {
+            const on = snap.val() === true;
+            const el = byId('p2AvatarFrame');
+            if (el) el.classList.toggle('mic-on', on);
+            if (on && matchActive) showToast('🎤 ڕکابەرەکەت مایکەکەی کردەوە');
+        });
+    }
+
+    function applyMicToSender() {
+        if (!voice.sender) return;
+        const track = voice.micOn && voice.micStream ? voice.micStream.getAudioTracks()[0] : null;
+        voice.sender.replaceTrack(track).catch(() => {});
+    }
+
+    async function toggleMic() {
+        if (gameMode !== 'online' || !roomRef) {
+            showToast('🎤 دەنگ تەنها لە یاریی ئۆنڵایندا کار دەکات');
+            return;
+        }
+        if (!voice.micOn) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('ئەم براوزەرە ڕێگە بە مایک نادات — Safari یان Chrome بەکاربهێنە');
+                return;
+            }
+            try {
+                voice.micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
+            } catch (e) {
+                showToast('⚠️ ڕێگە بە مایک بدە لە ڕێکخستنی براوزەرەکەت');
+                return;
+            }
+            voice.micOn = true;
+            addMeter(voice.micStream, 'p1AvatarFrame');
+            showToast('🎤 مایکەکەت کرایەوە — ڕکابەرەکەت گوێی لێتە');
+        } else {
+            voice.micOn = false;
+            if (voice.micStream) voice.micStream.getTracks().forEach(t => t.stop());
+            voice.micStream = null;
+            voice.meters = voice.meters.filter(m => m.avatarId !== 'p1AvatarFrame');
+            byId('p1AvatarFrame').classList.remove('speaking');
+            showToast('🔇 مایکەکەت داخرا');
+        }
+        applyMicToSender();
+        if (roomRef) roomRef.child('voice/p' + myPlayerNum).set(voice.micOn);
+        updateVoiceUI();
+    }
+
+    function toggleOpponentAudio() {
+        voice.muteOpp = !voice.muteOpp;
+        if (voice.audioEl) voice.audioEl.muted = voice.muteOpp;
+        updateVoiceUI();
+    }
+
+    function updateVoiceUI() {
+        const online = gameMode === 'online';
+        const micBtn = byId('micBtn');
+        if (micBtn) {
+            micBtn.classList.toggle('on', voice.micOn);
+            micBtn.classList.toggle('disabled', !online);
+            micBtn.innerHTML = `<i class="fa-solid ${voice.micOn ? 'fa-microphone' : 'fa-microphone-slash'}"></i>`;
+        }
+        const cm = byId('chatMicToggle');
+        if (cm) {
+            cm.classList.toggle('on', voice.micOn);
+            cm.innerHTML = `<i class="fa-solid ${voice.micOn ? 'fa-microphone' : 'fa-microphone-slash'}"></i> ${voice.micOn ? 'مایک کراوەیە' : 'مایک داخراوە'}`;
+            cm.disabled = !online;
+        }
+        const cs = byId('chatSpeakerToggle');
+        if (cs) {
+            cs.classList.toggle('on', !voice.muteOpp);
+            cs.innerHTML = `<i class="fa-solid ${voice.muteOpp ? 'fa-volume-xmark' : 'fa-volume-high'}"></i> دەنگی ڕکابەر`;
+            cs.disabled = !online;
+        }
+        const note = byId('chatVoiceNote');
+        if (note) note.style.display = online ? 'none' : 'block';
+    }
+
+    function teardownVoice() {
+        if (voice.micStream) voice.micStream.getTracks().forEach(t => t.stop());
+        if (voice.pc) { try { voice.pc.close(); } catch (e) {} }
+        if (voice.rtcRef) { voice.rtcRef.child('offer').off(); voice.rtcRef.child('answer').off(); voice.rtcRef.child('cand_p1').off(); voice.rtcRef.child('cand_p2').off(); }
+        if (voice.audioEl) { voice.audioEl.srcObject = null; voice.audioEl.remove(); }
+        if (voice.raf) cancelAnimationFrame(voice.raf);
+        Object.assign(voice, { pc: null, sender: null, micStream: null, micOn: false, audioEl: null, rtcRef: null, pendingCands: [], meters: [], raf: 0 });
+        ['p1AvatarFrame', 'p2AvatarFrame'].forEach(id => { const el = byId(id); el.classList.remove('speaking'); el.classList.remove('mic-on'); });
+        updateVoiceUI();
+    }
+
     function updateHudSlots() {
         const p1Turn = currentTurn === myPlayerNum;
         byId('p1AvatarFrame').classList.toggle('active-turn', p1Turn);
         byId('p2AvatarFrame').classList.toggle('active-turn', !p1Turn);
 
-        render7Slots('p1BallSlots', playerGroups[myPlayerNum]);
-        render7Slots('p2BallSlots', playerGroups[myPlayerNum === 1 ? 2 : 1]);
-    }
-
-    function render7Slots(elId, group) {
-        const container = byId(elId);
-        if (!container) return;
-        if (!group) {
-            container.innerHTML = Array(7).fill('<div class="ball-slot-circle"></div>').join('');
-            return;
-        }
-        const nums = group === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
-        container.innerHTML = nums.map(n => {
-            const bObj = balls.find(b => b.num === n);
-            const isGone = !bObj || bObj.pocketed;
-            if (isGone) return '<div class="ball-slot-circle"></div>';
-            const isStripe = n >= 9;
-            const col = (BALL_COLORS[n] && BALL_COLORS[n].base) || '#eab308';
-            return `<div class="ball-slot-circle ${isStripe ? 'stripe' : ''}" style="--bcol:${col}; background:${isStripe ? '#fff' : col};"><span>${n}</span></div>`;
-        }).join('');
+        renderPocketedSlots('p1BallSlots', playerGroups[myPlayerNum]);
+        renderPocketedSlots('p2BallSlots', playerGroups[myPlayerNum === 1 ? 2 : 1]);
     }
 
     // پەیامی سەر مێز دوای ٢.٥ چرکە ون دەبێت تا مێزەکە دانەپۆشێت
@@ -946,19 +1247,6 @@
         toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
     }
 
-    function showSpeechBubble(side, text) {
-        const parent = byId(side === 'left' ? 'leftPlayerHud' : 'rightPlayerHud');
-        if (!parent) return;
-        const old = parent.querySelector('.floating-speech');
-        if (old) old.remove();
-        const div = document.createElement('div');
-        div.className = 'floating-speech';
-        div.style[side === 'left' ? 'right' : 'left'] = '0px';
-        div.innerText = text;
-        parent.appendChild(div);
-        setTimeout(() => div.remove(), 2600);
-    }
-
     function sendCheer() {
         const txt = '👍 دەستخۆش! یارییەکی ناوازەیە!';
         showSpeechBubble('left', txt);
@@ -967,21 +1255,8 @@
         }
     }
 
-    function openQuickChat() {
-        const grid = byId('quickChatGrid');
-        grid.innerHTML = QUICK_CHATS.map(c => `
-            <button class="btn-8bp-blue" style="font-size:11px; padding:8px;" onclick="Billiard8BP.sendQuickChat('${c}')">${c}</button>
-        `).join('');
-        byId('quickChatModal').classList.add('open');
-    }
-
-    function sendQuickChat(text) {
-        byId('quickChatModal').classList.remove('open');
-        showSpeechBubble('left', text);
-        if (gameMode === 'online' && roomRef) {
-            roomRef.child('reaction').set({ byPlayer: myPlayerNum, text, ts: Date.now() });
-        }
-    }
+    function openQuickChat() { openChat(); }
+    function sendQuickChat(text) { sendChat(text); }
 
     function getCueBall() { return balls.find(b => b.num === 0); }
     function isMyTurn() { return matchActive && !isMoving && !cueStrikeAnim && currentTurn === myPlayerNum; }
@@ -1231,6 +1506,7 @@
 
     function finishGame(winnerNum, msg) {
         matchActive = false;
+        teardownVoice();
         const won = winnerNum === myPlayerNum;
         if (won) rewardWinner();
         recordStats(won);
@@ -1277,6 +1553,7 @@
 
     function pocketBall(b, p) {
         b.pocketed = true;
+        if (b.num !== 0 && !pocketOrder.includes(b.num)) pocketOrder.push(b.num);
         b.sinking = {
             px: p.x, py: p.y, pr: p.r,
             startX: b.x, startY: b.y,
@@ -2033,6 +2310,10 @@
 
     // ڕێکخستنی ورد لە کۆمپیوتەر: تیرەکانی کیبۆرد (Shift = زۆر ورد)
     window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+            if (e.key === 'Enter' && e.target.id === 'chatInput') sendChatInput();
+            return;
+        }
         if (!isMyTurn()) return;
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             const step = (e.shiftKey ? 0.05 : 0.4) * Math.PI / 180;
@@ -2351,6 +2632,12 @@
         sendCheer,
         openQuickChat,
         sendQuickChat,
+        openChat,
+        closeChat,
+        sendChat,
+        sendChatInput,
+        toggleMic,
+        toggleOpponentAudio,
         filterCues,
         openCueModal,
         selectCue,
@@ -2399,8 +2686,8 @@
         resizeCanvas();
         setupHorizontalRack();
         renderLobbyCarousel();
-        render7Slots('p1BallSlots', null);
-        render7Slots('p2BallSlots', null);
+        renderPocketedSlots('p1BallSlots', null);
+        renderPocketedSlots('p2BallSlots', null);
         requestAnimationFrame(loop120FPS);
     });
 })();

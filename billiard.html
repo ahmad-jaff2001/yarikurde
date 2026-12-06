@@ -543,6 +543,124 @@
                 repeating-linear-gradient(180deg, #d1d5db 0 2px, #374151 2px 7px);
             background-size: 100% 100%, 100% 7px;
         }
+
+        /* ===== تۆپە خراوەکان لە ژێر ناو ===== */
+        .balls-dots { gap: 3px; min-height: 16px; }
+        .slot-empty {
+            width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+        }
+        .mini-ball {
+            width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0; position: relative;
+            display: inline-flex; align-items: center; justify-content: center;
+            background:
+                radial-gradient(circle at 34% 28%, rgba(255,255,255,0.8) 0 10%, rgba(255,255,255,0) 32%),
+                radial-gradient(circle at 50% 50%, var(--c) 55%, var(--d) 100%);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+            animation: miniBallIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .mini-ball.stripe {
+            background:
+                radial-gradient(circle at 34% 28%, rgba(255,255,255,0.8) 0 10%, rgba(255,255,255,0) 32%),
+                radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.35) 100%),
+                linear-gradient(180deg, #f8fafc 0 27%, var(--c) 27% 73%, #f8fafc 73%);
+        }
+        .mini-ball i {
+            font-style: normal; font-size: 7px; font-weight: 900; color: #111827; line-height: 1;
+            width: 8.5px; height: 8.5px; border-radius: 50%; background: #fff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        @keyframes miniBallIn { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* ===== دوگمەکانی چات و مایک ===== */
+        .hud-round-btn {
+            width: 36px; height: 36px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            background: rgba(15, 23, 42, 0.85); color: #e2e8f0; font-size: 15px;
+            display: inline-flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+        .hud-round-btn:active { transform: scale(0.92); }
+        .hud-round-btn.on { background: #16a34a; border-color: #86efac; color: #fff; box-shadow: 0 0 14px rgba(34, 197, 94, 0.6); }
+        .hud-round-btn.disabled { opacity: 0.45; }
+
+        /* کاتێک قسە دەکرێت، چوارچێوەی وێنە سەوز دەدرەوشێتەوە */
+        .p-avatar { position: relative; }
+        .p-avatar.speaking { box-shadow: 0 0 0 3px #22c55e, 0 0 18px rgba(34, 197, 94, 0.9) !important; }
+        .p-avatar.mic-on::after {
+            content: '🎤'; position: absolute; bottom: -4px; left: -4px; font-size: 10px;
+            background: #16a34a; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* ===== بڵقی قسە ===== */
+        .p-chip { position: relative; }
+        .floating-speech {
+            position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+            max-width: 220px; width: max-content; z-index: 60; pointer-events: none;
+            background: #ffffff; color: #0f172a; direction: rtl; text-align: center;
+            font-size: 13px; font-weight: 800; line-height: 1.4;
+            padding: 8px 14px; border-radius: 16px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+            animation: bubbleIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: opacity 0.35s, transform 0.35s;
+        }
+        .floating-speech::before {
+            content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+            border: 7px solid transparent; border-top: none; border-bottom-color: #ffffff;
+        }
+        .floating-speech.out { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+        @keyframes bubbleIn { from { opacity: 0; transform: translateX(-50%) scale(0.6); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+
+        /* ===== پەنجەرەی چات ===== */
+        #chatSheet { z-index: 90; }
+        .minimal-hud { position: relative; z-index: 40; }
+        .chat-card {
+            width: 100%; max-width: 560px; max-height: 94%; overflow-y: auto; border-radius: 22px; padding: 12px 14px;
+            background: linear-gradient(180deg, #1e2a5a 0%, #111936 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            display: flex; flex-direction: column; gap: 9px;
+            animation: bubbleIn2 0.25s ease-out;
+        }
+        @keyframes bubbleIn2 { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .chat-head { display: flex; align-items: center; justify-content: space-between; color: #fff; font-size: 15px; font-weight: 900; }
+        .chat-head i { color: #fcd34d; }
+        .chat-x { width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer; background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; }
+        .chat-emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+        .chat-emoji {
+            border: none; cursor: pointer; border-radius: 12px; padding: 5px 0; font-size: 19px; line-height: 1;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .chat-emoji:active, .chat-chip:active { transform: scale(0.93); }
+        .chat-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+        @media (max-width: 480px) and (orientation: portrait) { .pool-stage-root:not(.in-game) .chat-quick { grid-template-columns: 1fr 1fr; } }
+        .chat-chip {
+            border: none; cursor: pointer; border-radius: 12px; padding: 8px 6px; font-family: inherit;
+            background: #2583d6; color: #fff; font-size: 12px; font-weight: 800;
+            box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+        }
+        .chat-input-row { display: flex; gap: 8px; }
+        .chat-input-row input {
+            flex: 1; min-width: 0; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            background: rgba(0, 0, 0, 0.35); color: #fff; padding: 10px 12px; font-size: 13px; font-family: inherit; outline: none;
+        }
+        .chat-input-row input:focus { border-color: #fcd34d; }
+        .chat-send {
+            width: 44px; border: none; border-radius: 12px; cursor: pointer;
+            background: linear-gradient(180deg, #ffd54a, #f2a516); color: #5a3300; font-size: 15px;
+        }
+        .chat-voice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .chat-voice-btn {
+            border: 1.5px solid rgba(255,255,255,0.14); border-radius: 12px; cursor: pointer; font-family: inherit;
+            background: rgba(255, 255, 255, 0.06); color: #e2e8f0; padding: 10px 6px; font-size: 12.5px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .chat-voice-btn.on { background: #16a34a; border-color: #86efac; color: #fff; }
+        .chat-voice-btn:disabled { opacity: 0.45; cursor: default; }
+        .chat-voice-note { font-size: 11px; color: rgba(255,255,255,0.6); text-align: center; }
 </style>
 </head>
 <body>
@@ -555,7 +673,7 @@
         </button>
 
         <div class="players-bar">
-            <div class="p-chip left">
+            <div class="p-chip left" id="leftPlayerHud">
                 <div class="p-meta">
                     <span class="p-name" id="p1NameTxt">تۆ</span>
                     <div class="balls-dots" id="p1BallSlots"></div>
@@ -570,7 +688,7 @@
                 <span id="potPrizeTxt">1,000</span>
             </div>
 
-            <div class="p-chip right">
+            <div class="p-chip right" id="rightPlayerHud">
                 <div class="p-avatar" id="p2AvatarFrame">
                     <img id="p2AvatarImg" src="images.png/Royal-Billiard.png" onerror="this.src='images.png/controller.png'" alt="">
                 </div>
@@ -582,6 +700,12 @@
         </div>
 
         <div style="display:flex; align-items:center; gap:8px;">
+            <button class="hud-round-btn" onclick="Billiard8BP.openChat()" title="چات" aria-label="چات">
+                <i class="fa-solid fa-comment-dots"></i>
+            </button>
+            <button class="hud-round-btn" id="micBtn" onclick="Billiard8BP.toggleMic()" title="مایک" aria-label="مایک">
+                <i class="fa-solid fa-microphone-slash"></i>
+            </button>
             <div class="spin-btn" onclick="Billiard8BP.openSpin()" title="سوڕانی تۆپ">
                 <div class="spin-dot" id="hudSpinDot"></div>
             </div>
@@ -631,6 +755,27 @@
                     <button class="bl-sub" onclick="Billiard8BP.startBot()"><i class="fa-solid fa-robot"></i> دژی بۆت</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- چات و دەنگ -->
+    <div class="overlay-screen" id="chatSheet" onclick="if (event.target === this) Billiard8BP.closeChat()">
+        <div class="chat-card" dir="rtl">
+            <div class="chat-head">
+                <span><i class="fa-solid fa-comment-dots"></i> چات</span>
+                <button type="button" class="chat-x" onclick="Billiard8BP.closeChat()" aria-label="داخستن">✕</button>
+            </div>
+            <div class="chat-emojis" id="chatEmojiRow"></div>
+            <div class="chat-quick" id="chatQuickGrid"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" maxlength="60" placeholder="نامەیەک بنووسە..." autocomplete="off">
+                <button type="button" class="chat-send" onclick="Billiard8BP.sendChatInput()" aria-label="ناردن"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <div class="chat-voice-row">
+                <button type="button" class="chat-voice-btn" id="chatMicToggle" onclick="Billiard8BP.toggleMic()"></button>
+                <button type="button" class="chat-voice-btn on" id="chatSpeakerToggle" onclick="Billiard8BP.toggleOpponentAudio()"></button>
+            </div>
+            <div class="chat-voice-note" id="chatVoiceNote">قسەکردن بە دەنگ تەنها لە یاریی ئۆنڵاین و لەگەڵ هاوڕێدا کار دەکات</div>
         </div>
     </div>
 
