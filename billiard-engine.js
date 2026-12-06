@@ -4,21 +4,21 @@
 
 (function () {
     const TABLES_15 = [
-        { id: 1,  name: '١. دیوەخانی شاهانەی یاری کوردی', currency: 'gold', fee: 1000,     prize: 2000,      img: 'images.png/billiard-table-1.png', felt1: '#c81e1e', felt2: '#7f1111', wood: '#3a1408', gold: '#eab308' },
-        { id: 2,  name: '٢. کۆشکی هەولێر',                currency: 'gold', fee: 2500,     prize: 5000,      img: 'images.png/billiard-table-1.png', felt1: '#15803d', felt2: '#064e3b', wood: '#451a03', gold: '#fbbf24' },
-        { id: 3,  name: '٣. مێزی سلێمانی',                currency: 'gold', fee: 5000,     prize: 10000,     img: 'images.png/billiard-table-1.png', felt1: '#0f766e', felt2: '#134e4a', wood: '#271206', gold: '#fde047' },
-        { id: 4,  name: '٤. دەریای دهۆک',                 currency: 'gold', fee: 15000,    prize: 30000,     img: 'images.png/billiard-table-1.png', felt1: '#1d4ed8', felt2: '#1e3a8a', wood: '#1e1b4b', gold: '#38bdf8' },
-        { id: 5,  name: '٥. قەڵای کەلار',                 currency: 'gold', fee: 50000,    prize: 100000,    img: 'images.png/billiard-table-1.png', felt1: '#b45309', felt2: '#78350f', wood: '#1c1917', gold: '#ffd000' },
-        { id: 6,  name: '٦. ئاگری کەرکووک',               currency: 'gold', fee: 150000,   prize: 300000,    img: 'images.png/billiard-table-1.png', felt1: '#991b1b', felt2: '#450a0a', wood: '#09090b', gold: '#f59e0b' },
-        { id: 7,  name: '٧. زمروودی هەڵەبجە',             currency: 'gold', fee: 400000,   prize: 800000,    img: 'images.png/billiard-table-1.png', felt1: '#047857', felt2: '#022c22', wood: '#312e81', gold: '#34d399' },
-        { id: 8,  name: '٨. پردی زاخۆ',                   currency: 'gold', fee: 1000000,  prize: 2000000,   img: 'images.png/billiard-table-1.png', felt1: '#6d28d9', felt2: '#3b0764', wood: '#2e1065', gold: '#e879f9' },
-        { id: 9,  name: '٩. تاڤگەی سۆران',                currency: 'gold', fee: 2500000,  prize: 5000000,   img: 'images.png/billiard-table-1.png', felt1: '#0369a1', felt2: '#082f49', wood: '#0f172a', gold: '#7dd3fc' },
-        { id: 10, name: '١٠. دەروازەی ڕانیە',             currency: 'gold', fee: 5000000,  prize: 10000000,  img: 'images.png/billiard-table-1.png', felt1: '#4338ca', felt2: '#1e1b4b', wood: '#18181b', gold: '#a5b4fc' },
-        { id: 11, name: '١١. سوڵتانی ئامەد',              currency: 'gold', fee: 10000000, prize: 20000000,  img: 'images.png/billiard-table-1.png', felt1: '#be123c', felt2: '#4c0519', wood: '#1c1917', gold: '#ffd000' },
-        { id: 12, name: '١٢. یاقووتی مەهاباد',            currency: 'diamonds', fee: 100,  prize: 200,       img: 'images.png/billiard-table-1.png', felt1: '#b91c1c', felt2: '#450a0a', wood: '#09090b', gold: '#ffd000' },
-        { id: 13, name: '١٣. ئەفسانەی سنە',               currency: 'diamonds', fee: 500,  prize: 1000,      img: 'images.png/billiard-table-1.png', felt1: '#5b21b6', felt2: '#2e1065', wood: '#0f0724', gold: '#38bdf8' },
-        { id: 14, name: '١٤. ئیمپراتۆری کرماشان',          currency: 'diamonds', fee: 2000, prize: 4000,      img: 'images.png/billiard-table-1.png', felt1: '#0f172a', felt2: '#020617', wood: '#3a1408', gold: '#f59e0b' },
-        { id: 15, name: '١٥. تەختی یاری کوردی VIP',       currency: 'diamonds', fee: 10000,prize: 20000,     img: 'images.png/billiard-table-1.png', felt1: '#7f1d1d', felt2: '#1e0505', wood: '#000000', gold: '#ffd000' }
+        { id: 1,  name: '١. دیوەخانی شاهانەی یاری کوردی', currency: 'gold', fee: 1000,     prize: 2000,      img: 'images.png/blue-table.jpg', felt1: '#c81e1e', felt2: '#7f1111', wood: '#3a1408', gold: '#eab308' },
+        { id: 2,  name: '٢. کۆشکی هەولێر',                currency: 'gold', fee: 2500,     prize: 5000,      img: 'images.png/blue-table.jpg', felt1: '#15803d', felt2: '#064e3b', wood: '#451a03', gold: '#fbbf24' },
+        { id: 3,  name: '٣. مێزی سلێمانی',                currency: 'gold', fee: 5000,     prize: 10000,     img: 'images.png/blue-table.jpg', felt1: '#0f766e', felt2: '#134e4a', wood: '#271206', gold: '#fde047' },
+        { id: 4,  name: '٤. دەریای دهۆک',                 currency: 'gold', fee: 15000,    prize: 30000,     img: 'images.png/blue-table.jpg', felt1: '#1d4ed8', felt2: '#1e3a8a', wood: '#1e1b4b', gold: '#38bdf8' },
+        { id: 5,  name: '٥. قەڵای کەلار',                 currency: 'gold', fee: 50000,    prize: 100000,    img: 'images.png/blue-table.jpg', felt1: '#b45309', felt2: '#78350f', wood: '#1c1917', gold: '#ffd000' },
+        { id: 6,  name: '٦. ئاگری کەرکووک',               currency: 'gold', fee: 150000,   prize: 300000,    img: 'images.png/blue-table.jpg', felt1: '#991b1b', felt2: '#450a0a', wood: '#09090b', gold: '#f59e0b' },
+        { id: 7,  name: '٧. زمروودی هەڵەبجە',             currency: 'gold', fee: 400000,   prize: 800000,    img: 'images.png/blue-table.jpg', felt1: '#047857', felt2: '#022c22', wood: '#312e81', gold: '#34d399' },
+        { id: 8,  name: '٨. پردی زاخۆ',                   currency: 'gold', fee: 1000000,  prize: 2000000,   img: 'images.png/blue-table.jpg', felt1: '#6d28d9', felt2: '#3b0764', wood: '#2e1065', gold: '#e879f9' },
+        { id: 9,  name: '٩. تاڤگەی سۆران',                currency: 'gold', fee: 2500000,  prize: 5000000,   img: 'images.png/blue-table.jpg', felt1: '#0369a1', felt2: '#082f49', wood: '#0f172a', gold: '#7dd3fc' },
+        { id: 10, name: '١٠. دەروازەی ڕانیە',             currency: 'gold', fee: 5000000,  prize: 10000000,  img: 'images.png/blue-table.jpg', felt1: '#4338ca', felt2: '#1e1b4b', wood: '#18181b', gold: '#a5b4fc' },
+        { id: 11, name: '١١. سوڵتانی ئامەد',              currency: 'gold', fee: 10000000, prize: 20000000,  img: 'images.png/blue-table.jpg', felt1: '#be123c', felt2: '#4c0519', wood: '#1c1917', gold: '#ffd000' },
+        { id: 12, name: '١٢. یاقووتی مەهاباد',            currency: 'diamonds', fee: 100,  prize: 200,       img: 'images.png/blue-table.jpg', felt1: '#b91c1c', felt2: '#450a0a', wood: '#09090b', gold: '#ffd000' },
+        { id: 13, name: '١٣. ئەفسانەی سنە',               currency: 'diamonds', fee: 500,  prize: 1000,      img: 'images.png/blue-table.jpg', felt1: '#5b21b6', felt2: '#2e1065', wood: '#0f0724', gold: '#38bdf8' },
+        { id: 14, name: '١٤. ئیمپراتۆری کرماشان',          currency: 'diamonds', fee: 2000, prize: 4000,      img: 'images.png/blue-table.jpg', felt1: '#0f172a', felt2: '#020617', wood: '#3a1408', gold: '#f59e0b' },
+        { id: 15, name: '١٥. تەختی یاری کوردی VIP',       currency: 'diamonds', fee: 10000,prize: 20000,     img: 'images.png/blue-table.jpg', felt1: '#7f1d1d', felt2: '#1e0505', wood: '#000000', gold: '#ffd000' }
     ];
 
     const CUE_STICKS = [
@@ -86,19 +86,62 @@
     const LOGICAL_W = TABLE_W + TRACK_AREA_W;
     const LOGICAL_H = TABLE_H;
 
-    const RAIL_X = 40;
-    const RAIL_Y = 44;
-    const BALL_R = 11.4;
-    const POCKET_R = 25;
+    // ===== ئەندازەی مێز بەپێی وێنەی blue-table.jpg (وێنەکە ستوونییە و بە ئاسۆیی دەکێشرێت) =====
+    // پێوانەکان بە ڕێژەی وێنەکە (u = x/پانی، v = y/درێژی) و دواتر: X = v * TABLE_W ، Y = u * TABLE_H
+    const IMG_NOSE = { left: 76 / 563, right: 502 / 563, top: 62 / 1000, bottom: 937 / 1000 };
+    const PLAY_X0 = IMG_NOSE.top * TABLE_W;
+    const PLAY_X1 = IMG_NOSE.bottom * TABLE_W;
+    const PLAY_Y0 = IMG_NOSE.left * TABLE_H;
+    const PLAY_Y1 = IMG_NOSE.right * TABLE_H;
+    const PLAY_MID_X = (PLAY_X0 + PLAY_X1) / 2;
+    const PLAY_MID_Y = (PLAY_Y0 + PLAY_Y1) / 2;
+    const RAIL_X = PLAY_X0;
+    const RAIL_Y = PLAY_Y0;
+    const BALL_R = 8.8;
+    const POCKET_R = 18.5;
 
+    function imgPt(u, v) { return { x: v * TABLE_W, y: u * TABLE_H }; }
     const POCKETS = [
-     { x: 42, y: 46 },
-     { x: TABLE_W / 2, y: 41 },
-     { x: TABLE_W - 42, y: 46 },
-     { x: 42, y: TABLE_H - 46 },
-     { x: TABLE_W / 2, y: TABLE_H - 41 },
-     { x: TABLE_W - 42, y: TABLE_H - 46 }
- ];
+        { ...imgPt(63.6 / 563, 56.3 / 1000),  r: 18.5, side: false },
+        { ...imgPt(49.5 / 563, 499.7 / 1000), r: 16.5, side: true },
+        { ...imgPt(63.5 / 563, 942.9 / 1000), r: 18.5, side: false },
+        { ...imgPt(509.4 / 563, 57.5 / 1000), r: 18.5, side: false },
+        { ...imgPt(523.5 / 563, 499.7 / 1000), r: 16.5, side: true },
+        { ...imgPt(509.5 / 563, 941.8 / 1000), r: 18.5, side: false }
+    ];
+
+    // لێوارەکان (Cushions) وەک هێڵ: تۆپ لە هەر خاڵێکی هێڵەکە یان کۆتاییەکەی (Jaw) دەدرێتەوە
+    const CORNER_GAP = 24;   // دووری دەستپێکی لێوار لە گۆشەی مێز
+    const SIDE_GAP = 18;     // نیوەی پانی دەمی کونی ناوەڕاست
+    const JAW = 7;
+    const CUSHIONS = (() => {
+        const X0 = PLAY_X0, X1 = PLAY_X1, Y0 = PLAY_Y0, Y1 = PLAY_Y1, M = POCKETS[1].x;
+        const s = [];
+        const add = (ax, ay, bx, by) => s.push({ ax, ay, bx, by });
+        // لێوارە کورتەکان (چەپ و ڕاست)
+        add(X0, Y0 + CORNER_GAP, X0, Y1 - CORNER_GAP);
+        add(X1, Y0 + CORNER_GAP, X1, Y1 - CORNER_GAP);
+        // لێوارە درێژەکان (هەر یەکە دوو پارچە)
+        add(X0 + CORNER_GAP, Y0, M - SIDE_GAP, Y0);
+        add(M + SIDE_GAP, Y0, X1 - CORNER_GAP, Y0);
+        add(X0 + CORNER_GAP, Y1, M - SIDE_GAP, Y1);
+        add(M + SIDE_GAP, Y1, X1 - CORNER_GAP, Y1);
+        // شەویلگەی کونە گۆشەییەکان
+        add(X0, Y0 + CORNER_GAP, X0 - JAW, Y0 + CORNER_GAP - JAW);
+        add(X0 + CORNER_GAP, Y0, X0 + CORNER_GAP - JAW, Y0 - JAW);
+        add(X1, Y0 + CORNER_GAP, X1 + JAW, Y0 + CORNER_GAP - JAW);
+        add(X1 - CORNER_GAP, Y0, X1 - CORNER_GAP + JAW, Y0 - JAW);
+        add(X0, Y1 - CORNER_GAP, X0 - JAW, Y1 - CORNER_GAP + JAW);
+        add(X0 + CORNER_GAP, Y1, X0 + CORNER_GAP - JAW, Y1 + JAW);
+        add(X1, Y1 - CORNER_GAP, X1 + JAW, Y1 - CORNER_GAP + JAW);
+        add(X1 - CORNER_GAP, Y1, X1 - CORNER_GAP + JAW, Y1 + JAW);
+        // شەویلگەی کونەکانی ناوەڕاست
+        add(M - SIDE_GAP, Y0, M - SIDE_GAP + 3, Y0 - 9);
+        add(M + SIDE_GAP, Y0, M + SIDE_GAP - 3, Y0 - 9);
+        add(M - SIDE_GAP, Y1, M - SIDE_GAP + 3, Y1 + 9);
+        add(M + SIDE_GAP, Y1, M + SIDE_GAP - 3, Y1 + 9);
+        return s;
+    })();
 
     const imageCache = {};
     function getImg(src) {
@@ -347,7 +390,7 @@
     function triggerHaptic(type, intensity = 1) {
         try {
             const p = Math.min(1, Math.max(0.1, intensity));
-            if (navigator.vibrate) {
+            if (navigator.vibrate && !(window.YariSound && !YariSound.vibrateOn())) {
                 if (type === 'strike') {
                     const ms = Math.round(16 + p * 38);
                     navigator.vibrate([ms, 18, Math.round(ms * 0.45)]);
@@ -385,9 +428,9 @@
     }
 
     function playSfx(type, intensity = 1) {
-        if (!soundOn) return;
+        if (!soundOn || (window.YariSound && !YariSound.sfxOn())) return;
         try {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioCtx = (window.YariSound && YariSound.ctx()) || audioCtx || new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const now = audioCtx.currentTime;
             const vol = Math.min(1, Math.max(0.05, intensity));
@@ -491,12 +534,9 @@
         if (!holder) return;
         const isPortraitRotated = window.innerHeight > window.innerWidth;
 
-        const maxW = isPortraitRotated
-            ? Math.max(holder.clientHeight, window.innerHeight * 0.86)
-            : holder.clientWidth - 4;
-        const maxH = isPortraitRotated
-            ? Math.max(holder.clientWidth, window.innerWidth * 0.80)
-            : holder.clientHeight - 4;
+        // لە دۆخی ستووندا تەنها canvas ەکە ٩٠ پلە دەسووڕێت، بۆیە پانی و درێژی ئاڵوگۆڕ دەکرێن
+        const maxW = isPortraitRotated ? holder.clientHeight - 4 : holder.clientWidth - 4;
+        const maxH = isPortraitRotated ? holder.clientWidth - 4 : holder.clientHeight - 4;
         if (maxW <= 10 || maxH <= 10) return;
 
         const aspect = LOGICAL_W / LOGICAL_H;
@@ -524,8 +564,8 @@
 
         balls.push({
             num: 0,
-            x: RAIL_X + (TABLE_W - RAIL_X * 2) * 0.25,
-            y: TABLE_H / 2,
+            x: PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25,
+            y: PLAY_MID_Y,
             vx: 0, vy: 0,
             rollPhase: 0,
             rollAngle: 0,
@@ -534,8 +574,8 @@
             pocketed: false
         });
 
-        const apexX = RAIL_X + (TABLE_W - RAIL_X * 2) * 0.74;
-        const apexY = TABLE_H / 2;
+        const apexX = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.72;
+        const apexY = PLAY_MID_Y;
         const colDx = BALL_R * Math.sqrt(3) + 0.35;
         const rowDy = BALL_R * 2 + 0.35;
 
@@ -996,8 +1036,8 @@
                 cb.pocketed = false;
                 cb.sinking = null;
                 cb.vx = 0; cb.vy = 0;
-                cb.x = RAIL_X + (TABLE_W - RAIL_X * 2) * 0.25;
-                cb.y = TABLE_H / 2;
+                cb.x = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25;
+                cb.y = PLAY_MID_Y;
             }
         } else if (!shotFirstHitBall) {
             foul = true;
@@ -1066,6 +1106,20 @@
         }
     }
 
+    // ئایا هێڵی نێوان دوو خاڵ لە تۆپەکانی تر پاکە؟
+    function isPathClear(ax, ay, bx, by, ignore) {
+        const ex = bx - ax, ey = by - ay;
+        const len2 = ex * ex + ey * ey || 1;
+        for (const o of balls) {
+            if (o.pocketed || ignore.includes(o.num)) continue;
+            let tt = ((o.x - ax) * ex + (o.y - ay) * ey) / len2;
+            if (tt <= 0 || tt >= 1) continue;
+            const qx = ax + ex * tt, qy = ay + ey * tt;
+            if (Math.hypot(o.x - qx, o.y - qy) < BALL_R * 2.05) return false;
+        }
+        return true;
+    }
+
     function runAiTurn() {
         if (!matchActive || isMoving || currentTurn !== 2) return;
         const cb = getCueBall();
@@ -1079,35 +1133,45 @@
         }
         if (!targets.length) return;
 
-        let bestAng = 0;
-        let bestVal = -Infinity;
-
-        targets.forEach(t => {
+        let best = null;
+        targets.forEach(tb => {
             POCKETS.forEach(p => {
-                const dxP = p.x - t.x;
-                const dyP = p.y - t.y;
+                const dxP = p.x - tb.x;
+                const dyP = p.y - tb.y;
                 const dP = Math.hypot(dxP, dyP) || 1;
                 const ux = dxP / dP;
                 const uy = dyP / dP;
 
-                const gx = t.x - ux * (BALL_R * 2);
-                const gy = t.y - uy * (BALL_R * 2);
-
+                // خاڵی لێدان (Ghost Ball)
+                const gx = tb.x - ux * (BALL_R * 2);
+                const gy = tb.y - uy * (BALL_R * 2);
                 const dxC = gx - cb.x;
                 const dyC = gy - cb.y;
                 const dC = Math.hypot(dxC, dyC) || 1;
                 const align = (dxC / dC) * ux + (dyC / dC) * uy;
+                if (align < 0.2) return; // گۆشەی بڕین زۆر تیژە
 
-                const val = align * 130 - dP * 0.12 - dC * 0.08;
-                if (val > bestVal) {
-                    bestVal = val;
-                    bestAng = Math.atan2(dyC, dxC);
+                const clearToGhost = isPathClear(cb.x, cb.y, gx, gy, [0, tb.num]);
+                const clearToPocket = isPathClear(tb.x, tb.y, p.x, p.y, [0, tb.num]);
+                let val = align * 120 - dP * 0.09 - dC * 0.05 + (p.side ? -12 * (1 - Math.abs(ux)) : 0);
+                if (!clearToGhost) val -= 160;
+                if (!clearToPocket) val -= 120;
+
+                if (!best || val > best.val) {
+                    const power = Math.max(0.32, Math.min(0.95, 0.3 + (dC + dP) / 950 + (1 - align) * 0.3));
+                    best = { val, ang: Math.atan2(dyC, dxC), power };
                 }
             });
         });
 
-        aimAngle = bestAng + (Math.random() - 0.5) * 0.03;
-        launchShot(0.58 + Math.random() * 0.28, false);
+        if (!best) {
+            // هیچ لێدانێکی باش نییە: ڕاستەوخۆ لە نزیکترین تۆپی خۆی بدات
+            const tb = targets.slice().sort((a, b2) => Math.hypot(a.x - cb.x, a.y - cb.y) - Math.hypot(b2.x - cb.x, b2.y - cb.y))[0];
+            best = { ang: Math.atan2(tb.y - cb.y, tb.x - cb.x), power: 0.55 };
+        }
+
+        aimAngle = best.ang + (Math.random() - 0.5) * 0.018;
+        launchShot(best.power, false);
     }
 
     function finishGame(winnerNum, msg) {
@@ -1158,10 +1222,6 @@
         if (!isMoving) return;
 
         const STEPS = 8;
-        const minX = RAIL_X + BALL_R;
-        const maxX = TABLE_W - RAIL_X - BALL_R;
-        const minY = RAIL_Y + BALL_R;
-        const maxY = TABLE_H - RAIL_Y - BALL_R;
 
         for (let s = 0; s < STEPS; s++) {
             for (const b of balls) {
@@ -1191,66 +1251,69 @@
                 b.vx *= Math.pow(friction, 1 / STEPS);
                 b.vy *= Math.pow(friction, 1 / STEPS);
 
-                // ڕاکێشانی لێواری کونەکان و کەوتنەخوارەوەی سروشتی (Pocket Lip & Gravity Drop)
-                for (const p of POCKETS) {
-                    const pdx = p.x - b.x;
-                    const pdy = p.y - b.y;
-                    const pDist = Math.hypot(pdx, pdy);
-
-                    // کاتێک تۆپەکە دەگاتە لێواری کونەکە، بەرەو ناوەوە خلۆر دەبێتەوە
-                 if (pDist < POCKET_R + 4 && pDist >= POCKET_R * 0.82) {
-                     const pull = 0.095 * (1 - pDist / (POCKET_R + 4));
-                     b.vx += (pdx / (pDist || 1)) * pull;
-                     b.vy += (pdy / (pDist || 1)) * pull;
-                 }
-
-                 // کاتێک تۆپەکە دەگاتە ناو قووڵایی کونەکە، دەست دەکات بە کەوتنەخوارەوە
-                 if (pDist < POCKET_R * 0.82) {
-                        b.pocketed = true;
-                        b.sinking = {
-                            px: p.x,
-                            py: p.y,
-                            startX: b.x,
-                            startY: b.y,
-                            vx: b.vx * 0.35,
-                            vy: b.vy * 0.35,
-                            t: 0
-                        };
-                        b.vx = 0;
-                        b.vy = 0;
-                        playSfx('pocket', 0.95);
-                        triggerHaptic('pocket', 1);
-                        if (b.num === 0) {
-                            cueBallPocketed = true;
-                        } else {
-                            shotPocketedBalls.push(b.num);
-                            tubeBalls.push({ num: b.num, progress: 0 });
+                // لێدانی لێوارەکان (هێڵ + شەویلگە) — دەمی کونەکان کراوەن
+                for (const c of CUSHIONS) {
+                    const ex = c.bx - c.ax, ey = c.by - c.ay;
+                    const len2 = ex * ex + ey * ey || 1;
+                    let tt = ((b.x - c.ax) * ex + (b.y - c.ay) * ey) / len2;
+                    tt = tt < 0 ? 0 : (tt > 1 ? 1 : tt);
+                    const qx = c.ax + ex * tt, qy = c.ay + ey * tt;
+                    const ddx = b.x - qx, ddy = b.y - qy;
+                    const d = Math.hypot(ddx, ddy);
+                    if (d > 0 && d < BALL_R) {
+                        const nx = ddx / d, ny = ddy / d;
+                        b.x = qx + nx * BALL_R;
+                        b.y = qy + ny * BALL_R;
+                        const vn = b.vx * nx + b.vy * ny;
+                        if (vn < 0) {
+                            const tx = -ny, ty = nx;
+                            const vt = b.vx * tx + b.vy * ty;
+                            const e = 0.8;
+                            b.vx = (-vn * e) * nx + vt * 0.97 * tx;
+                            b.vy = (-vn * e) * ny + vt * 0.97 * ty;
+                            const rInt = Math.min(1, Math.abs(vn) / 14);
+                            if (rInt > 0.04) { playSfx('rail', rInt); triggerHaptic('rail', rInt); }
                         }
-                        break;
                     }
                 }
-               
-                if (b.pocketed) continue;
 
-                if (b.x < minX) {
-                    b.x = minX; b.vx = -b.vx * 0.83;
-                    const rInt = Math.abs(b.vx) / 14;
-                    playSfx('rail', rInt); triggerHaptic('rail', rInt);
+                // کەوتنە ناو کون: کاتێک تۆپ لە هێڵی لێوار تێدەپەڕێت (تەنها لە دەمی کونەوە دەکرێت) یان دەگاتە ناوەڕاستی کون
+                const beyond = Math.max(PLAY_X0 - b.x, b.x - PLAY_X1, PLAY_Y0 - b.y, b.y - PLAY_Y1);
+                let nearest = POCKETS[0], nearestD = Infinity;
+                for (const p of POCKETS) {
+                    const pd = Math.hypot(p.x - b.x, p.y - b.y);
+                    if (pd < nearestD) { nearestD = pd; nearest = p; }
                 }
-                if (b.x > maxX) {
-                    b.x = maxX; b.vx = -b.vx * 0.83;
-                    const rInt = Math.abs(b.vx) / 14;
-                    playSfx('rail', rInt); triggerHaptic('rail', rInt);
+                if (beyond > 0) {
+                    // ڕاکێشانی نەرم بەرەو ناو کون کاتێک تۆپ لە دەمی کونەکەدایە
+                    const pull = 0.06;
+                    b.vx += ((nearest.x - b.x) / (nearestD || 1)) * pull;
+                    b.vy += ((nearest.y - b.y) / (nearestD || 1)) * pull;
                 }
-                if (b.y < minY) {
-                    b.y = minY; b.vy = -b.vy * 0.83;
-                    const rInt = Math.abs(b.vy) / 14;
-                    playSfx('rail', rInt); triggerHaptic('rail', rInt);
-                }
-                if (b.y > maxY) {
-                    b.y = maxY; b.vy = -b.vy * 0.83;
-                    const rInt = Math.abs(b.vy) / 14;
-                    playSfx('rail', rInt); triggerHaptic('rail', rInt);
+                if (nearestD < nearest.r * 0.72 || beyond > BALL_R * 0.55) {
+                    const p = nearest;
+                    b.pocketed = true;
+                    b.sinking = {
+                        px: p.x,
+                        py: p.y,
+                        pr: p.r,
+                        startX: b.x,
+                        startY: b.y,
+                        vx: b.vx * 0.35,
+                        vy: b.vy * 0.35,
+                        t: 0
+                    };
+                    b.vx = 0;
+                    b.vy = 0;
+                    playSfx('pocket', 0.95);
+                    triggerHaptic('pocket', 1);
+                    if (b.num === 0) {
+                        cueBallPocketed = true;
+                    } else {
+                        shotPocketedBalls.push(b.num);
+                        tubeBalls.push({ num: b.num, progress: 0 });
+                    }
+                    continue;
                 }
             }
 
@@ -1281,8 +1344,9 @@
                             if (!shotFirstHitBall && (b1.num === 0 || b2.num === 0)) {
                                 shotFirstHitBall = b1.num === 0 ? b2.num : b1.num;
                             }
-                            b1.vx -= p * nx; b1.vy -= p * ny;
-                            b2.vx += p * nx; b2.vy += p * ny;
+                            const pe = p * 0.975;
+                            b1.vx -= pe * nx; b1.vy -= pe * ny;
+                            b2.vx += pe * nx; b2.vy += pe * ny;
 
                             const impactRatio = Math.min(1, p / 13);
                             b1.hitFlash = Math.max(b1.hitFlash || 0, impactRatio);
@@ -1346,10 +1410,13 @@
         const tableImg = getImg(selectedTable.img);
         if (tableImg && tableImg.complete && tableImg.naturalWidth > 0) {
             ctx.save();
-            ctx.beginPath();
-            ctx.roundRect(0, 0, TABLE_W, TABLE_H, 16);
-            ctx.clip();
-            ctx.drawImage(tableImg, 0, 0, TABLE_W, TABLE_H);
+            if (tableImg.naturalHeight > tableImg.naturalWidth) {
+                // وێنەی ستوونی: x/y ئاڵوگۆڕ دەکرێن تا لەگەڵ ئەندازەی مێزەکە یەک بگرێتەوە
+                ctx.transform(0, TABLE_H / tableImg.naturalWidth, TABLE_W / tableImg.naturalHeight, 0, 0, 0);
+                ctx.drawImage(tableImg, 0, 0);
+            } else {
+                ctx.drawImage(tableImg, 0, 0, TABLE_W, TABLE_H);
+            }
             ctx.restore();
         } else {
             ctx.fillStyle = selectedTable.wood;
@@ -1357,26 +1424,26 @@
             ctx.roundRect(0, 0, TABLE_W, TABLE_H, 16);
             ctx.fill();
             ctx.fillStyle = selectedTable.felt1;
-            ctx.fillRect(RAIL_X, RAIL_Y, TABLE_W - RAIL_X * 2, TABLE_H - RAIL_Y * 2);
+            ctx.fillRect(PLAY_X0, PLAY_Y0, PLAY_X1 - PLAY_X0, PLAY_Y1 - PLAY_Y0);
         }
 
-        const headX = RAIL_X + (TABLE_W - RAIL_X * 2) * 0.25;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 1.2;
+        const headX = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(headX, RAIL_Y);
-        ctx.lineTo(headX, TABLE_H - RAIL_Y);
+        ctx.moveTo(headX, PLAY_Y0);
+        ctx.lineTo(headX, PLAY_Y1);
         ctx.stroke();
 
         // قووڵایی تاریکی ٦ کونەکەی سەر مێزەکە لە ژێر تۆپەکانەوە
-        for (const p of POCKETS) {
-            const pg = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, POCKET_R - 1);
+        if (!(tableImg && tableImg.complete && tableImg.naturalWidth > 0)) for (const p of POCKETS) {
+            const pg = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r - 1);
             pg.addColorStop(0, '#000000');
             pg.addColorStop(0.75, 'rgba(0, 0, 0, 0.94)');
             pg.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = pg;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, POCKET_R - 1, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, p.r - 1, 0, Math.PI * 2);
             ctx.fill();
         }
 
@@ -1397,7 +1464,7 @@
 
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(b.sinking.px, b.sinking.py, POCKET_R - 1, 0, Math.PI * 2);
+                ctx.arc(b.sinking.px, b.sinking.py, (b.sinking.pr || POCKET_R) + 2, 0, Math.PI * 2);
                 ctx.clip();
 
                 draw3DBall(b.num, sx, sy, sr, b);
@@ -1646,8 +1713,8 @@
 
         let closest = 1000;
         let hitBall = null;
-        const minX = RAIL_X + BALL_R, maxX = TABLE_W - RAIL_X - BALL_R;
-        const minY = RAIL_Y + BALL_R, maxY = TABLE_H - RAIL_Y - BALL_R;
+        const minX = PLAY_X0 + BALL_R, maxX = PLAY_X1 - BALL_R;
+        const minY = PLAY_Y0 + BALL_R, maxY = PLAY_Y1 - BALL_R;
 
         if (dx > 0.0001) closest = Math.min(closest, (maxX - cb.x) / dx);
         if (dx < -0.0001) closest = Math.min(closest, (minX - cb.x) / dx);
@@ -1821,8 +1888,8 @@
         if (!cb) return;
 
         if (draggingCueBall) {
-            const nx = Math.min(TABLE_W - RAIL_X - BALL_R - 2, Math.max(RAIL_X + BALL_R + 2, pos.x));
-            const ny = Math.min(TABLE_H - RAIL_Y - BALL_R - 2, Math.max(RAIL_Y + BALL_R + 2, pos.y));
+            const nx = Math.min(PLAY_X1 - BALL_R - 2, Math.max(PLAY_X0 + BALL_R + 2, pos.x));
+            const ny = Math.min(PLAY_Y1 - BALL_R - 2, Math.max(PLAY_Y0 + BALL_R + 2, pos.y));
             const hit = balls.some(b => !b.pocketed && b.num !== 0 && Math.hypot(b.x - nx, b.y - ny) < BALL_R * 2.1);
             if (!hit) { cb.x = nx; cb.y = ny; }
             return;
@@ -1869,10 +1936,7 @@
         if (!isMyTurn()) return;
         const pt = e.touches ? e.touches[0] : e;
         const rect = pRail.getBoundingClientRect();
-        const isPortraitRotated = window.innerHeight > window.innerWidth;
-        const ratio = isPortraitRotated
-            ? 1 - (pt.clientX - rect.left) / rect.width
-            : (pt.clientY - rect.top) / rect.height;
+        const ratio = (pt.clientY - rect.top) / rect.height;
         setPowerVisual(ratio);
     }
 
@@ -1906,8 +1970,8 @@
         const vx = (pt.clientX - rect.left) / rect.width - 0.5;
         const vy = (pt.clientY - rect.top) / rect.height - 0.5;
 
-        const nx = isPortraitRotated ? vy * 2 : vx * 2;
-        const ny = isPortraitRotated ? -vx * 2 : vy * 2;
+        const nx = vx * 2;
+        const ny = vy * 2;
         const d = Math.hypot(nx, ny);
         const clamped = d > 0.78 ? 0.78 / d : 1;
 
@@ -2076,8 +2140,21 @@
         document.getElementById('soundToggleMenuBtn').innerText = soundOn ? '🔊 دەنگ: کراوەیە' : '🔇 دەنگ: بێدەنگە';
     }
 
-    function loop120FPS() {
-        stepPhysics();
+    // فیزیا بە خێرایی جێگیر (٦٠ جار لە چرکەیەکدا) — لە هەموو شاشەیەک یەک خێرایی و یەک ئەنجام
+    const PHYS_TICK_MS = 1000 / 60;
+    let physLastTs = 0;
+    let physAcc = 0;
+    function loop120FPS(ts) {
+        if (typeof ts !== 'number') ts = performance.now();
+        if (!physLastTs) physLastTs = ts;
+        physAcc += Math.min(100, ts - physLastTs);
+        physLastTs = ts;
+        let n = 0;
+        while (physAcc >= PHYS_TICK_MS && n < 6) {
+            stepPhysics();
+            physAcc -= PHYS_TICK_MS;
+            n++;
+        }
         drawScene();
         requestAnimationFrame(loop120FPS);
     }
@@ -2100,7 +2177,13 @@
         selectCue,
         openPauseMenu: () => document.getElementById('pauseModal').classList.add('open'),
         openSpinModal: () => document.getElementById('spinModal').classList.add('open'),
-        resetSpin
+        resetSpin,
+        // ناوەکانی ناو billiard.html (پێشتر بوونیان نەبوو و دوگمەکان کاریان نەدەکرد)
+        startOnline: () => startOnlineMatch(),
+        startPrivate: () => openPrivateRoom(),
+        startBot: () => startBotMatch(),
+        openSpin: () => document.getElementById('spinModal').classList.add('open'),
+        openPause: () => document.getElementById('pauseModal').classList.add('open')
     };
 
     window.addEventListener('DOMContentLoaded', () => {

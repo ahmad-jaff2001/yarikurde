@@ -48,15 +48,18 @@
             overflow: hidden;
         }
 
+        /* مۆبایلی ستوونی: پەڕەکە ناسووڕێت، تەنها مێزەکە ستوونی دەکرێت (وەک 8 Ball Pool) */
         @media (orientation: portrait) {
-            .pool-stage-root {
-                width: 100dvh;
-                height: 100vw;
-                top: 0;
-                left: 100vw;
-                transform: rotate(90deg);
-                transform-origin: top left;
+            .table-workspace { padding: 4px 10px 14px; gap: 10px; align-items: stretch; }
+            .canvas-center-wrap { height: auto; align-self: stretch; }
+            #poolCanvas {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%) rotate(90deg);
             }
+            .sleek-power-rail { align-self: center; height: 55%; max-height: 380px; }
+            .subtle-rule-toast { z-index: 5; }
         }
 
         /* ================= ١. شریتی سەرەوەی زۆر سادە و شوشەیی ================= */
@@ -547,6 +550,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="sound-engine.js"></script>
 <script src="online-engine.js"></script>
 <script src="wallet-engine.js"></script>
 <script src="billiard-engine.js"></script>
