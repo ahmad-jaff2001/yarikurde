@@ -928,9 +928,16 @@
         }).join('');
     }
 
+    // پەیامی سەر مێز دوای ٢.٥ چرکە ون دەبێت تا مێزەکە دانەپۆشێت
+    let toastTimer = null;
     function showToast(msg) {
         const el = byId('gameStatusToast');
-        if (el) el.innerText = msg;
+        if (!el) return;
+        el.innerText = msg;
+        el.style.transition = 'opacity 0.3s';
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
     }
 
     function showSpeechBubble(side, text) {
