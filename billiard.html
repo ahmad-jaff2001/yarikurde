@@ -48,19 +48,17 @@
             overflow: hidden;
         }
 
-        /* مۆبایلی ستوونی: پەڕەکە ناسووڕێت، تەنها مێزەکە ستوونی دەکرێت (وەک 8 Ball Pool) */
-        @media (orientation: portrait) {
-            .table-workspace { padding: 4px 10px 14px; gap: 10px; align-items: stretch; }
-            .canvas-center-wrap { height: auto; align-self: stretch; }
-            #poolCanvas {
-                position: absolute;
-                left: 50%;
-                top: 50%;
-                transform: translate(-50%, -50%) rotate(90deg);
-            }
-            .sleek-power-rail { align-self: center; height: 55%; max-height: 380px; }
-            .subtle-rule-toast { z-index: 5; }
+        /* مێزی بلیارد هەمیشە ستوونییە (لە مۆبایل و کۆمپیوتەر) — تەنها canvas ەکە دەسووڕێت */
+        .table-workspace { padding: 4px 10px 14px; gap: 10px; align-items: stretch; }
+        .canvas-center-wrap { height: auto; align-self: stretch; }
+        #poolCanvas {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) rotate(90deg);
         }
+        .sleek-power-rail { align-self: center; height: 55%; max-height: 380px; }
+        .subtle-rule-toast { z-index: 5; }
 
         /* ================= ١. شریتی سەرەوەی زۆر سادە و شوشەیی ================= */
         .minimal-hud {
@@ -419,7 +417,101 @@
             transform: translate(-50%, -50%);
             pointer-events: none;
         }
-    </style>
+    
+        /* ===== شاشەی هەڵبژاردنی مێز: هەمان دیزاینی لودۆ ===== */
+        #lobbyModal {
+            padding: 0;
+            backdrop-filter: none;
+            background-color: #1b1446;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 14%, rgba(255,255,255,0.55) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 78% 9%, rgba(255,255,255,0.45) 50%, transparent 51%),
+                radial-gradient(1px 1px at 33% 30%, rgba(255,255,255,0.5) 50%, transparent 51%),
+                radial-gradient(1px 1px at 88% 34%, rgba(255,255,255,0.4) 50%, transparent 51%),
+                linear-gradient(180deg, #2a1a6e 0%, #1e3a8a 45%, #0e7490 100%);
+            align-items: stretch;
+            overflow-y: auto;
+        }
+        #lobbyModal .bl-lobby {
+            max-width: 440px; margin: 0 auto; min-height: 100%;
+            background: none; border: none; box-shadow: none; border-radius: 0;
+            padding: 14px 16px 28px;
+            display: flex; flex-direction: column; gap: 16px;
+        }
+        .bl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .bl-icon-btn {
+            width: 40px; height: 40px; border-radius: 12px; border: none; cursor: pointer;
+            background: rgba(255,255,255,0.12); color: #fff; font-size: 16px;
+        }
+        .bl-title { font-size: 18px; font-weight: 900; color: #fff; }
+        .bl-wallet {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(10, 20, 60, 0.55); border-radius: 999px; padding: 4px 4px 4px 12px;
+            color: #fff; font-size: 14px; font-weight: 900;
+        }
+        .coin-plus {
+            width: 28px; height: 28px; border-radius: 9px; border: none; cursor: pointer;
+            background: linear-gradient(180deg, #ffd54a, #f2a516); color: #5a3300;
+            font-size: 18px; font-weight: 900; line-height: 1; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18);
+        }
+        .coin-simple, .gem-simple {
+            display: inline-block; width: 18px; height: 18px; flex-shrink: 0; vertical-align: middle;
+        }
+        .coin-simple {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe27a'/%3E%3Cstop offset='1' stop-color='%23c97a06'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd23f'/%3E%3Cstop offset='1' stop-color='%23f0a000'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='34' r='28' fill='%23a85d00'/%3E%3Ccircle cx='32' cy='31' r='28' fill='url(%23r)'/%3E%3Ccircle cx='32' cy='31' r='21' fill='url(%23f)' stroke='%23d98a00' stroke-width='2'/%3E%3Cpath d='M32 18l3.6 8.2 8.9.8-6.8 5.9 2 8.7L32 37.1l-7.7 4.5 2-8.7-6.8-5.9 8.9-.8z' fill='%23fff3c4' stroke='%23c47f00' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cellipse cx='24' cy='19' rx='9' ry='4' fill='%23ffffff' opacity='.45' transform='rotate(-20 24 19)'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        .gem-simple {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='15,10 49,10 60,25 32,58 4,25' fill='%230ea5e9' stroke='%23e0f2fe' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpolygon points='15,10 49,10 43,25 21,25' fill='%23bae6fd'/%3E%3Cpolygon points='21,25 43,25 32,58' fill='%237dd3fc'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        .coin-lg { width: 26px; height: 26px; }
+
+        .bl-section-title { text-align: center; font-size: 16px; font-weight: 900; color: #fff; }
+
+        .bl-pick { display: flex; align-items: center; gap: 10px; direction: ltr; }
+        .bl-arrow {
+            width: 46px; height: 46px; border-radius: 12px; border: none; cursor: pointer; flex-shrink: 0;
+            background: linear-gradient(180deg, #ffd54a, #f2a516); color: #fff;
+            font-size: 24px; font-weight: 900; line-height: 1; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+        .bl-arrow[disabled] { background: linear-gradient(180deg, #e5e7eb, #9ca3af); color: #6b7280; opacity: 0.55; cursor: default; }
+        .bl-card {
+            flex: 1; direction: rtl; min-width: 0;
+            background: rgba(30, 64, 140, 0.55); border-radius: 20px; padding: 16px 14px;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
+        }
+        .bl-thumb {
+            width: 86px; height: 153px; border-radius: 10px; object-fit: cover;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+        }
+        .bl-name { font-size: 17px; font-weight: 900; color: #fff; text-align: center; }
+        .bl-fee {
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+            background: rgba(8, 30, 70, 0.65); border-radius: 14px; padding: 10px;
+            font-size: 22px; font-weight: 900; color: #fff;
+        }
+        .bl-prize { font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,0.75); display: flex; align-items: center; gap: 6px; }
+        .bl-prize b { color: #fcd34d; font-size: 14px; }
+        .bl-count { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.55); }
+
+        .bl-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; }
+        .bl-start {
+            width: 78%; max-width: 320px; border: none; cursor: pointer; font-family: inherit;
+            border-radius: 16px; padding: 14px;
+            background: linear-gradient(180deg, #ffe14d 0%, #ffc107 100%);
+            color: #8a4b00; font-size: 21px; font-weight: 900;
+            box-shadow: inset 0 -5px 0 rgba(180, 100, 0, 0.45), 0 10px 24px rgba(0,0,0,0.3);
+        }
+        .bl-start:active, .bl-sub:active, .bl-arrow:active { transform: translateY(2px); }
+        .bl-sub-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .bl-sub {
+            border: none; cursor: pointer; font-family: inherit;
+            border-radius: 14px; padding: 12px 8px;
+            background: #2583d6; color: #fff; font-size: 14px; font-weight: 900;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15);
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+        }
+</style>
 </head>
 <body>
 
@@ -479,31 +571,28 @@
 
     <!-- ٣. لۆبیی سادەی هەڵبژاردنی مێز -->
     <div class="overlay-screen open" id="lobbyModal">
-        <div class="clean-lobby-card">
-            <div class="lobby-head">
-                <div style="font-size:16px; font-weight:900; color:#fde047;">🎱 بڵیاردی شاهانەی کوردی</div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <div style="background:rgba(0,0,0,0.5); border:1px solid rgba(251,191,36,0.4); border-radius:999px; padding:4px 12px; font-size:12px; font-weight:900; color:#ffd000;">
-                        <i class="fa-solid fa-coins"></i> <span data-wallet="gold">5,000</span>
-                    </div>
-                    <button class="hud-icon-pill" onclick="window.location.href='index.html'" title="سەرەکی">
-                        <i class="fa-solid fa-house"></i>
-                    </button>
+        <div class="clean-lobby-card bl-lobby">
+            <header class="bl-top">
+                <button class="bl-icon-btn" onclick="window.location.href='index.html'" aria-label="گەڕانەوە">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <div class="bl-title">بلیاردی شاهانە</div>
+                <div class="bl-wallet">
+                    <span class="coin-simple"></span>
+                    <span data-wallet="gold">7,000</span>
+                    <button type="button" class="coin-plus" aria-label="زیادکردنی زێڕ">+</button>
                 </div>
-            </div>
+            </header>
 
-            <div class="tables-row" id="tablesCarousel"></div>
+            <div class="bl-section-title">مێزەکەت هەڵبژێرە</div>
+            <div id="tablesCarousel"></div>
 
-            <div class="lobby-btns">
-                <button class="btn-clean btn-primary" onclick="Billiard8BP.startOnline()">
-                    <i class="fa-solid fa-globe"></i> یاریی ئۆنڵاین (1v1)
-                </button>
-                <button class="btn-clean btn-gold" onclick="Billiard8BP.startPrivate()">
-                    <i class="fa-solid fa-user-group"></i> لەگەڵ هاوڕێ
-                </button>
-                <button class="btn-clean btn-dark" onclick="Billiard8BP.startBot()">
-                    <i class="fa-solid fa-robot"></i> دژی بۆت (AI)
-                </button>
+            <div class="bl-actions">
+                <button class="bl-start" onclick="Billiard8BP.startOnline()">یاریی ئۆنڵاین</button>
+                <div class="bl-sub-actions">
+                    <button class="bl-sub" onclick="Billiard8BP.startPrivate()"><i class="fa-solid fa-user-group"></i> لەگەڵ هاوڕێ</button>
+                    <button class="bl-sub" onclick="Billiard8BP.startBot()"><i class="fa-solid fa-robot"></i> دژی بۆت</button>
+                </div>
             </div>
         </div>
     </div>
