@@ -148,6 +148,8 @@ function makeOnlineActionId() {
 let ludoAudioCtx = null;
 function playLudoSfx(type) {
   try {
+    if (window.YariSound && !YariSound.sfxOn()) return;
+    if (window.YariSound) ludoAudioCtx = YariSound.ctx();
     if (!ludoAudioCtx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -2374,20 +2376,40 @@ function checkAutoMoveForHuman(color) {
   }
 }
 
-function autoPlayNextQueuedDie(color) {
-  if (ludoState.winner === 'paused' || ludoState.isAnimating || isProcessingOnlineQueue) return;
-  if (ludoState.diceQueue.length === 0) {
-    passLudoTurn();
-    return;
-  }
+// ژمارەی داشەکانی یاریزانی تر لەسەر خانەیەکی تەواو (بۆ زانینی کوشتن و مەترسی)
+function countOpponentTokensOnGlobal(color, globalIdx) {
+  let n = 0;
+  Object.keys(ludoState.tokens).forEach(c => {
+    if (c === color) return;
+    ludoState.tokens[c].forEach(step => {
+      if (step >= 0 && step <= 50 && getGlobalTrackIndex(c, step) === globalIdx) n++;
+    });
+  });
+  return n;
+}
 
-  let bestDieVal = null;
-  let bestTokenIdx = -1;
-  let bestScore = -99999;
+// مەترسی: ئایا دوژمنێک لە ١ تا ٦ خانە پشتی ئەم خانەیەیە؟ (تەنها خانەی نەئەمن)
+function isThreatenedAtGlobal(color, globalIdx) {
+  if (LUDO_SAFE_INDICES.includes(globalIdx)) return false;
+  let threatened = false;
+  Object.keys(ludoState.tokens).forEach(c => {
+    if (c === color || threatened) return;
+    ludoState.tokens[c].forEach(step => {
+      if (step < 0 || step > 50) return;
+      const og = getGlobalTrackIndex(c, step);
+      const dist = (globalIdx - og + 52) % 52;
+      if (dist >= 1 && dist <= 6) threatened = true;
+    });
+  });
+  return threatened;
+}
 
-  ludoState.diceQueue.forEach((diceVal) => {
-    const validTokens = getValidLudoTokenIndices(color, diceVal);
-    validTokens.forEach(tIdx => {
+// باشترین یاری بۆ ڕەنگێک: دەبێتە هەم بۆتی ئاسایی و هەم هەڵبژاردنی خۆکار
+// دەگەڕێتەوە { dieIdx, dieVal, tokenIdx, score } یان null
+function pickBestLudoMove(color) {
+  let best = null;
+  ludoState.diceQueue.forEach((diceVal, dieIdx) => {
+    getValidLudoTokenIndices(color, diceVal).forEach(tIdx => {
       const curStep = ludoState.tokens[color][tIdx];
       const nextStep = curStep === -1 ? 0 : curStep + diceVal;
       let score = nextStep * 1.3;
@@ -2398,6 +2420,11 @@ function autoPlayNextQueuedDie(color) {
       if (nextStep >= 0 && nextStep <= 50) {
         const myGlobal = getGlobalTrackIndex(color, nextStep);
         if (LUDO_SAFE_INDICES.includes(myGlobal)) score += 55;
+        else {
+          const enemies = countOpponentTokensOnGlobal(color, myGlobal);
+          if (enemies > 0) score += 90 + 25 * enemies; // کوشتن
+          if (isThreatenedAtGlobal(color, myGlobal)) score -= 45; // مەترسی
+        }
         if (ludoState.style === 'arrow') {
           if (myGlobal === ludoState.dynamicTiles.diceSixIdx) score += 140;
           if (myGlobal === ludoState.dynamicTiles.rocketIdx) score += 115;
@@ -2406,20 +2433,26 @@ function autoPlayNextQueuedDie(color) {
         }
       }
 
-      if (score > bestScore) {
-        bestScore = score;
-        bestDieVal = diceVal;
-        bestTokenIdx = tIdx;
+      if (!best || score > best.score) {
+        best = { dieIdx, dieVal: diceVal, tokenIdx: tIdx, score };
       }
     });
   });
+  return best;
+}
 
-  if (bestDieVal === null || bestTokenIdx === -1) {
+function autoPlayNextQueuedDie(color) {
+  if (ludoState.winner === 'paused' || ludoState.isAnimating || isProcessingOnlineQueue) return;
+  if (ludoState.diceQueue.length === 0) {
     passLudoTurn();
     return;
   }
-
-  executeLudoTokenMove(color, bestTokenIdx, bestDieVal);
+  const pick = pickBestLudoMove(color);
+  if (!pick) {
+    passLudoTurn();
+    return;
+  }
+  executeLudoTokenMove(color, pick.tokenIdx, pick.dieVal);
 }
 
 function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
@@ -3021,7 +3054,7 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
 
   const pCount = (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2;
   const roomCategory = autoQuickMatch
-    ? `ludo_${ludoState.betAmount}`
+    ? `ludo_${ludoState.style}_${ludoState.playerCount}p_${ludoState.betAmount}`
     : `ludo_priv_${ludoState.betAmount}`;
 
   YariOnline.openLobby({
@@ -3066,7 +3099,6 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
       }
     }
   });
-}
 
   if (autoQuickMatch) {
     let tries = 0;

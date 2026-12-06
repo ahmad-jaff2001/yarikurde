@@ -780,122 +780,259 @@
             border-radius: 999px;
             cursor: pointer;
         }
-    </style>
+    
+
+        /* ===== شاشەی دەستپێکردنی لودۆ: دیزاینی ساده و پرۆفیشناڵ ===== */
+        .ls-screen {
+            background-color: #1b1446 !important;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 14%, rgba(255,255,255,0.55) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 78% 9%, rgba(255,255,255,0.45) 50%, transparent 51%),
+                radial-gradient(1px 1px at 33% 30%, rgba(255,255,255,0.5) 50%, transparent 51%),
+                radial-gradient(1px 1px at 88% 34%, rgba(255,255,255,0.4) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 55% 20%, rgba(255,255,255,0.35) 50%, transparent 51%),
+                linear-gradient(180deg, #2a1a6e 0%, #1e3a8a 45%, #0e7490 100%) !important;
+            background-size: auto !important;
+        }
+        .ls-shell { gap: 14px; padding: 14px 16px 28px; }
+        .ls-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .ls-icon-btn {
+            width: 40px; height: 40px; border-radius: 12px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.12); color: #fff; text-decoration: none; font-size: 16px;
+        }
+        .ls-title { font-size: 18px; font-weight: 900; color: #fff; }
+        .ls-wallet {
+            background: rgba(10, 20, 60, 0.55) !important; border: none !important;
+            border-radius: 999px; padding: 4px 4px 4px 12px !important;
+            display: inline-flex; align-items: center; gap: 8px;
+            color: #fff !important; font-size: 14px; font-weight: 900; cursor: default !important;
+        }
+        .coin-plus {
+            width: 28px; height: 28px; border-radius: 9px; border: none;
+            background: linear-gradient(180deg, #ffd54a, #f2a516); color: #5a3300;
+            font-size: 18px; font-weight: 900; line-height: 1; cursor: pointer;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18);
+        }
+
+        /* زێڕی جوان (SVG) */
+        .coin-simple {
+            display: inline-block; width: 18px; height: 18px; flex-shrink: 0; vertical-align: middle;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe27a'/%3E%3Cstop offset='1' stop-color='%23c97a06'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd23f'/%3E%3Cstop offset='1' stop-color='%23f0a000'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='34' r='28' fill='%23a85d00'/%3E%3Ccircle cx='32' cy='31' r='28' fill='url(%23r)'/%3E%3Ccircle cx='32' cy='31' r='21' fill='url(%23f)' stroke='%23d98a00' stroke-width='2'/%3E%3Cpath d='M32 18l3.6 8.2 8.9.8-6.8 5.9 2 8.7L32 37.1l-7.7 4.5 2-8.7-6.8-5.9 8.9-.8z' fill='%23fff3c4' stroke='%23c47f00' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cellipse cx='24' cy='19' rx='9' ry='4' fill='%23ffffff' opacity='.45' transform='rotate(-20 24 19)'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        .coin-simple.coin-lg { width: 30px; height: 30px; }
+
+        .ls-seg {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+            background: rgba(10, 20, 60, 0.45); border-radius: 14px;
+        }
+        .ls-seg .mode-tab-btn {
+            border: none !important; box-shadow: none !important; border-radius: 11px;
+            background: transparent; color: rgba(255,255,255,0.7);
+            font-size: 13px; font-weight: 800; padding: 9px; cursor: pointer; font-family: inherit;
+        }
+        .ls-seg .mode-tab-btn.active-online, .ls-seg .mode-tab-btn.active-bot {
+            background: rgba(255,255,255,0.95) !important; color: #1e3a8a !important;
+        }
+
+        .ls-players { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-bottom: 10px; }
+        .ls-pcard {
+            position: relative; border: none; cursor: pointer; font-family: inherit;
+            border-radius: 18px; padding: 14px 8px 12px;
+            background: rgba(71, 85, 140, 0.55); color: rgba(255,255,255,0.85);
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.15);
+            transition: transform .12s ease;
+        }
+        .ls-pcard:active { transform: scale(0.97); }
+        .ls-pcard.active {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #fff;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), 0 8px 20px rgba(2,132,199,0.4);
+        }
+        .ls-pcard.active::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            border: 10px solid transparent; border-bottom: none; border-top-color: #0284c7;
+        }
+        .ls-pnum {
+            font-size: 46px; font-weight: 900; line-height: 1; color: #fff;
+            text-shadow: 0 3px 0 rgba(0,0,0,0.2);
+        }
+        .ls-pcard:not(.active) .ls-pnum { color: #fcd34d; }
+        .ls-plabel { font-size: 14px; font-weight: 900; }
+
+        .ls-panel {
+            background: rgba(30, 64, 140, 0.55); border-radius: 18px; padding: 14px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
+        }
+        .ls-panel-head {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            font-size: 16px; font-weight: 900; color: #fff; margin-bottom: 12px;
+        }
+        .ls-help {
+            width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.85); background: transparent; color: #fff;
+            font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; font-family: inherit;
+        }
+        .ls-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ls-mode {
+            position: relative; border: 2px solid transparent; cursor: pointer; font-family: inherit;
+            border-radius: 12px; padding: 11px 6px;
+            background: #2583d6; color: rgba(255,255,255,0.75);
+            font-size: 15px; font-weight: 900;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15);
+        }
+        .ls-mode.active { background: #2fa6f0; border-color: #fcd34d; color: #fde68a; }
+        .ls-mode.active::before {
+            content: '✓'; position: absolute; top: 3px; right: 8px; font-size: 13px; color: #fcd34d;
+        }
+        .ls-hot {
+            position: absolute; top: -9px; left: -4px;
+            background: #ef4444; color: #fff; font-size: 9px; font-weight: 900;
+            padding: 2px 6px; border-radius: 8px;
+        }
+
+        .ls-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .ls-row-title { flex: 1; font-size: 18px; font-weight: 900; color: #fff; }
+        .ls-check {
+            width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+            background: rgba(10, 20, 60, 0.6); position: relative;
+        }
+        .ls-check.on::after {
+            content: ''; position: absolute; left: 9px; top: 3px; width: 8px; height: 15px;
+            border: solid #22c55e; border-width: 0 4px 4px 0; transform: rotate(45deg);
+        }
+        .ls-dice {
+            width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; position: relative;
+            background: linear-gradient(145deg, #fde047, #eab308);
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18);
+        }
+        .ls-dice i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #422006; }
+        .ls-dice i:nth-child(1) { top: 6px; left: 6px; }
+        .ls-dice i:nth-child(2) { top: 6px; right: 6px; }
+        .ls-dice i:nth-child(3) { top: 14px; left: 14px; }
+        .ls-dice i:nth-child(4) { bottom: 6px; left: 6px; }
+        .ls-dice i:nth-child(5) { bottom: 6px; right: 6px; }
+
+        .ls-bet { display: flex; flex-direction: column; gap: 8px; }
+        .ls-stepper { display: flex; align-items: center; gap: 10px; direction: ltr; }
+        .ls-step {
+            width: 46px; height: 46px; border-radius: 12px; border: none; cursor: pointer; flex-shrink: 0;
+            font-size: 28px; font-weight: 900; line-height: 1; font-family: inherit;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+        .ls-minus { background: linear-gradient(180deg, #e5e7eb, #9ca3af); color: #4b5563; }
+        .ls-plus { background: linear-gradient(180deg, #ffd54a, #f2a516); color: #fff; }
+        .ls-step[disabled] { opacity: 0.4; cursor: default; }
+        .ls-bet-val {
+            flex: 1; height: 46px; border-radius: 14px; background: rgba(8, 30, 70, 0.65);
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            font-size: 26px; font-weight: 900; color: #fff;
+        }
+        .ls-bet-note { text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7); }
+        .ls-bet-note b { color: #fcd34d; }
+
+        .ls-skins-head {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px; font-weight: 800; color: rgba(255,255,255,0.85); margin-bottom: 8px; padding: 0 2px;
+        }
+        .ls-skins-head a { color: #a5f3fc; font-size: 12px; text-decoration: none; }
+
+        .ls-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 6px; }
+        .ls-start {
+            width: 72%; max-width: 300px; border: none; cursor: pointer; font-family: inherit;
+            border-radius: 16px; padding: 14px;
+            background: linear-gradient(180deg, #ffe14d 0%, #ffc107 100%);
+            color: #8a4b00; font-size: 22px; font-weight: 900;
+            box-shadow: inset 0 -5px 0 rgba(180, 100, 0, 0.45), 0 10px 24px rgba(0,0,0,0.3);
+        }
+        .ls-start:active { transform: translateY(2px); }
+        .ls-link-btn {
+            border: none; background: transparent; cursor: pointer; font-family: inherit;
+            color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 800; text-decoration: underline;
+        }
+</style>
 </head>
 <body>
 
     <!-- =========================================================
          قۆناغی ١: ستۆدیۆی چوونەژوورەوەی لودۆ (ڕێک وەک شەترەنج)
          ========================================================= -->
-    <section id="ludoVisualModeScreen" class="yalla-select-screen">
-        <div class="studio-shell">
-            <!-- شریتی سەرەوە -->
-            <header class="top-nav">
-                <a href="index.html" class="btn-3d-nav">
+    <section id="ludoVisualModeScreen" class="yalla-select-screen ls-screen">
+        <div class="studio-shell ls-shell">
+            <header class="ls-top">
+                <a href="index.html" class="ls-icon-btn" aria-label="گەڕانەوە">
                     <i class="fa-solid fa-arrow-right"></i>
-                    <span>سەرەکی</span>
                 </a>
-
-                <div style="font-size:16.5px; font-weight:900; color:#fde047; display:flex; align-items:center; gap:6px;">
-                    <i class="fa-solid fa-dice" style="color:#81b64c;"></i>
-                    <span>لودۆی شاهانە</span>
-                </div>
-
-                <div class="wallet-pill" onclick="window.location.href='bazaar.html'">
-                    <i class="fa-solid fa-coins" style="color:#ffd000;"></i>
-                    <span data-wallet="gold">5,000</span>
+                <div class="ls-title">لودۆی شاهانە</div>
+                <div class="wallet-pill ls-wallet">
+                    <span class="coin-simple"></span>
+                    <span data-wallet="gold">7,000</span>
+                    <button type="button" class="coin-plus" aria-label="زیادکردنی زێڕ">+</button>
                 </div>
             </header>
 
-            <!-- کارتی سەرەکیی ڕێکخستنی پێش یاری -->
-            <div class="setup-studio">
-                <!-- ١. سویچی نێوان ئۆنڵاین و ڕاهێنان دژی بۆت -->
-                <div class="mode-tabs">
-                    <button type="button" id="ludoTabOnline" class="mode-tab-btn active-online" onclick="switchLudoSetupTab('online')">
-                        <i class="fa-solid fa-globe"></i>
-                        <span>ئۆنڵاین (دژی یاریزان)</span>
-                    </button>
-                    <button type="button" id="ludoTabBot" class="mode-tab-btn" onclick="switchLudoSetupTab('bot')">
-                        <i class="fa-solid fa-robot"></i>
-                        <span>ڕاهێنان دژی بۆت (AI)</span>
-                    </button>
-                </div>
+            <!-- ئۆنڵاین / بۆت -->
+            <div class="ls-seg">
+                <button type="button" id="ludoTabOnline" class="mode-tab-btn active-online" onclick="switchLudoSetupTab('online')">ئۆنڵاین</button>
+                <button type="button" id="ludoTabBot" class="mode-tab-btn" onclick="switchLudoSetupTab('bot')">دژی بۆت</button>
+            </div>
 
-                <!-- ٢. مێزەکانی گرەو و خەڵاتی براوە -->
-                <div id="ludoStakesSection" style="display:flex; flex-direction:column; gap:8px;">
-                    <div class="sec-label">
-                        <span>🏆 مێزی ڕکابەری و خەڵاتی براوە هەڵبژێرە:</span>
-                        <span style="color:#81b64c; font-size:10.5px;">براوە دوو هێندە دەباتەوە</span>
-                    </div>
-                    <div class="stakes-scroller">
-                        <div class="stake-card active" onclick="selectLudoStakeCard(2, 500, this)">
-                            <div class="stake-arena-name">دیوەخانی هەولێر</div>
-                            <div class="stake-prize-val"><i class="fa-solid fa-coins" style="color:#ffd000;"></i> <span class="stake-pot-lbl" data-base="500">1,000</span></div>
-                            <div class="stake-entry-sub">چوونەژوورەوە: 500</div>
-                        </div>
-                        <div class="stake-card" onclick="selectLudoStakeCard(4, 2500, this)">
-                            <div class="stake-arena-name">قەڵای سلێمانی</div>
-                            <div class="stake-prize-val"><i class="fa-solid fa-coins" style="color:#ffd000;"></i> <span class="stake-pot-lbl" data-base="2500">5,000</span></div>
-                            <div class="stake-entry-sub">چوونەژوورەوە: 2,500</div>
-                        </div>
-                        <div class="stake-card" onclick="selectLudoStakeCard(6, 10000, this)">
-                            <div class="stake-arena-name">تاجی کوردستان</div>
-                            <div class="stake-prize-val"><i class="fa-solid fa-coins" style="color:#ffd000;"></i> <span class="stake-pot-lbl" data-base="10000">20,000</span></div>
-                            <div class="stake-entry-sub">چوونەژوورەوە: 10,000</div>
-                        </div>
-                    </div>
-                </div>
+            <!-- ژمارەی یاریزان -->
+            <div class="ls-players">
+                <button type="button" id="msCard2P" class="ls-pcard active" onclick="selectVisualPlayers(2)">
+                    <span class="ls-pnum">2</span>
+                    <span class="ls-plabel">١ بەرامبەر ١</span>
+                </button>
+                <button type="button" id="msCard4P" class="ls-pcard" onclick="selectVisualPlayers(4)">
+                    <span class="ls-pnum">4</span>
+                    <span class="ls-plabel">٤ یاریزان</span>
+                </button>
+            </div>
 
-                <!-- ٣. جۆری یاری (تەنها مۆدی تیر و کلاسیک وەک داوات کرد) -->
-                <div class="sec-label">
-                    <span>🏹 جۆری یاریی لودۆ هەڵبژێرە:</span>
-                    <span onclick="openLudoRulesModal()" style="color:#38bdf8; font-size:10.5px; cursor:pointer;">📜 یاساکانی یاری</span>
+            <!-- جۆری یاری -->
+            <div class="ls-panel">
+                <div class="ls-panel-head">
+                    <span>جۆری یاری</span>
+                    <button type="button" class="ls-help" onclick="openLudoRulesModal()" aria-label="یاساکان">?</button>
                 </div>
-                <div class="options-grid-2">
-                    <div id="msStyleArrow" class="opt-chip active-green" onclick="selectVisualStyle('arrow')">
-                        <span class="hot-tag">HOT 🔥</span>
-                        <i class="fa-solid fa-location-arrow"></i>
-                        <span>مۆدی تیر (Arrow)</span>
-                    </div>
-                    <div id="msStyleClassic" class="opt-chip" onclick="selectVisualStyle('classic')">
-                        <i class="fa-solid fa-crown"></i>
-                        <span>مۆدی کلاسیک</span>
-                    </div>
+                <div class="ls-modes">
+                    <button type="button" id="msStyleClassic" class="ls-mode" onclick="selectVisualStyle('classic')">کلاسیک</button>
+                    <button type="button" id="msStyleArrow" class="ls-mode active" onclick="selectVisualStyle('arrow')">تیر<span class="ls-hot">HOT</span></button>
                 </div>
+            </div>
 
-                <!-- ٤. ژمارەی یاریزانان و زاری جادوویی (لە جیاتی کاتی شەترەنج) -->
-                <div class="sec-label">
-                    <span>👥 ژمارەی یاریزان و زاری جادوویی:</span>
-                    <span id="magicDiceStatusLbl" onclick="toggleVisualMagicDice()" style="color:#fde047; font-size:10.5px; cursor:pointer;">🪄 زاری جادوویی: چالاکە ✅</span>
-                </div>
-                <div class="options-grid-2">
-                    <div id="msCard2P" class="opt-chip active-gold" onclick="selectVisualPlayers(2)">
-                        <i class="fa-solid fa-user-group"></i>
-                        <span>١ بەرامبەر ١ (٢ یاریزان)</span>
-                    </div>
-                    <div id="msCard4P" class="opt-chip" onclick="selectVisualPlayers(4)">
-                        <i class="fa-solid fa-users"></i>
-                        <span>٤ یاریزان (4 Players)</span>
-                    </div>
-                </div>
+            <!-- زاری جادوویی -->
+            <div class="ls-panel ls-row" onclick="toggleVisualMagicDice()">
+                <span id="magicDiceStatusLbl" class="ls-check on" aria-label="زاری جادوویی"></span>
+                <span class="ls-dice"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="ls-row-title">زاری جادوویی</span>
+                <button type="button" class="ls-help" onclick="event.stopPropagation(); openLudoInfoModal('زاری جادوویی', 'کاتێک چالاکە، لە نۆرەی خۆتدا دەتوانیت ژمارەی زارەکە خۆت هەڵبژێریت.')" aria-label="زانیاری">?</button>
+            </div>
 
-                <!-- ٥. هەڵبژاردنی یاریگای لودۆ (بەستراو بە مۆڵی شاهانە) -->
-                <div class="sec-label">
-                    <span>🎨 یاریگای لودۆکەت هەڵبژێرە:</span>
-                    <a href="bazaar.html" style="color:#38bdf8; font-size:10.5px; text-decoration:none;">+ کڕینی یاریگای نوێ لە مۆڵ</a>
+            <!-- گرەو -->
+            <div id="ludoStakesSection" class="ls-panel ls-bet">
+                <div class="ls-stepper">
+                    <button type="button" class="ls-step ls-minus" onclick="stepLudoBet(-1)" aria-label="کەمکردنەوە">−</button>
+                    <div class="ls-bet-val"><span class="coin-simple coin-lg"></span><span id="ludoBetValueLbl">500</span></div>
+                    <button type="button" class="ls-step ls-plus" onclick="stepLudoBet(1)" aria-label="زیادکردن">+</button>
+                </div>
+                <div class="ls-bet-note">براوە دەباتەوە: <b id="ludoBetPrizeLbl">1,000</b></div>
+            </div>
+
+            <!-- یاریگا -->
+            <div class="ls-skins">
+                <div class="ls-skins-head">
+                    <span>یاریگا</span>
+                    <a href="bazaar.html">کڕین لە مۆڵ</a>
                 </div>
                 <div class="boards-strip" id="ludoBoardSkinsStrip"></div>
+            </div>
 
-                <!-- ٦. دوگمەی سەرەکیی دەستپێکردن و ژووری هاوڕێ -->
-                <button id="mainLudoStartBtn" class="big-play-btn" onclick="launchVisualSelectedMatch()">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <span id="mainLudoStartLbl">گەڕان بەدوای یاریزان (<i class="fa-solid fa-coins" style="color:#ffe680;"></i> 1,000)</span>
+            <div class="ls-actions">
+                <button id="mainLudoStartBtn" class="ls-start" onclick="launchVisualSelectedMatch()">
+                    <span id="mainLudoStartLbl">دەستپێکردن</span>
                 </button>
-
-                <button id="ludoPrivateRoomBtn" class="friend-room-btn" onclick="openLudoOnlineLobby(false)">
-                    <i class="fa-solid fa-user-group"></i>
-                    <span>دروستکردنی ژووری کۆد لەگەڵ هاوڕێ</span>
-                </button>
+                <button id="ludoPrivateRoomBtn" class="ls-link-btn" onclick="openLudoOnlineLobby(false)">ژووری تایبەت لەگەڵ هاوڕێ</button>
             </div>
         </div>
     </section>
@@ -1036,7 +1173,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="online-engine.js"></script>
+    <script src="sound-engine.js"></script>
+<script src="online-engine.js"></script>
     <script src="wallet-engine.js"></script>
     <script src="admin-engine.js"></script>
     <script src="fx-4d-engine.js"></script>
@@ -1076,8 +1214,8 @@
 
             const stakesSec = document.getElementById('ludoStakesSection');
             const privBtn = document.getElementById('ludoPrivateRoomBtn');
-            if (stakesSec) stakesSec.style.display = isOnline ? 'flex' : 'none';
-            if (privBtn) privBtn.style.display = isOnline ? 'flex' : 'none';
+            if (stakesSec) stakesSec.style.display = isOnline ? '' : 'none';
+            if (privBtn) privBtn.style.display = isOnline ? '' : 'none';
 
             updateVisualModeUI();
         }
@@ -1114,35 +1252,38 @@
             const baseBet = cfg.betAmount || LUDO_BET_LEVELS[cfg.betIndex] || 500;
             const totalPot = baseBet * pCount;
 
-            const btnArrow = document.getElementById('msStyleArrow');
-            const btnClassic = document.getElementById('msStyleClassic');
-            if (btnArrow) btnArrow.className = cfg.style === 'arrow' ? 'opt-chip active-green' : 'opt-chip';
-            if (btnClassic) btnClassic.className = cfg.style === 'classic' ? 'opt-chip active-green' : 'opt-chip';
-
-            const card2P = document.getElementById('msCard2P');
-            const card4P = document.getElementById('msCard4P');
-            if (card2P) card2P.className = pCount === 2 ? 'opt-chip active-gold' : 'opt-chip';
-            if (card4P) card4P.className = pCount === 4 ? 'opt-chip active-gold' : 'opt-chip';
-
-            const magicLbl = document.getElementById('magicDiceStatusLbl');
-            if (magicLbl) {
-                magicLbl.textContent = cfg.magicDice ? '🪄 زاری جادوویی: چالاکە ✅' : '🪄 زاری جادوویی: ناچالاکە ✕';
-                magicLbl.style.color = cfg.magicDice ? '#fde047' : '#94a3b8';
-            }
-
-            document.querySelectorAll('.stake-pot-lbl').forEach(el => {
-                const b = Number(el.getAttribute('data-base')) || 500;
-                el.textContent = (b * pCount).toLocaleString('en-US');
+            const styles = { classic: 'msStyleClassic', arrow: 'msStyleArrow' };
+            Object.keys(styles).forEach(k => {
+                document.getElementById(styles[k])?.classList.toggle('active', cfg.style === k);
             });
 
+            document.getElementById('msCard2P')?.classList.toggle('active', pCount === 2);
+            document.getElementById('msCard4P')?.classList.toggle('active', pCount === 4);
+
+            document.getElementById('magicDiceStatusLbl')?.classList.toggle('on', !!cfg.magicDice);
+
+            const betLbl = document.getElementById('ludoBetValueLbl');
+            if (betLbl) betLbl.textContent = baseBet.toLocaleString('en-US');
+            const prizeLbl = document.getElementById('ludoBetPrizeLbl');
+            if (prizeLbl) prizeLbl.textContent = totalPot.toLocaleString('en-US');
+
+            const idx = LUDO_BET_LEVELS.indexOf(baseBet);
+            document.querySelector('.ls-minus')?.toggleAttribute('disabled', idx <= 0);
+            document.querySelector('.ls-plus')?.toggleAttribute('disabled', idx >= LUDO_BET_LEVELS.length - 1);
+
             const startLbl = document.getElementById('mainLudoStartLbl');
-            if (startLbl) {
-                if (cfg.opponent === 'online') {
-                    startLbl.innerHTML = `گەڕان بەدوای یاریزان (<i class="fa-solid fa-coins" style="color:#ffe680;"></i> ${totalPot.toLocaleString('en-US')})`;
-                } else {
-                    startLbl.innerHTML = `دەستپێکردنی یاری دژی بۆت (${pCount} یاریزان)`;
-                }
-            }
+            if (startLbl) startLbl.textContent = cfg.opponent === 'online' ? 'دەستپێکردن' : 'دەستپێکردن دژی بۆت';
+        }
+
+        // زیادکردن و کەمکردنەوەی بڕی گرەو بە دوگمەی − و +
+        function stepLudoBet(dir) {
+            const cfg = window.ludoMatchConfig;
+            let idx = LUDO_BET_LEVELS.indexOf(cfg.betAmount || LUDO_BET_LEVELS[cfg.betIndex] || 500);
+            if (idx < 0) idx = 2;
+            idx = Math.max(0, Math.min(LUDO_BET_LEVELS.length - 1, idx + dir));
+            cfg.betIndex = idx;
+            cfg.betAmount = LUDO_BET_LEVELS[idx];
+            updateVisualModeUI();
         }
 
         // ٥. بەستنەوەی ڕاستەوخۆی یاریگاکانی لودۆ بە مۆڵی شاهانە (bazaar.html)
@@ -1344,15 +1485,14 @@
             }
 
             if (ludoState.phase === 'MOVING') {
-                if (ludoState.diceQueue.length === 0 || !hasAnyValidMoveForQueue(botCol)) {
+                const pick = pickBestLudoMove(botCol);
+                if (!pick) {
                     passLudoTurn();
                     return;
                 }
-                const dieVal = ludoState.diceQueue.shift();
-                const validTokens = getValidLudoTokenIndices(botCol, dieVal);
-                if (validTokens.length === 0) return;
-
-                const chosenIdx = validTokens[0];
+                const dieVal = pick.dieVal;
+                ludoState.diceQueue.splice(pick.dieIdx, 1);
+                const chosenIdx = pick.tokenIdx;
                 const fromStep = ludoState.tokens[botCol][chosenIdx];
                 const toStep = fromStep === -1 ? 0 : fromStep + dieVal;
 
