@@ -1,11 +1,11 @@
 // ============================================================================
-// YARI KURDI - HALO-Y ZAGROS (PIXI.JS v7 WEBGL 120FPS ENGINE + ONLINE LEADERBOARD)
+// YARI KURDI - HALO-Y ZAGROS (120+ FPS WEBGL + 1V1 ONLINE ENGINE) - PART 1
 // ============================================================================
 
 let pixiApp = null;
 let haloAudioCtx = null;
 
-// چینەکانی PixiJS
+// چینەکانی PixiJS WebGL
 let skyLayer = null;
 let mountainLayer = null;
 let pillarsLayer = null;
@@ -16,11 +16,11 @@ let fxLayer = null;
 
 const texCache = new Map();
 
-// قەبارەی لۆجیکی جێگیر بۆ دڵنیابوون لە فیزیای یەکسان
+// قەبارەی لۆجیکی جێگیر بۆ یەکسانیی فیزیا لەسەر هەموو شاشەیەک
 let logicalW = 420;
 let logicalH = 760;
 
-// داتای هەڵۆکان و پێستەکان (Skins)
+// پێستەکانی هەڵۆ (Skins)
 const SKINS = [
   { id: 'golden', name: 'هەڵۆی زێڕین', price: 0, body: '#78350f', wing: '#d97706', wingLight: '#fbbf24', head: '#fef3c7', beak: '#f59e0b', trailHex: 0xfbbf24 },
   { id: 'fire', name: 'هەڵۆی ئاگرین', price: 30, body: '#7f1d1d', wing: '#dc2626', wingLight: '#f97316', head: '#fef08a', beak: '#fb923c', trailHex: 0xf97316 },
@@ -32,6 +32,19 @@ let totalCoins = parseInt(localStorage.getItem('halo_coins') || '0', 10);
 let bestScore = parseInt(localStorage.getItem('halo_best') || '0', 10);
 let unlockedSkins = JSON.parse(localStorage.getItem('halo_skins') || '["golden"]');
 let selectedSkin = localStorage.getItem('halo_selected') || 'golden';
+
+// دۆخی ئۆنڵاین و ستۆدیۆ
+let haloMode = 'online';
+let haloBetFee = 500;
+let isHaloOnline = false;
+let haloRoomRef = null;
+let haloRoomListener = null;
+let haloMySeat = 0;
+let haloIsHost = false;
+let haloOppInfo = { name: 'ڕکابەر', avatar: 'images.png/controller.png' };
+let haloOppState = { score: 0, alive: true };
+let haloMatchFinished = false;
+let haloDeductedRoom = '';
 
 // بارودۆخی یاری
 let state = 'MENU';
@@ -58,7 +71,7 @@ const eagle = {
   vy: 0,
   gravity: 0.42,
   jump: -7.5,
-  radius: 19,
+  radius: 18.5,
   wingPhase: 0,
   flapBoost: 0,
   shieldTimer: 0,
@@ -81,7 +94,7 @@ let stars = [];
 let shootingStar = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0 };
 
 // ============================================================================
-// ١. سیستمی دەنگی خێرا
+// ١. دەنگی خێرای Web Audio
 // ============================================================================
 function playTone(freq, endFreq, type, duration, vol = 0.11) {
   try {
@@ -106,10 +119,11 @@ function playTone(freq, endFreq, type, duration, vol = 0.11) {
 }
 
 // ============================================================================
-// ٢. دروستکردنی تێکسچەرەکان
+// ٢. دروستکردنی تێکسچەرەکانی GPU بۆ 120+ FPS
 // ============================================================================
 function bakeAllHaloTextures() {
   SKINS.forEach(skin => {
+    // لاشە و سەری هەڵۆ
     {
       const c = document.createElement('canvas');
       c.width = 140; c.height = 100;
@@ -126,7 +140,7 @@ function bakeAllHaloTextures() {
       ctx.fillStyle = bodyGrad;
       ctx.beginPath(); ctx.ellipse(0, 2, 26, 16.5, 0, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(4, 3, 13, -0.5, 0.9); ctx.stroke();
 
       ctx.fillStyle = skin.head;
@@ -146,6 +160,8 @@ function bakeAllHaloTextures() {
 
       texCache.set(`eagle_body_${skin.id}`, PIXI.Texture.from(c));
     }
+
+    // باڵی پێشەوە
     {
       const c = document.createElement('canvas');
       c.width = 90; c.height = 90;
@@ -161,6 +177,8 @@ function bakeAllHaloTextures() {
       ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5; ctx.stroke();
       texCache.set(`eagle_wing_front_${skin.id}`, PIXI.Texture.from(c));
     }
+
+    // باڵی دواوە
     {
       const c = document.createElement('canvas');
       c.width = 80; c.height = 80;
@@ -175,6 +193,7 @@ function bakeAllHaloTextures() {
     }
   });
 
+  // خۆری زێڕین
   {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
@@ -188,6 +207,7 @@ function bakeAllHaloTextures() {
     texCache.set('item_sun', PIXI.Texture.from(c));
   }
 
+  // قەڵغانی پارێزەر
   {
     const c = document.createElement('canvas');
     c.width = 68; c.height = 68;
@@ -201,6 +221,7 @@ function bakeAllHaloTextures() {
     texCache.set('item_shield', PIXI.Texture.from(c));
   }
 
+  // ئاگری نەورۆز
   {
     const c = document.createElement('canvas');
     c.width = 68; c.height = 68;
@@ -214,6 +235,7 @@ function bakeAllHaloTextures() {
     texCache.set('item_fire', PIXI.Texture.from(c));
   }
 
+  // گەردیلەی ڕووناکی
   {
     const c = document.createElement('canvas');
     c.width = 24; c.height = 24;
@@ -229,7 +251,7 @@ function bakeAllHaloTextures() {
 }
 
 // ============================================================================
-// ٣. گونجاندنی قەبارەی شاشە
+// ٣. گونجاندنی شاشە و دروستکردنی هەڵۆکە
 // ============================================================================
 function updateViewportScale() {
   const container = document.getElementById('game-container');
@@ -242,9 +264,6 @@ function updateViewportScale() {
   pixiApp.stage.scale.set(ch / logicalH);
 }
 
-// ============================================================================
-// ٤. هەڵۆ و پێستەکانی
-// ============================================================================
 function buildEagleSprite() {
   eagle.container = new PIXI.Container();
   eagle.trailGraphics = new PIXI.Graphics();
@@ -276,21 +295,33 @@ function buildEagleSprite() {
 }
 
 function applySelectedEagleSkin() {
-  eagle.backWing.texture = texCache.get(`eagle_wing_back_${selectedSkin}`);
-  eagle.bodySprite.texture = texCache.get(`eagle_body_${selectedSkin}`);
-  eagle.frontWing.texture = texCache.get(`eagle_wing_front_${selectedSkin}`);
+  const validSkin = SKINS.some(s => s.id === selectedSkin) ? selectedSkin : 'golden';
+  if (!eagle.backWing) return;
+  eagle.backWing.texture = texCache.get(`eagle_wing_back_${validSkin}`);
+  eagle.bodySprite.texture = texCache.get(`eagle_body_${validSkin}`);
+  eagle.frontWing.texture = texCache.get(`eagle_wing_front_${validSkin}`);
 }
 
 // ============================================================================
-// ٥. ژینگە (کێوەکان و ئاسمان)
+// ٤. ژینگەی زاگرۆس و دروستکردنی ستوونەکان (بە بەستنەوەی ئایتم بە بۆشاییەکەوە)
 // ============================================================================
 function initEnvironmentGraphics() {
-  skyGraphics = new PIXI.Graphics(); mountainLayer.addChild(skyGraphics);
+  skyGraphics = new PIXI.Graphics(); skyLayer.addChild(skyGraphics);
   mountainGraphics = new PIXI.Graphics(); mountainLayer.addChild(mountainGraphics);
   groundGraphics = new PIXI.Graphics(); groundLayer.addChild(groundGraphics);
 
-  clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 110 + Math.random() * 50, y: 65 + Math.random() * 200, scale: 0.65 + Math.random() * 0.65, spd: 0.25 + Math.random() * 0.35 }));
-  stars = Array.from({ length: 55 }, () => ({ x: Math.random() * 600, y: Math.random() * 440, r: Math.random() * 1.8 + 0.6, a: Math.random() * Math.PI * 2 }));
+  clouds = Array.from({ length: 6 }, (_, i) => ({
+    x: i * 110 + Math.random() * 50,
+    y: 65 + Math.random() * 200,
+    scale: 0.65 + Math.random() * 0.65,
+    spd: 0.25 + Math.random() * 0.35
+  }));
+  stars = Array.from({ length: 55 }, () => ({
+    x: Math.random() * 600,
+    y: Math.random() * 440,
+    r: Math.random() * 1.8 + 0.6,
+    a: Math.random() * Math.PI * 2
+  }));
 }
 
 function renderEnvironment() {
@@ -318,8 +349,14 @@ function renderEnvironment() {
       skyGraphics.beginFill(0xffffff, Math.max(0.1, 0.35 + Math.sin(gameTime * 0.04 + st.a) * 0.45));
       skyGraphics.drawCircle(st.x % w, st.y, st.r); skyGraphics.endFill();
     }
+    if (shootingStar.active) {
+      skyGraphics.lineStyle(2, 0xffffff, shootingStar.life);
+      skyGraphics.moveTo(shootingStar.x, shootingStar.y);
+      skyGraphics.lineTo(shootingStar.x - shootingStar.vx * 4, shootingStar.y - shootingStar.vy * 4);
+      skyGraphics.lineStyle(0);
+    }
   }
-  
+
   const cx = w * 0.78, cy = h * 0.16;
   if (phase === 0) {
     skyGraphics.beginFill(0xfde047, 0.18); skyGraphics.drawCircle(cx, cy, 38);
@@ -361,12 +398,9 @@ function renderEnvironment() {
   groundGraphics.endFill();
 }
 
-// ============================================================================
-// ٦. ستوونەکان و ئایتمەکان
-// ============================================================================
 function spawnPipe() {
   pipesSpawned++;
-  const gap = Math.max(142, 188 - score * 0.72);
+  const gap = Math.max(146, 192 - score * 0.68);
   const minH = 85;
   const maxH = logicalH - gap - 135;
   const topH = Math.floor(Math.random() * (maxH - minH + 1)) + minH;
@@ -374,7 +408,7 @@ function spawnPipe() {
   const width = 66;
 
   const isMoving = score >= 10;
-  const moveSpeed = isMoving ? Math.min(2.3, 0.85 + (score - 10) * 0.055) * (Math.random() > 0.5 ? 1 : -1) : 0;
+  const moveSpeed = isMoving ? Math.min(2.15, 0.8 + (score - 10) * 0.05) * (Math.random() > 0.5 ? 1 : -1) : 0;
 
   const container = new PIXI.Container();
   container.position.set(x, 0);
@@ -388,19 +422,31 @@ function spawnPipe() {
   redrawSinglePipe(pipeObj);
   pipes.push(pipeObj);
 
+  // بەستنەوەی خۆر و قەڵغان بە بۆشایی نێوان ستوونەکانەوە تا لەگەڵیدا بجووڵێن و نەشاردرێنەوە
   const cy = topH + gap / 2;
   let type = 'sun';
-  if (pipesSpawned >= 10 && pipesSpawned % 12 === 0) type = Math.random() > 0.5 ? 'shield' : 'fire';
+  if (pipesSpawned >= 8 && pipesSpawned % 10 === 0) {
+    type = Math.random() > 0.5 ? 'shield' : 'fire';
+  }
 
   const sp = new PIXI.Sprite(texCache.get(`item_${type}`));
-  sp.anchor.set(0.5); sp.position.set(x + width / 2, cy);
+  sp.anchor.set(0.5);
+  sp.position.set(x + width / 2, cy);
   itemsLayer.addChild(sp);
-  items.push({ x: x + width / 2, y: cy, type, collected: false, sprite: sp });
+
+  items.push({
+    x: x + width / 2,
+    y: cy,
+    type,
+    collected: false,
+    sprite: sp,
+    pipeRef: pipeObj
+  });
 }
 
 function redrawSinglePipe(p) {
   const h = logicalH, botY = p.topH + p.gap, botH = Math.max(0, h - botY - 36);
-  
+
   p.topPillar.clear();
   p.topPillar.beginFill(0x1e293b); p.topPillar.drawRect(0, 0, p.width, p.topH);
   p.topPillar.beginFill(0x475569, 0.65); p.topPillar.drawRect(14, 0, 20, p.topH);
@@ -419,14 +465,21 @@ function redrawSinglePipe(p) {
   }
   p.topPillar.endFill(); p.botPillar.endFill();
 }
+// ============================================================================
+// YARI KURDI - HALO-Y ZAGROS (PART 2: PARTICLES, CONTROLS & 120FPS PHYSICS)
+// ============================================================================
 
-// ============================================================================
-// ٧. گەردیلە و ئەفێکتەکان
-// ============================================================================
-function triggerShake(duration, intensity) { shakeTime = duration; shakeIntensity = intensity; }
+function triggerShake(duration, intensity) {
+  shakeTime = duration;
+  shakeIntensity = intensity;
+}
+
 function showBanner(text) {
   const el = document.getElementById('level-banner');
-  el.textContent = text; el.classList.add('show'); levelBannerTimer = 150;
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  levelBannerTimer = 150;
 }
 
 function spawnParticles(x, y, hexColor, count = 14, speedMult = 1) {
@@ -434,174 +487,276 @@ function spawnParticles(x, y, hexColor, count = 14, speedMult = 1) {
     const angle = Math.random() * Math.PI * 2;
     const spd = (Math.random() * 3.8 + 1.2) * speedMult;
     const sp = new PIXI.Sprite(texCache.get('particle_dot'));
-    sp.anchor.set(0.5); sp.tint = hexColor; sp.scale.set(Math.random() * 0.45 + 0.25); sp.position.set(x, y);
+    sp.anchor.set(0.5);
+    sp.tint = hexColor;
+    sp.scale.set(Math.random() * 0.45 + 0.25);
+    sp.position.set(x, y);
     fxLayer.addChild(sp);
     particles.push({ sprite: sp, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, life: 1, decay: 0.024 + Math.random() * 0.02 });
   }
 }
 
 function addShockwave(x, y, hexColor, maxR = 70) {
-  const g = new PIXI.Graphics(); g.position.set(x, y); fxLayer.addChild(g);
+  const g = new PIXI.Graphics();
+  g.position.set(x, y);
+  fxLayer.addChild(g);
   shockwaves.push({ gfx: g, r: 10, maxR, color: hexColor, life: 1 });
 }
 
 function addFloatingText(x, y, text, color = '#ffffff') {
-  const txt = new PIXI.Text(text, { fontFamily: 'Vazirmatn, sans-serif', fontSize: 18, fontWeight: '900', fill: color, stroke: '#000000', strokeThickness: 3.5 });
-  txt.anchor.set(0.5); txt.position.set(x, y); fxLayer.addChild(txt);
+  const txt = new PIXI.Text(text, {
+    fontFamily: 'Vazirmatn, sans-serif',
+    fontSize: 18,
+    fontWeight: '900',
+    fill: color,
+    stroke: '#000000',
+    strokeThickness: 3.5
+  });
+  txt.anchor.set(0.5);
+  txt.position.set(x, y);
+  fxLayer.addChild(txt);
   floatingTexts.push({ sprite: txt, life: 1, vy: -1.45 });
 }
 
-// ============================================================================
-// ٨. کۆنترۆڵ و یاری
-// ============================================================================
 function updateHUD() {
-  document.getElementById('coins-hud').textContent = totalCoins + runCoins;
-  document.getElementById('best-hud').textContent = bestScore;
+  const cEl = document.getElementById('coins-hud');
+  const bEl = document.getElementById('best-hud');
+  const sEl = document.getElementById('studioSunsCount');
+  if (cEl) cEl.textContent = totalCoins + runCoins;
+  if (bEl) bEl.textContent = bestScore;
+  if (sEl) sEl.textContent = totalCoins;
 }
 
 function flap() {
   if (state !== 'PLAYING') return;
-  eagle.vy = eagle.jump; eagle.flapBoost = 1;
+  eagle.vy = eagle.jump;
+  eagle.flapBoost = 1;
   const skin = SKINS.find(s => s.id === selectedSkin) || SKINS[0];
   spawnParticles(eagle.x - 14, eagle.y + 6, skin.trailHex, 6, 0.75);
   playTone(290, 450, 'sine', 0.11, 0.09);
 }
 
 function startGame() {
-  state = 'PLAYING'; score = 0; runCoins = 0; pipeSpawnTimer = 55; pipesSpawned = 0; speed = 3.25; shakeTime = 0;
-  eagle.x = Math.min(115, logicalW * 0.27); eagle.y = logicalH * 0.42; eagle.vy = 0; eagle.shieldTimer = 0; eagle.fireTimer = 0; eagle.trail = [];
+  state = 'PLAYING';
+  score = 0;
+  runCoins = 0;
+  pipeSpawnTimer = 55;
+  pipesSpawned = 0;
+  speed = 3.25;
+  shakeTime = 0;
+
+  eagle.x = Math.min(115, logicalW * 0.27);
+  eagle.y = logicalH * 0.42;
+  eagle.vy = 0;
+  eagle.shieldTimer = 0;
+  eagle.fireTimer = 0;
+  eagle.trail = [];
   applySelectedEagleSkin();
-  
+
   pillarsLayer.removeChildren().forEach(c => c.destroy({ children: true }));
   itemsLayer.removeChildren().forEach(c => c.destroy({ children: true }));
   fxLayer.removeChildren().forEach(c => c.destroy({ children: true }));
-  pipes = []; items = []; particles = []; shockwaves = []; floatingTexts = [];
-  
+  pipes = [];
+  items = [];
+  particles = [];
+  shockwaves = [];
+  floatingTexts = [];
+
   updateHUD();
-  document.getElementById('start-screen').classList.add('hidden');
-  document.getElementById('shop-screen').classList.add('hidden');
-  document.getElementById('gameover-screen').classList.add('hidden');
+  document.getElementById('haloSetupStudio')?.classList.add('hidden-screen');
+  document.getElementById('gameover-screen')?.classList.add('hidden');
+  const earnedEl = document.getElementById('final-coins');
+  if (earnedEl) earnedEl.dataset.earned = '0';
+
   const scEl = document.getElementById('score-display');
-  scEl.classList.remove('hidden'); scEl.textContent = '0';
-  document.getElementById('level-banner').classList.remove('show');
+  if (scEl) {
+    scEl.classList.remove('hidden');
+    scEl.textContent = '0';
+  }
+  document.getElementById('level-banner')?.classList.remove('show');
 }
 
 function gameOver() {
   if (state === 'GAMEOVER') return;
-  state = 'GAMEOVER'; gameOverCooldown = 25;
-  triggerShake(18, 9); playTone(190, 65, 'sawtooth', 0.35, 0.14);
-  spawnParticles(eagle.x, eagle.y, 0xef4444, 32, 1.35); addShockwave(eagle.x, eagle.y, 0xef4444, 90);
+  state = 'GAMEOVER';
+  gameOverCooldown = 25;
+  triggerShake(18, 9);
+  playTone(190, 65, 'sawtooth', 0.35, 0.14);
+  spawnParticles(eagle.x, eagle.y, 0xef4444, 32, 1.35);
+  addShockwave(eagle.x, eagle.y, 0xef4444, 90);
 
-  if (score > bestScore) { bestScore = score; localStorage.setItem('halo_best', String(bestScore)); }
-  
-  // Submit score to online leaderboard
-  if (window.firebase && firebase.auth().currentUser) {
-      const uid = firebase.auth().currentUser.uid;
-      const playerName = localStorage.getItem('yk_player_name') || 'یاریزان';
-      const playerAvatar = localStorage.getItem('yk_player_avatar') || 'images.png/controller.png';
-      
-      const db = firebase.database();
-      const ref = db.ref(`leaderboard/halo/${uid}`);
-      ref.once('value').then(snap => {
-          const oldScore = snap.exists() ? (snap.val().score || 0) : 0;
-          if (score > oldScore) {
-              ref.set({
-                  name: playerName,
-                  avatar: playerAvatar,
-                  score: score,
-                  updatedAt: firebase.database.ServerValue.TIMESTAMP
-              });
-          }
-      }).catch(console.error);
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem('halo_best', String(bestScore));
   }
 
-  totalCoins += runCoins; runCoins = 0; localStorage.setItem('halo_coins', String(totalCoins));
+  // ناردنی خاڵ بۆ ڕیزبەندی جیهانی (Leaderboard)
+  if (window.YariOnline && typeof YariOnline.submitScore === 'function') {
+    YariOnline.submitScore('halo', score);
+  }
+
+  const earnedThisRun = runCoins;
+  totalCoins += runCoins;
+  runCoins = 0;
+  localStorage.setItem('halo_coins', String(totalCoins));
   updateHUD();
 
-  document.getElementById('score-display').classList.add('hidden');
-  document.getElementById('shield-bar').style.display = 'none'; document.getElementById('fire-bar').style.display = 'none';
-  document.getElementById('level-banner').classList.remove('show');
-  document.getElementById('final-score').textContent = score; document.getElementById('final-best').textContent = bestScore;
-  document.getElementById('final-coins').textContent = `+${document.getElementById('final-coins').dataset.earned || '0'} ☀️`;
+  document.getElementById('score-display')?.classList.add('hidden');
+  const sb = document.getElementById('shield-bar');
+  const fb = document.getElementById('fire-bar');
+  if (sb) sb.style.display = 'none';
+  if (fb) fb.style.display = 'none';
+  document.getElementById('level-banner')?.classList.remove('show');
 
-  setTimeout(() => { if (state === 'GAMEOVER') document.getElementById('gameover-screen').classList.remove('hidden'); }, 320);
-}
-
-function openShop() { document.getElementById('start-screen').classList.add('hidden'); document.getElementById('gameover-screen').classList.add('hidden'); document.getElementById('shop-screen').classList.remove('hidden'); renderShop(); }
-function closeShop() { document.getElementById('shop-screen').classList.add('hidden'); document.getElementById('start-screen').classList.remove('hidden'); }
-
-function renderShop() {
-  document.getElementById('shop-coins').textContent = totalCoins;
-  const grid = document.getElementById('skins-container');
-  grid.innerHTML = '';
-  SKINS.forEach(s => {
-    const owned = unlockedSkins.includes(s.id), active = selectedSkin === s.id;
-    const div = document.createElement('div');
-    div.className = 'skin-item' + (active ? ' active' : '');
-    div.innerHTML = `<div class="skin-swatch" style="background:linear-gradient(135deg,${s.wingLight},${s.body});border:2.5px solid ${s.head};"></div><div class="skin-name">${s.name}</div><div class="skin-price">${active ? '✓ هەڵبژێردراوە' : owned ? 'کراوەتەوە' : s.price + ' ☀️'}</div>`;
-    div.onclick = () => {
-      if (owned) { selectedSkin = s.id; localStorage.setItem('halo_selected', selectedSkin); applySelectedEagleSkin(); playTone(500, 720, 'sine', 0.1, 0.08); renderShop(); }
-      else if (totalCoins >= s.price) { totalCoins -= s.price; unlockedSkins.push(s.id); selectedSkin = s.id; localStorage.setItem('halo_coins', String(totalCoins)); localStorage.setItem('halo_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('halo_selected', selectedSkin); applySelectedEagleSkin(); updateHUD(); renderShop(); playTone(520, 880, 'triangle', 0.22, 0.12); }
-    };
-    grid.appendChild(div);
-  });
-}
-
-// ============================================================================
-// ٩. ئەپدەیت فریم (١٢٠ فریم لە چرکەیەکدا) و ڕاستکردنەوەی فیزیای پێکدادان
-// ============================================================================
-function updateGameFrame(dt) {
-  gameTime += dt; eagle.wingPhase += 0.28 * dt;
-  if (eagle.flapBoost > 0) eagle.flapBoost = Math.max(0, eagle.flapBoost - 0.08 * dt);
-  if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-  if (gameOverCooldown > 0) gameOverCooldown = Math.max(0, gameOverCooldown - dt);
-  if (levelBannerTimer > 0) { levelBannerTimer -= dt; if (levelBannerTimer <= 0) document.getElementById('level-banner').classList.remove('show'); }
-
-  for (const c of clouds) { c.x -= c.spd * dt; if (c.x < -80) c.x = logicalW + 60; }
-  
-  for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.sprite.x += pt.vx * dt; pt.sprite.y += pt.vy * dt; pt.life -= pt.decay * dt; pt.sprite.alpha = Math.max(0, pt.life); if (pt.life <= 0) { pt.sprite.destroy(); particles.splice(i, 1); } }
-  for (let i = shockwaves.length - 1; i >= 0; i--) { const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 0.14 * dt; sw.life -= 0.045 * dt; sw.gfx.clear(); sw.gfx.lineStyle(3, sw.color, Math.max(0, sw.life)); sw.gfx.drawCircle(0, 0, sw.r); if (sw.life <= 0) { sw.gfx.destroy(); shockwaves.splice(i, 1); } }
-  for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.sprite.y += ft.vy * dt; ft.life -= 0.022 * dt; ft.sprite.alpha = Math.max(0, ft.life); if (ft.life <= 0) { ft.sprite.destroy(); floatingTexts.splice(i, 1); } }
-
-  const flapAngle = Math.sin(eagle.wingPhase) * 0.55 - eagle.flapBoost * 0.45;
-  eagle.frontWing.rotation = flapAngle; eagle.backWing.rotation = flapAngle * 0.85 - 0.15;
-
-  if (state === 'MENU') {
-    eagle.x = logicalW * 0.5; eagle.y = logicalH * 0.22 + Math.sin(gameTime * 0.06) * 12;
-    eagle.container.position.set(eagle.x, eagle.y); eagle.container.rotation = Math.sin(gameTime * 0.06) * 0.06;
-    eagle.shieldRing.visible = false; eagle.fireRing.visible = false; eagle.trailGraphics.clear();
+  // ئەگەر یارییەکە ئۆنڵاین بێت، ئەنجامەکە دەنێرێت بۆ سێرڤەر
+  if (isHaloOnline && typeof handleOnlineHaloCrash === 'function') {
+    handleOnlineHaloCrash(score, earnedThisRun);
     return;
   }
 
-  if (state !== 'PLAYING') { eagle.container.position.set(eagle.x, eagle.y); return; }
+  document.getElementById('goTrophyIcon').textContent = '🦅';
+  document.getElementById('goTitleTxt').textContent = 'یاری کۆتایی هات!';
+  document.getElementById('goSubTxt').textContent = '';
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-best').textContent = bestScore;
+  document.getElementById('final-coins').textContent = `+${earnedThisRun} ☀️`;
 
-  eagle.vy += eagle.gravity * dt; eagle.y += eagle.vy * dt;
-  eagle.trail.push({ x: eagle.x - 14, y: eagle.y }); if (eagle.trail.length > 11) eagle.trail.shift();
-  eagle.container.position.set(eagle.x, eagle.y); eagle.container.rotation = Math.max(-0.48, Math.min(0.7, eagle.vy * 0.068));
+  setTimeout(() => {
+    if (state === 'GAMEOVER') {
+      document.getElementById('gameover-screen')?.classList.remove('hidden');
+    }
+  }, 300);
+}
+
+// نوێکردنەوەی هەموو چوارچێوەیەک بە خێرایی 120+ FPS و چاککردنی تەواوی پێکدادان و جووڵەی ئایتمەکان
+function updateGameFrame(dt) {
+  gameTime += dt;
+  eagle.wingPhase += 0.28 * dt;
+  if (eagle.flapBoost > 0) eagle.flapBoost = Math.max(0, eagle.flapBoost - 0.08 * dt);
+  if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+  if (gameOverCooldown > 0) gameOverCooldown = Math.max(0, gameOverCooldown - dt);
+
+  if (levelBannerTimer > 0) {
+    levelBannerTimer -= dt;
+    if (levelBannerTimer <= 0) document.getElementById('level-banner')?.classList.remove('show');
+  }
+
+  for (const c of clouds) {
+    c.x -= c.spd * dt;
+    if (c.x < -80) c.x = logicalW + 60;
+  }
+
+  if (!shootingStar.active && Math.random() < 0.004 * dt) {
+    shootingStar = { active: true, x: Math.random() * logicalW, y: Math.random() * 140, vx: -6, vy: 3, life: 1 };
+  }
+  if (shootingStar.active) {
+    shootingStar.x += shootingStar.vx * dt;
+    shootingStar.y += shootingStar.vy * dt;
+    shootingStar.life -= 0.03 * dt;
+    if (shootingStar.life <= 0) shootingStar.active = false;
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.sprite.x += pt.vx * dt;
+    pt.sprite.y += pt.vy * dt;
+    pt.life -= pt.decay * dt;
+    pt.sprite.alpha = Math.max(0, pt.life);
+    if (pt.life <= 0) {
+      pt.sprite.destroy();
+      particles.splice(i, 1);
+    }
+  }
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.r += (sw.maxR - sw.r) * 0.14 * dt;
+    sw.life -= 0.045 * dt;
+    sw.gfx.clear();
+    sw.gfx.lineStyle(3, sw.color, Math.max(0, sw.life));
+    sw.gfx.drawCircle(0, 0, sw.r);
+    if (sw.life <= 0) {
+      sw.gfx.destroy();
+      shockwaves.splice(i, 1);
+    }
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.sprite.y += ft.vy * dt;
+    ft.life -= 0.022 * dt;
+    ft.sprite.alpha = Math.max(0, ft.life);
+    if (ft.life <= 0) {
+      ft.sprite.destroy();
+      floatingTexts.splice(i, 1);
+    }
+  }
+
+  const flapAngle = Math.sin(eagle.wingPhase) * 0.55 - eagle.flapBoost * 0.45;
+  eagle.frontWing.rotation = flapAngle;
+  eagle.backWing.rotation = flapAngle * 0.85 - 0.15;
+
+  if (state === 'MENU') {
+    eagle.x = logicalW * 0.5;
+    eagle.y = logicalH * 0.22 + Math.sin(gameTime * 0.06) * 12;
+    eagle.container.position.set(eagle.x, eagle.y);
+    eagle.container.rotation = Math.sin(gameTime * 0.06) * 0.06;
+    eagle.shieldRing.visible = false;
+    eagle.fireRing.visible = false;
+    eagle.trailGraphics.clear();
+    return;
+  }
+
+  if (state !== 'PLAYING') {
+    eagle.container.position.set(eagle.x, eagle.y);
+    return;
+  }
+
+  eagle.vy += eagle.gravity * dt;
+  eagle.y += eagle.vy * dt;
+  eagle.trail.push({ x: eagle.x - 14, y: eagle.y });
+  if (eagle.trail.length > 11) eagle.trail.shift();
+  eagle.container.position.set(eagle.x, eagle.y);
+  eagle.container.rotation = Math.max(-0.48, Math.min(0.7, eagle.vy * 0.068));
 
   const skin = SKINS.find(s => s.id === selectedSkin) || SKINS[0];
   eagle.trailGraphics.clear();
   const tColor = eagle.fireTimer > 0 ? 0xf97316 : skin.trailHex;
   for (let i = 0; i < eagle.trail.length; i++) {
-    const t = eagle.trail[i]; const ratio = i / eagle.trail.length;
-    eagle.trailGraphics.beginFill(tColor, ratio * 0.42); eagle.trailGraphics.drawCircle(t.x, t.y, 3.5 + ratio * 8.5);
+    const t = eagle.trail[i];
+    const ratio = i / eagle.trail.length;
+    eagle.trailGraphics.beginFill(tColor, ratio * 0.42);
+    eagle.trailGraphics.drawCircle(t.x, t.y, 3.5 + ratio * 8.5);
   }
   eagle.trailGraphics.endFill();
 
   if (eagle.shieldTimer > 0) {
-    eagle.shieldTimer = Math.max(0, eagle.shieldTimer - dt); eagle.shieldRing.visible = true;
-    document.getElementById('shield-bar').style.display = 'block'; document.getElementById('shield-fill').style.width = ((eagle.shieldTimer / 600) * 100) + '%';
-  } else { eagle.shieldRing.visible = false; document.getElementById('shield-bar').style.display = 'none'; }
+    eagle.shieldTimer = Math.max(0, eagle.shieldTimer - dt);
+    eagle.shieldRing.visible = true;
+    document.getElementById('shield-bar').style.display = 'block';
+    document.getElementById('shield-fill').style.width = ((eagle.shieldTimer / 600) * 100) + '%';
+  } else {
+    eagle.shieldRing.visible = false;
+    document.getElementById('shield-bar').style.display = 'none';
+  }
 
   if (eagle.fireTimer > 0) {
-    eagle.fireTimer = Math.max(0, eagle.fireTimer - dt); eagle.fireRing.visible = true;
+    eagle.fireTimer = Math.max(0, eagle.fireTimer - dt);
+    eagle.fireRing.visible = true;
     eagle.fireRing.scale.set(1 + Math.sin(gameTime * 0.35) * 0.09);
-    document.getElementById('fire-bar').style.display = 'block'; document.getElementById('fire-fill').style.width = ((eagle.fireTimer / 300) * 100) + '%';
+    document.getElementById('fire-bar').style.display = 'block';
+    document.getElementById('fire-fill').style.width = ((eagle.fireTimer / 300) * 100) + '%';
     if (Math.random() < 0.55) spawnParticles(eagle.x - 18, eagle.y, 0xf97316, 1, 0.65);
-  } else { eagle.fireRing.visible = false; document.getElementById('fire-bar').style.display = 'none'; }
+  } else {
+    eagle.fireRing.visible = false;
+    document.getElementById('fire-bar').style.display = 'none';
+  }
 
   pipeSpawnTimer -= dt;
-  if (pipeSpawnTimer <= 0) { spawnPipe(); pipeSpawnTimer = Math.max(68, 94 - score * 0.55); }
+  if (pipeSpawnTimer <= 0) {
+    spawnPipe();
+    pipeSpawnTimer = Math.max(68, 94 - score * 0.55);
+  }
 
   for (let i = pipes.length - 1; i >= 0; i--) {
     const p = pipes[i];
@@ -615,91 +770,558 @@ function updateGameFrame(dt) {
     }
 
     if (!p.passed && p.x + p.width < eagle.x) {
-      p.passed = true; score++; speed = Math.min(6.0, 3.25 + score * 0.045);
-      const scEl = document.getElementById('score-display'); scEl.textContent = score; scEl.classList.add('pop');
-      setTimeout(() => scEl.classList.remove('pop'), 110); playTone(540, 680, 'sine', 0.08, 0.07);
-      if (score === 10) showBanner('ئاستی نوێ: ستوونەکان دەجوڵێن! 🔥'); else if (score === 25) showBanner('خێرایی زیاتر بوو! ⚡');
+      p.passed = true;
+      score++;
+      speed = Math.min(6.0, 3.25 + score * 0.045);
+      const scEl = document.getElementById('score-display');
+      if (scEl) {
+        scEl.textContent = score;
+        scEl.classList.add('pop');
+        setTimeout(() => scEl.classList.remove('pop'), 110);
+      }
+      if (isHaloOnline && typeof syncOnlineHaloScore === 'function') {
+        syncOnlineHaloScore(score);
+      }
+      playTone(540, 680, 'sine', 0.08, 0.07);
+      if (score === 10) showBanner('ئاستی نوێ: ستوونەکان دەجوڵێن! 🔥');
+      else if (score === 25) showBanner('خێرایی زیاتر بوو! ⚡');
     }
 
-    // پشکنینی پێکدادانی ورد بۆ ستوونی جێگیر و جووڵاو
+    // پشکنینی پێکدادانی بازنەیی ورد (Circle-to-Rectangle Hitbox) — هەرگیز بە لێواری ستوونەوە نانووسێت!
     if (!p.shattered) {
-      const closestX = Math.max(p.x, Math.min(eagle.x, p.x + p.width));
-      let closestY = 0;
+      const rSafe = eagle.radius - 4.5;
+      const closestX = Math.max(p.x - 3, Math.min(eagle.x, p.x + p.width + 3));
       let hitPillar = false;
 
-      if (eagle.y < p.topH) {
-        closestY = Math.max(0, Math.min(eagle.y, p.topH));
-        if (Math.hypot(eagle.x - closestX, eagle.y - closestY) < eagle.radius - 4) hitPillar = true;
-      } 
-      else if (eagle.y > p.topH + p.gap) {
-        closestY = Math.max(p.topH + p.gap, Math.min(eagle.y, logicalH));
-        if (Math.hypot(eagle.x - closestX, eagle.y - closestY) < eagle.radius - 4) hitPillar = true;
+      // ستوونی سەرەوە
+      const closestTopY = Math.max(0, Math.min(eagle.y, p.topH));
+      if (Math.hypot(eagle.x - closestX, eagle.y - closestTopY) < rSafe) {
+        hitPillar = true;
+      }
+
+      // ستوونی خوارەوە
+      if (!hitPillar) {
+        const botStart = p.topH + p.gap;
+        const closestBotY = Math.max(botStart, Math.min(eagle.y, logicalH));
+        if (Math.hypot(eagle.x - closestX, eagle.y - closestBotY) < rSafe) {
+          hitPillar = true;
+        }
       }
 
       if (hitPillar) {
         if (eagle.fireTimer > 0) {
-          p.shattered = true; p.container.visible = false; score += 2; document.getElementById('score-display').textContent = score;
-          triggerShake(12, 7); spawnParticles(p.x + 33, eagle.y, 0xf97316, 28, 1.4); addShockwave(p.x + 33, eagle.y, 0xfbbf24, 90); addFloatingText(p.x + 33, eagle.y - 20, '+2 🔥', '#fbbf24'); playTone(220, 90, 'square', 0.22, 0.14);
+          p.shattered = true;
+          p.container.visible = false;
+          score += 2;
+          document.getElementById('score-display').textContent = score;
+          if (isHaloOnline && typeof syncOnlineHaloScore === 'function') syncOnlineHaloScore(score);
+          triggerShake(12, 7);
+          spawnParticles(p.x + 33, eagle.y, 0xf97316, 28, 1.4);
+          addShockwave(p.x + 33, eagle.y, 0xfbbf24, 90);
+          addFloatingText(p.x + 33, eagle.y - 20, '+2 🔥', '#fbbf24');
+          playTone(220, 90, 'square', 0.22, 0.14);
         } else if (eagle.shieldTimer > 0) {
-          p.shattered = true; p.container.visible = false; eagle.shieldTimer = 0;
-          triggerShake(10, 5); spawnParticles(eagle.x, eagle.y, 0x38bdf8, 22, 1.2); addShockwave(eagle.x, eagle.y, 0x38bdf8, 75); addFloatingText(eagle.x, eagle.y - 25, 'پارێزرایت! 🛡️', '#38bdf8'); playTone(340, 600, 'triangle', 0.2, 0.14);
+          p.shattered = true;
+          p.container.visible = false;
+          eagle.shieldTimer = 0;
+          triggerShake(10, 5);
+          spawnParticles(eagle.x, eagle.y, 0x38bdf8, 22, 1.2);
+          addShockwave(eagle.x, eagle.y, 0x38bdf8, 75);
+          addFloatingText(eagle.x, eagle.y - 25, 'پارێزرایت! 🛡️', '#38bdf8');
+          playTone(340, 600, 'triangle', 0.2, 0.14);
         } else {
-          document.getElementById('final-coins').dataset.earned = String(runCoins); gameOver(); return;
+          document.getElementById('final-coins').dataset.earned = String(runCoins);
+          gameOver();
+          return;
         }
       }
     }
-    if (p.x + p.width < -80) { p.container.destroy({ children: true }); pipes.splice(i, 1); }
+
+    if (p.x + p.width < -80) {
+      p.container.destroy({ children: true });
+      pipes.splice(i, 1);
+    }
   }
 
+  // جووڵاندنی خۆر و قەڵغانەکان لەگەڵ ناوەڕاستی بۆشایی ستوونەکە تا ستوونەکان دایاننەپۆشن!
   for (let i = items.length - 1; i >= 0; i--) {
-    const it = items[i]; it.x -= speed * dt; const bob = Math.sin(gameTime * 0.09) * 5; it.sprite.position.set(it.x, it.y + bob);
-    if (!it.collected && Math.hypot(eagle.x - it.x, eagle.y - (it.y + bob)) < eagle.radius + 19) {
+    const it = items[i];
+    it.x -= speed * dt;
+    if (it.pipeRef && !it.pipeRef.shattered) {
+      it.y = it.pipeRef.topH + it.pipeRef.gap / 2;
+    }
+    const bob = Math.sin(gameTime * 0.09) * 4;
+    it.sprite.position.set(it.x, it.y + bob);
+
+    if (!it.collected && Math.hypot(eagle.x - it.x, eagle.y - (it.y + bob)) < eagle.radius + 20) {
       it.collected = true;
       if (it.type === 'sun') {
-        runCoins++; document.getElementById('final-coins').dataset.earned = String(runCoins); updateHUD(); spawnParticles(it.x, it.y, 0xfbbf24, 12); addFloatingText(it.x, it.y - 12, '+1 ☀️', '#fde047'); playTone(760, 1050, 'sine', 0.1, 0.09);
+        runCoins++;
+        document.getElementById('final-coins').dataset.earned = String(runCoins);
+        updateHUD();
+        spawnParticles(it.x, it.y, 0xfbbf24, 12);
+        addFloatingText(it.x, it.y - 12, '+1 ☀️', '#fde047');
+        playTone(760, 1050, 'sine', 0.1, 0.09);
       } else if (it.type === 'shield') {
-        eagle.shieldTimer = 600; spawnParticles(it.x, it.y, 0x38bdf8, 18); addShockwave(it.x, it.y, 0x38bdf8, 65); addFloatingText(it.x, it.y - 15, 'قەڵغان! 🛡️', '#38bdf8'); playTone(520, 820, 'triangle', 0.18, 0.12);
+        eagle.shieldTimer = 600;
+        spawnParticles(it.x, it.y, 0x38bdf8, 18);
+        addShockwave(it.x, it.y, 0x38bdf8, 65);
+        addFloatingText(it.x, it.y - 15, 'قەڵغان! 🛡️', '#38bdf8');
+        playTone(520, 820, 'triangle', 0.18, 0.12);
       } else if (it.type === 'fire') {
-        eagle.fireTimer = 300; spawnParticles(it.x, it.y, 0xef4444, 22); addShockwave(it.x, it.y, 0xf97316, 75); addFloatingText(it.x, it.y - 15, 'ئاگری نەورۆز! 🔥', '#fb923c'); playTone(380, 720, 'sawtooth', 0.22, 0.11);
+        eagle.fireTimer = 300;
+        spawnParticles(it.x, it.y, 0xef4444, 22);
+        addShockwave(it.x, it.y, 0xf97316, 75);
+        addFloatingText(it.x, it.y - 15, 'ئاگری نەورۆز! 🔥', '#fb923c');
+        playTone(380, 720, 'sawtooth', 0.22, 0.11);
       }
     }
-    if (it.collected || it.x < -60) { it.sprite.destroy(); items.splice(i, 1); }
+
+    if (it.collected || it.x < -60) {
+      it.sprite.destroy();
+      items.splice(i, 1);
+    }
   }
 
-  if (eagle.y + eagle.radius >= logicalH - 36) { document.getElementById('final-coins').dataset.earned = String(runCoins); gameOver(); return; }
-  if (eagle.y - eagle.radius < 0) { eagle.y = eagle.radius; eagle.vy = 0; }
+  if (eagle.y + eagle.radius >= logicalH - 36) {
+    document.getElementById('final-coins').dataset.earned = String(runCoins);
+    gameOver();
+    return;
+  }
+  if (eagle.y - eagle.radius < 0) {
+    eagle.y = eagle.radius;
+    eagle.vy = 0;
+  }
+}
+// ============================================================================
+// YARI KURDI - HALO-Y ZAGROS (PART 3: STUDIO UI, 1V1 ONLINE & 120+ FPS TICKER)
+// ============================================================================
+
+function switchHaloMode(mode) {
+  haloMode = (mode === 'solo') ? 'solo' : 'online';
+  const isOnline = (haloMode === 'online');
+
+  const tabOn = document.getElementById('haloTabOnline');
+  const tabSolo = document.getElementById('haloTabSolo');
+  if (tabOn) tabOn.className = isOnline ? 'mode-tab-btn active-online' : 'mode-tab-btn';
+  if (tabSolo) tabSolo.className = !isOnline ? 'mode-tab-btn active-solo' : 'mode-tab-btn';
+
+  const stakesSec = document.getElementById('haloStakesSection');
+  const privBtn = document.getElementById('haloPrivateRoomBtn');
+  if (stakesSec) stakesSec.style.display = isOnline ? 'flex' : 'none';
+  if (privBtn) privBtn.style.display = isOnline ? 'flex' : 'none';
+
+  updateHaloStudioLabels();
 }
 
+function selectHaloStake(fee, cardEl) {
+  haloBetFee = Number(fee) || 500;
+  document.querySelectorAll('#haloStakesSection .stake-card').forEach(c => c.classList.remove('active'));
+  if (cardEl) cardEl.classList.add('active');
+  updateHaloStudioLabels();
+}
+
+function updateHaloStudioLabels() {
+  const lbl = document.getElementById('mainHaloStartLbl');
+  if (!lbl) return;
+  if (haloMode === 'online') {
+    const pot = (haloBetFee * 2).toLocaleString('en-US');
+    lbl.innerHTML = `گەڕان بەدوای ڕکابەر (<i class="fa-solid fa-coins" style="color:#ffe680;"></i> ${pot})`;
+  } else {
+    lbl.innerHTML = 'دەستپێکردنی فڕین (تاکە کەسی) ▶';
+  }
+}
+
+function renderHaloStudioSkins() {
+  const strip = document.getElementById('haloSkinsStrip');
+  if (!strip) return;
+
+  // بەستنەوەی پێستە کڕدراوەکانی مۆڵیش
+  const ownedBazaar = JSON.parse(localStorage.getItem('yk_bazaar_owned') || '{}');
+  if (ownedBazaar && Object.keys(ownedBazaar).some(k => k.includes('halo'))) {
+    SKINS.forEach(s => {
+      if (!unlockedSkins.includes(s.id)) unlockedSkins.push(s.id);
+    });
+  }
+
+  strip.innerHTML = SKINS.map(s => {
+    const owned = unlockedSkins.includes(s.id);
+    const active = selectedSkin === s.id;
+    const badgeTxt = active ? 'دیاریکراوە ✓' : (owned ? 'هەڵبژاردن' : `${s.price} ☀️`);
+
+    return `
+      <div class="eagle-skin-card ${active ? 'active' : ''}" onclick="selectOrBuyHaloSkin('${s.id}')">
+        <div class="eagle-swatch-orb" style="background:linear-gradient(135deg,${s.wingLight},${s.body}); border:2.5px solid ${s.head};">🦅</div>
+        <div class="eagle-skin-name">${s.name}</div>
+        <div class="eagle-skin-badge" style="${active ? 'background:#ffd000;color:#1a0d00;' : ''}">${badgeTxt}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectOrBuyHaloSkin(skinId) {
+  const s = SKINS.find(x => x.id === skinId);
+  if (!s) return;
+
+  if (unlockedSkins.includes(s.id)) {
+    selectedSkin = s.id;
+    localStorage.setItem('halo_selected', selectedSkin);
+    applySelectedEagleSkin();
+    playTone(520, 760, 'sine', 0.1, 0.08);
+    renderHaloStudioSkins();
+  } else if (totalCoins >= s.price) {
+    totalCoins -= s.price;
+    unlockedSkins.push(s.id);
+    selectedSkin = s.id;
+    localStorage.setItem('halo_coins', String(totalCoins));
+    localStorage.setItem('halo_skins', JSON.stringify(unlockedSkins));
+    localStorage.setItem('halo_selected', selectedSkin);
+    applySelectedEagleSkin();
+    updateHUD();
+    renderHaloStudioSkins();
+    playTone(540, 920, 'triangle', 0.22, 0.12);
+  } else {
+    alert(`خۆری پێویستت نییە! پێویستت بە ${s.price} خۆرە ☀️`);
+  }
+}
+
+function loadHaloOnlineLeaderboard() {
+  const box = document.getElementById('haloLeaderboardList');
+  if (!box || !window.firebase || !firebase.apps || !firebase.apps.length) return;
+
+  firebase.database().ref('leaderboard/halo').orderByChild('score').limitToLast(3).on('value', snap => {
+    const val = snap.val();
+    if (!val) {
+      box.innerHTML = '<div style="text-align:center; font-size:11px; color:#94a3b8; padding:6px;">تۆ یەکەم کەس بە کە خاڵ تۆمار دەکەیت! 🏆</div>';
+      return;
+    }
+    const list = Object.values(val).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 3);
+    const medals = ['🥇', '🥈', '🥉'];
+    box.innerHTML = list.map((u, idx) => `
+      <div class="lb-row">
+        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+          <span>${medals[idx] || '🏅'}</span>
+          <img src="${u.avatar || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" style="width:22px; height:22px; border-radius:50%; object-fit:cover;">
+          <span style="color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.name || 'یاریزان'}</span>
+        </div>
+        <span style="color:#ffd000; font-weight:900;">${u.score || 0} خاڵ</span>
+      </div>
+    `).join('');
+  });
+}
+
+// ============================================================================
+// سیستەمی پێشبڕکێی ئۆنڵاینی ١ بەرامبەر ١ (1v1 Live Match)
+// ============================================================================
+function launchHaloMatch() {
+  if (haloMode === 'solo') {
+    isHaloOnline = false;
+    document.getElementById('haloOnlineVsHud')?.classList.add('hidden');
+    startGame();
+    return;
+  }
+
+  let curGold = Number(localStorage.getItem('yk_wallet_gold') || 5000);
+  if (window.YariWallet && YariWallet.gold !== undefined) {
+    curGold = Number(YariWallet.gold);
+  }
+  if (curGold < haloBetFee) {
+    alert(`گۆڵدی پێویستت نییە! پێویستت بە ${haloBetFee.toLocaleString('en-US')} گۆڵد هەیە 🪙`);
+    if (window.YariWallet) YariWallet.openStore('exchange');
+    return;
+  }
+
+  if (!window.YariOnline) {
+    isHaloOnline = false;
+    document.getElementById('haloOnlineVsHud')?.classList.add('hidden');
+    startGame();
+    return;
+  }
+
+  YariOnline.openLobby({
+    gameType: `halo_${haloBetFee}`,
+    gameTitle: 'هەڵۆی زاگرۆس 1v1',
+    maxPlayers: 2,
+    initialState: { started: true },
+    onGameStart: ({ roomCode, isHost, mySeat, players }) => {
+      startOnlineHaloSession(roomCode, isHost, mySeat, players);
+    },
+    onOpponentLeft: () => {
+      if (isHaloOnline && !haloMatchFinished) {
+        finishOnlineHaloMatch(true, 'ڕکابەرەکەت لە یارییەکە دەرچوو!');
+      }
+    }
+  });
+}
+
+function openHaloPrivateLobby() {
+  if (!window.YariOnline) return;
+  YariOnline.openLobby({
+    gameType: `halo_priv_${haloBetFee}`,
+    gameTitle: 'ژووری هاوڕێیان (هەڵۆ)',
+    maxPlayers: 2,
+    initialState: { started: true },
+    onGameStart: ({ roomCode, isHost, mySeat, players }) => {
+      startOnlineHaloSession(roomCode, isHost, mySeat, players);
+    },
+    onOpponentLeft: () => {
+      if (isHaloOnline && !haloMatchFinished) {
+        finishOnlineHaloMatch(true, 'ڕکابەرەکەت لە یارییەکە دەرچوو!');
+      }
+    }
+  });
+}
+
+function startOnlineHaloSession(roomCode, isHost, mySeat, players) {
+  isHaloOnline = true;
+  haloIsHost = isHost;
+  haloMySeat = mySeat;
+  haloMatchFinished = false;
+  haloOppState = { score: 0, alive: true };
+
+  if (haloDeductedRoom !== roomCode) {
+    haloDeductedRoom = roomCode;
+    if (window.YariWallet) YariWallet.spendGold(haloBetFee);
+  }
+
+  const me = YariOnline.getPlayer();
+  const opp = (Array.isArray(players) ? players : []).find(p => p.seat !== mySeat) || { name: 'ڕکابەر', avatar: 'images.png/controller.png' };
+  haloOppInfo = opp;
+
+  const vsHud = document.getElementById('haloOnlineVsHud');
+  if (vsHud) vsHud.classList.remove('hidden');
+  document.getElementById('haloMyHudAv').src = me.avatar || 'images.png/controller.png';
+  document.getElementById('haloMyHudName').textContent = me.name || 'تۆ';
+  document.getElementById('haloMyHudScore').textContent = '0';
+
+  document.getElementById('haloOppHudAv').src = opp.avatar || 'images.png/controller.png';
+  document.getElementById('haloOppHudName').textContent = opp.name || 'ڕکابەر';
+  document.getElementById('haloOppHudScore').textContent = '0';
+  document.getElementById('haloOppStatusBadge').textContent = '● دەفڕێت';
+  document.getElementById('haloOppStatusBadge').style.color = '#34d399';
+  document.getElementById('haloPotHudTxt').textContent = `🪙 ${(haloBetFee * 2).toLocaleString('en-US')}`;
+
+  if (haloRoomRef && haloRoomListener) {
+    haloRoomRef.off('value', haloRoomListener);
+  }
+
+  const db = window.ykDB || firebase.database();
+  haloRoomRef = db.ref(`rooms/halo_${haloBetFee}/${roomCode}/haloLive`);
+
+  haloRoomRef.child(String(mySeat)).set({
+    score: 0,
+    alive: true,
+    updatedAt: Date.now()
+  });
+
+  haloRoomListener = haloRoomRef.on('value', snap => {
+    const data = snap.val();
+    if (!data || !isHaloOnline || haloMatchFinished) return;
+
+    const oppSeat = String(1 - mySeat);
+    const oppNode = data[oppSeat];
+    if (oppNode) {
+      haloOppState = oppNode;
+      document.getElementById('haloOppHudScore').textContent = String(oppNode.score || 0);
+      if (oppNode.alive === false) {
+        document.getElementById('haloOppStatusBadge').textContent = '💥 کەوتە خوارەوە';
+        document.getElementById('haloOppStatusBadge').style.color = '#fb7185';
+        evaluateOnlineHaloWinner();
+      }
+    }
+  });
+
+  startGame();
+}
+
+function syncOnlineHaloScore(newScore) {
+  document.getElementById('haloMyHudScore').textContent = String(newScore);
+  if (isHaloOnline && haloRoomRef) {
+    haloRoomRef.child(String(haloMySeat)).update({
+      score: newScore,
+      alive: true,
+      updatedAt: Date.now()
+    }).catch(() => {});
+  }
+}
+
+function handleOnlineHaloCrash(finalScore, earnedSuns) {
+  if (haloRoomRef) {
+    haloRoomRef.child(String(haloMySeat)).update({
+      score: finalScore,
+      alive: false,
+      updatedAt: Date.now()
+    }).catch(() => {});
+  }
+
+  // ئەگەر ڕکابەر هێشتا دەفڕێت و خاڵی زیاترە، یەکسەر یارییەکە یەکلایی دەبێتەوە
+  if (haloOppState.alive && (haloOppState.score || 0) > finalScore) {
+    finishOnlineHaloMatch(false, `${haloOppInfo.name} خاڵی زیاتری تۆمار کرد (${haloOppState.score} خاڵ)!`, earnedSuns);
+    return;
+  }
+
+  // ئەگەر هەردووکیان کەوتن یان چاوەڕێی ئەنجامی ڕکابەر دەکەین
+  if (!haloOppState.alive) {
+    evaluateOnlineHaloWinner(earnedSuns);
+  } else {
+    document.getElementById('goTrophyIcon').textContent = '⏳';
+    document.getElementById('goTitleTxt').textContent = 'چاوەڕێی ڕکابەر بە...';
+    document.getElementById('goSubTxt').textContent = `${haloOppInfo.name} هێشتا لە فڕیندایە (${haloOppState.score || 0} خاڵ)`;
+    document.getElementById('final-score').textContent = finalScore;
+    document.getElementById('final-best').textContent = bestScore;
+    document.getElementById('final-coins').textContent = `+${earnedSuns} ☀️`;
+    document.getElementById('gameover-screen')?.classList.remove('hidden');
+  }
+}
+
+function evaluateOnlineHaloWinner(earnedSuns = 0) {
+  if (haloMatchFinished) return;
+  const oppScore = Number(haloOppState.score) || 0;
+
+  if (state === 'GAMEOVER') {
+    if (score > oppScore) {
+      finishOnlineHaloMatch(true, `تۆ (${score} خاڵ) لە ${haloOppInfo.name} (${oppScore} خاڵ) بردتەوە!`, earnedSuns);
+    } else if (oppScore > score) {
+      finishOnlineHaloMatch(false, `${haloOppInfo.name} (${oppScore} خاڵ) لە تۆ (${score} خاڵ) بردیەوە!`, earnedSuns);
+    } else {
+      // یەکسانبوون: گەڕاندنەوەی گۆڵدەکە
+      haloMatchFinished = true;
+      if (window.YariWallet) YariWallet.addGold(haloBetFee);
+      document.getElementById('goTrophyIcon').textContent = '🤝';
+      document.getElementById('goTitleTxt').textContent = 'یەکسانبوون!';
+      document.getElementById('goSubTxt').textContent = `هەردووکتان ${score} خاڵتان هێنا و گۆڵدەکەت گەڕایەوە!`;
+      document.getElementById('final-coins').textContent = `+${haloBetFee.toLocaleString('en-US')} 🪙`;
+      document.getElementById('gameover-screen')?.classList.remove('hidden');
+    }
+  } else if (state === 'PLAYING' && score > oppScore) {
+    // تۆ هێشتا دەفڕیت و خاڵت لە ڕکابەر زیاترە کە کەوتووەتە خوارەوە -> بردنەوەی خێرا!
+    state = 'GAMEOVER';
+    finishOnlineHaloMatch(true, `${haloOppInfo.name} کەوتە خوارەوە و تۆ بە ${score} خاڵ بردتەوە!`, runCoins);
+  }
+}
+
+function finishOnlineHaloMatch(iWon, reasonText, earnedSuns = 0) {
+  if (haloMatchFinished) return;
+  haloMatchFinished = true;
+  state = 'GAMEOVER';
+
+  const potPrize = haloBetFee * 2;
+  if (iWon && window.YariWallet) {
+    YariWallet.addGold(potPrize);
+  }
+
+  document.getElementById('score-display')?.classList.add('hidden');
+  document.getElementById('goTrophyIcon').textContent = iWon ? '🏆' : '💔';
+  document.getElementById('goTitleTxt').textContent = iWon ? 'پیرۆزە پاڵەوان! بردتەوە!' : 'ئەمجارە دۆڕایت!';
+  document.getElementById('goSubTxt').textContent = reasonText;
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-best').textContent = bestScore;
+  document.getElementById('final-coins').textContent = iWon
+    ? `+${potPrize.toLocaleString('en-US')} 🪙`
+    : `+${earnedSuns} ☀️`;
+
+  document.getElementById('gameover-screen')?.classList.remove('hidden');
+}
+
+function handlePlayAgainClick() {
+  if (isHaloOnline) {
+    cleanupHaloOnline();
+    launchHaloMatch();
+  } else {
+    startGame();
+  }
+}
+
+function cleanupHaloOnline() {
+  if (haloRoomRef && haloRoomListener) {
+    haloRoomRef.off('value', haloRoomListener);
+    haloRoomListener = null;
+  }
+  if (isHaloOnline && window.YariOnline) {
+    YariOnline.leaveRoom();
+  }
+  isHaloOnline = false;
+  haloMatchFinished = false;
+}
+
+function returnToHaloStudio() {
+  cleanupHaloOnline();
+  state = 'MENU';
+  document.getElementById('gameover-screen')?.classList.add('hidden');
+  document.getElementById('score-display')?.classList.add('hidden');
+  document.getElementById('haloOnlineVsHud')?.classList.add('hidden');
+  renderHaloStudioSkins();
+  updateHUD();
+  document.getElementById('haloSetupStudio')?.classList.remove('hidden-screen');
+}
+
+// ============================================================================
+// ١٠. دەستپێکردنی PixiJS v7 WebGL بە خێرایی کراوەی 120+ FPS
+// ============================================================================
 window.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('game-container');
   const stageHost = document.getElementById('haloPixiStage');
 
   pixiApp = new PIXI.Application({
-    width: container.clientWidth, height: container.clientHeight,
-    backgroundColor: 0x070b1e, antialias: true, autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio || 1, 2), powerPreference: 'high-performance'
+    width: container.clientWidth,
+    height: container.clientHeight,
+    backgroundColor: 0x070b1e,
+    antialias: true,
+    autoDensity: true,
+    resolution: Math.min(window.devicePixelRatio || 1, 2.5),
+    powerPreference: 'high-performance'
   });
   stageHost.appendChild(pixiApp.view);
 
   bakeAllHaloTextures();
 
-  skyLayer = new PIXI.Container(); mountainLayer = new PIXI.Container(); pillarsLayer = new PIXI.Container(); groundLayer = new PIXI.Container();
-  itemsLayer = new PIXI.Container(); eagleLayer = new PIXI.Container(); fxLayer = new PIXI.Container();
+  skyLayer = new PIXI.Container();
+  mountainLayer = new PIXI.Container();
+  pillarsLayer = new PIXI.Container();
+  groundLayer = new PIXI.Container();
+  itemsLayer = new PIXI.Container();
+  eagleLayer = new PIXI.Container();
+  fxLayer = new PIXI.Container();
   pixiApp.stage.addChild(skyLayer, mountainLayer, pillarsLayer, groundLayer, itemsLayer, eagleLayer, fxLayer);
 
-  updateViewportScale(); initEnvironmentGraphics(); buildEagleSprite(); updateHUD();
+  updateViewportScale();
+  initEnvironmentGraphics();
+  buildEagleSprite();
+  updateHUD();
+  renderHaloStudioSkins();
+  updateHaloStudioLabels();
+  loadHaloOnlineLeaderboard();
 
-  stageHost.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'PLAYING') flap(); });
-  window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (state === 'PLAYING') flap(); } });
+  stageHost.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (state === 'PLAYING') flap();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      if (state === 'PLAYING') flap();
+    }
+  });
+
   window.addEventListener('resize', () => setTimeout(updateViewportScale, 40));
   window.addEventListener('orientationchange', () => setTimeout(updateViewportScale, 80));
+  window.addEventListener('beforeunload', cleanupHaloOnline);
 
-  pixiApp.ticker.maxFPS = 120;
+  // maxFPS = 0 واتە خێرایی تەواوی شاشەکە (120Hz / 144Hz / 240Hz) بێ سنووردارکردن
+  pixiApp.ticker.maxFPS = 0;
   pixiApp.ticker.add(() => {
     const rawDt = pixiApp.ticker.deltaMS / 16.6667;
-    updateGameFrame(Math.min(rawDt, 2.2));
+    updateGameFrame(Math.min(rawDt, 2.0));
     renderEnvironment();
-    if (shakeTime > 0) { const s = pixiApp.stage.scale.x; pixiApp.stage.x = (Math.random() - 0.5) * shakeIntensity * s; pixiApp.stage.y = (Math.random() - 0.5) * shakeIntensity * s; }
-    else { pixiApp.stage.x = 0; pixiApp.stage.y = 0; }
+
+    if (shakeTime > 0) {
+      const s = pixiApp.stage.scale.x;
+      pixiApp.stage.x = (Math.random() - 0.5) * shakeIntensity * s;
+      pixiApp.stage.y = (Math.random() - 0.5) * shakeIntensity * s;
+    } else {
+      pixiApp.stage.x = 0;
+      pixiApp.stage.y = 0;
+    }
   });
 });
