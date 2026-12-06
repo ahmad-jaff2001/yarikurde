@@ -366,6 +366,18 @@
     let particles = [];
     let aimAngle = 0;
     let pullPower = 0;
+
+    // بینینی دارەکەی ڕکابەر + کاتژمێری نۆرە
+    let oppPull = 0;               // ڕاکێشانی دارەکەی ڕکابەر (بۆ پیشاندان)
+    let oppAimTarget = null;       // ئاراستەی ئامانجی ڕکابەر (ئۆنڵاین)
+    let lastAimSentAt = 0;
+    let lastAimSentKey = '';
+    let botAimAnim = null;         // جووڵەی ئامانجگرتنی بۆت پێش لێدان
+    let lastShotWasBreak = false;
+    const TURN_SECONDS = 30;       // هەر نۆرەیەک ٣٠ چرکە
+    let turnDeadline = 0;
+    let lastTickSec = -1;
+    let timerUiFrame = 0;
     let lastPowerNotch = 0;
     let spinX = 0;
     let spinY = 0;
@@ -713,7 +725,11 @@
         setupHorizontalRack();
         breakShotPending = true;
         ballInHand = true;
+        botAimAnim = null;
+        oppAimTarget = null;
+        oppPull = 0;
         updateVoiceUI();
+        startTurnTimer();
 
         updateHudSlots();
         setTimeout(resizeCanvas, 50);
@@ -831,6 +847,18 @@
     function bindOnlineEvents(ref) {
         lastProcessedShotId = 0;
 
+        // جووڵەی دارەکەی ڕکابەر
+        trackRef(ref.child('aim')).on('value', snap => {
+            const m = snap.val();
+            if (!m || m.by === myPlayerNum || currentTurn === myPlayerNum || isMoving || cueStrikeAnim) return;
+            oppAimTarget = m.a;
+            oppPull = m.p || 0;
+            if (ballInHand && typeof m.x === 'number') {
+                const cb = getCueBall();
+                if (cb && !cb.pocketed) { cb.x = m.x; cb.y = m.y; }
+            }
+        });
+
         // نامەکانی چات
         trackRef(ref.child('chat')).on('child_added', snap => {
             const m = snap.val();
@@ -851,6 +879,7 @@
                 const cb = getCueBall();
                 if (cb) { cb.x = s.cueBallPos.x; cb.y = s.cueBallPos.y; cb.pocketed = false; }
             }
+            oppAimTarget = null;
             aimAngle = s.angle;
             spinX = s.spinX || 0;
             spinY = s.spinY || 0;
@@ -877,7 +906,10 @@
             groupsAssigned = !!st.groupsAssigned;
             if (st.playerGroups) playerGroups = st.playerGroups;
             ballInHand = !!st.ballInHand;
+            oppAimTarget = null;
+            oppPull = 0;
             updateHudSlots();
+            startTurnTimer();
         });
 
         trackRef(ref.child('reaction')).on('value', snap => {
@@ -1228,8 +1260,8 @@
 
     function updateHudSlots() {
         const p1Turn = currentTurn === myPlayerNum;
-        byId('p1AvatarFrame').classList.toggle('active-turn', p1Turn);
-        byId('p2AvatarFrame').classList.toggle('active-turn', !p1Turn);
+        byId('p1AvatarFrame').classList.toggle('active', p1Turn);
+        byId('p2AvatarFrame').classList.toggle('active', !p1Turn);
 
         renderPocketedSlots('p1BallSlots', playerGroups[myPlayerNum]);
         renderPocketedSlots('p2BallSlots', playerGroups[myPlayerNum === 1 ? 2 : 1]);
@@ -1267,7 +1299,11 @@
 
         const maxCueSpeed = MAX_SHOT_SPEED + (selectedCue.force || 3) * 40;
         let speed = Math.max(60, powerRatio * maxCueSpeed);
+        lastShotWasBreak = breakShotPending;
         if (breakShotPending) { speed *= BREAK_BOOST; breakShotPending = false; }
+        turnDeadline = 0;
+        oppAimTarget = null;
+        oppPull = 0;
         cb.vx = Math.cos(aimAngle) * speed;
         cb.vy = Math.sin(aimAngle) * speed;
         // سپین: سەرەوە = بەردەوامبوون، خوارەوە = گەڕانەوە، لاکان = لادان لە لێوار
@@ -1330,12 +1366,25 @@
         const myGrp = playerGroups[activeP];
 
         if (shotPocketedBalls.includes(8)) {
-            const rem = myGrp
-                ? balls.filter(b => !b.pocketed && (myGrp === 'solids' ? (b.num >= 1 && b.num <= 7) : (b.num >= 9 && b.num <= 15))).length
-                : 7;
-            const win = !cueBallPocketed && myGrp && rem === 0;
-            finishGame(win ? activeP : otherP, win ? 'تۆپی ٨ بە یاسایی خرایە ناو سەبەتەوە!' : 'تۆپی ٨ پێش وادەی خۆی کەوتە خوارەوە!');
-            return;
+            if (lastShotWasBreak) {
+                // تۆپی ٨ لە لێدانی سەرەتادا: دەگەڕێتەوە سەر شوێنی خۆی و یاری بەردەوام دەبێت
+                respotEightBall();
+                shotPocketedBalls = shotPocketedBalls.filter(n => n !== 8);
+                showToast('تۆپی ٨ لە لێدانی سەرەتادا کەوت — گەڕایەوە شوێنی خۆی');
+            } else {
+                const ownNums = myGrp === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : (myGrp === 'stripes' ? [9, 10, 11, 12, 13, 14, 15] : null);
+                // تۆپەکانی خۆی کە پێش ئەم لێدانە هێشتا لەسەر مێز بوون
+                const ownBefore = ownNums
+                    ? ownNums.filter(n => { const bb = balls.find(x => x.num === n); return (bb && !bb.pocketed) || shotPocketedBalls.includes(n); }).length
+                    : 7;
+                const legalWin = !!ownNums && ownBefore === 0 && !cueBallPocketed && shotFirstHitBall === 8;
+                let msg;
+                if (legalWin) msg = 'تۆپی ٨ بە یاسایی خرایە ناوەوە! 🏆';
+                else if (cueBallPocketed) msg = 'تۆپی ٨ و تۆپی سپی پێکەوە کەوتنە ناوەوە — یارییەکە سووتا 🔥';
+                else msg = 'تۆپی ٨ پێش تەواوکردنی تۆپەکانی خۆی خرایە ناوەوە — یارییەکە سووتا 🔥';
+                finishGame(legalWin ? activeP : otherP, msg);
+                return;
+            }
         }
 
         let foul = false;
@@ -1401,21 +1450,134 @@
         resetSpin();
         updateHudSlots();
 
-        if (gameMode === 'online' && roomRef && activeP === myPlayerNum) {
-            roomRef.child('syncState').set({
-                byPlayer: myPlayerNum,
-                balls: balls.map(b => ({ num: b.num, x: b.x, y: b.y, pocketed: b.pocketed })),
-                tubeBalls,
-                currentTurn,
-                groupsAssigned,
-                playerGroups,
-                ballInHand,
-                ts: Date.now()
-            });
-        }
+        if (activeP === myPlayerNum) pushSyncState();
+        startTurnTimer();
 
         if (matchActive && gameMode === 'bot' && currentTurn === 2) {
             setTimeout(runAiTurn, 850);
+        }
+    }
+
+    function pushSyncState() {
+        if (gameMode !== 'online' || !roomRef) return;
+        roomRef.child('syncState').set({
+            byPlayer: myPlayerNum,
+            balls: balls.map(b => ({ num: b.num, x: b.x, y: b.y, pocketed: b.pocketed })),
+            tubeBalls,
+            currentTurn,
+            groupsAssigned,
+            playerGroups,
+            ballInHand,
+            ts: Date.now()
+        });
+    }
+
+    function respotEightBall() {
+        const b8 = balls.find(b => b.num === 8);
+        if (!b8) return;
+        let x = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.72 + 2 * (BALL_R * Math.sqrt(3));
+        const y = PLAY_MID_Y;
+        while (balls.some(o => o !== b8 && !o.pocketed && Math.hypot(o.x - x, o.y - y) < BALL_R * 2.05) && x < PLAY_X1 - BALL_R * 2) x += 2;
+        b8.pocketed = false;
+        b8.sinking = null;
+        b8.x = x; b8.y = y; b8.vx = 0; b8.vy = 0;
+        tubeBalls = tubeBalls.filter(tb => tb.num !== 8);
+        pocketOrder = pocketOrder.filter(n => n !== 8);
+    }
+
+    // ---------- کاتژمێری نۆرە ----------
+    function startTurnTimer() {
+        turnDeadline = matchActive ? performance.now() + TURN_SECONDS * 1000 : 0;
+        lastTickSec = -1;
+    }
+
+    function handleTurnTimeout(takeOver) {
+        const timedOut = currentTurn;
+        currentTurn = takeOver ? myPlayerNum : (timedOut === 1 ? 2 : 1);
+        ballInHand = true;
+        botAimAnim = null;
+        oppAimTarget = null;
+        oppPull = 0;
+        if (pullingPower) { pullingPower = false; }
+        setPowerVisual(0);
+        showToast(timedOut === myPlayerNum
+            ? '⏰ کاتەکەت تەواو بوو — نۆرە چوو بۆ ڕکابەرەکەت'
+            : '⏰ کاتی ڕکابەرەکەت تەواو بوو — تۆپی سپی بە دەستی تۆیە');
+        updateHudSlots();
+        pushSyncState();
+        startTurnTimer();
+        if (matchActive && gameMode === 'bot' && currentTurn === 2) setTimeout(runAiTurn, 850);
+    }
+
+    function updateTurnTimer() {
+        const elMine = byId('p1AvatarFrame');
+        const elOpp = byId('p2AvatarFrame');
+        if (!turnDeadline || !matchActive || isMoving || cueStrikeAnim) {
+            if (++timerUiFrame % 10 === 0) { elMine.classList.remove('timer-on', 'urgent'); elOpp.classList.remove('timer-on', 'urgent'); }
+            return;
+        }
+        const now = performance.now();
+        const left = Math.max(0, turnDeadline - now) / (TURN_SECONDS * 1000);
+        const mine = currentTurn === myPlayerNum;
+        const el = mine ? elMine : elOpp;
+        const other = mine ? elOpp : elMine;
+        if (++timerUiFrame % 3 === 0) {
+            other.classList.remove('timer-on', 'urgent');
+            el.classList.add('timer-on');
+            el.classList.toggle('urgent', left < 0.3);
+            el.style.setProperty('--turn', left.toFixed(3));
+        }
+        const secLeft = Math.ceil((turnDeadline - now) / 1000);
+        if (mine && secLeft <= 5 && secLeft > 0 && secLeft !== lastTickSec) {
+            lastTickSec = secLeft;
+            playSfx('tick', 0.8);
+            triggerHaptic('tick', 0.6);
+        }
+        if (now > turnDeadline && !botAimAnim) {
+            if (mine) handleTurnTimeout(false);
+            else if (gameMode === 'online' && now > turnDeadline + 10000) handleTurnTimeout(true);
+        }
+    }
+
+    // ---------- ناردن و وەرگرتنی ئامانجی دارەکە (ئۆنڵاین) ----------
+    function broadcastAim() {
+        if (gameMode !== 'online' || !roomRef || !isMyTurn()) return;
+        const now = performance.now();
+        if (now - lastAimSentAt < 110) return;
+        const cb = getCueBall();
+        if (!cb) return;
+        const key = aimAngle.toFixed(3) + '|' + pullPower.toFixed(2) + '|' + Math.round(cb.x) + ',' + Math.round(cb.y);
+        if (key === lastAimSentKey) return;
+        lastAimSentKey = key;
+        lastAimSentAt = now;
+        roomRef.child('aim').set({ by: myPlayerNum, a: +aimAngle.toFixed(4), p: +pullPower.toFixed(2), x: +cb.x.toFixed(1), y: +cb.y.toFixed(1) });
+    }
+
+    function stepOpponentAim() {
+        // بۆت: سووڕاندنی دارەکە بەرەو ئامانج، پاشان ڕاکێشان و لێدان
+        if (botAimAnim) {
+            const t = (performance.now() - botAimAnim.t0) / botAimAnim.dur;
+            if (t < 1) {
+                const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                aimAngle = botAimAnim.from + botAimAnim.diff * e;
+                oppPull = 0;
+            } else if (t < 1.9) {
+                aimAngle = botAimAnim.to;
+                oppPull = botAimAnim.power * Math.min(1, (t - 1) / 0.7);
+            } else {
+                const pw = botAimAnim.power;
+                botAimAnim = null;
+                oppPull = 0;
+                if (matchActive && currentTurn === 2 && !isMoving) launchShot(pw, false);
+            }
+            return;
+        }
+        // ئۆنڵاین: جووڵەی نەرمی دارەکەی ڕکابەر
+        if (oppAimTarget !== null && currentTurn !== myPlayerNum && !isMoving && !cueStrikeAnim) {
+            let d = oppAimTarget - aimAngle;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            aimAngle += d * 0.35;
         }
     }
 
@@ -1500,12 +1662,17 @@
             best = { ang: Math.atan2(tb.y - cb.y, tb.x - cb.x), power: 0.55 };
         }
 
-        aimAngle = best.ang + (Math.random() - 0.5) * 0.018;
-        launchShot(best.power, false);
+        const target = best.ang + (Math.random() - 0.5) * 0.018;
+        let diff = target - aimAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        botAimAnim = { from: aimAngle, to: target, diff, t0: performance.now(), dur: 1000 + Math.abs(diff) * 320, power: best.power };
     }
 
     function finishGame(winnerNum, msg) {
         matchActive = false;
+        turnDeadline = 0;
+        botAimAnim = null;
         teardownVoice();
         const won = winnerNum === myPlayerNum;
         if (won) rewardWinner();
@@ -1535,6 +1702,10 @@
         }
 
         tableShake = tableShake > 0.05 ? tableShake * 0.82 : 0;
+
+        stepOpponentAim();
+        broadcastAim();
+        updateTurnTimer();
 
         for (let i = particles.length - 1; i >= 0; i--) {
             const pt = particles[i];
@@ -1860,8 +2031,16 @@
             ctx.fill();
         }
 
-        if (cb && !cb.pocketed && (isMyTurn() || cueStrikeAnim) && !draggingCueBall) {
-            drawAimAndCueStick(cb);
+        const oppAiming = matchActive && !isMoving && currentTurn !== myPlayerNum;
+        if (cb && !cb.pocketed && (isMyTurn() || cueStrikeAnim || oppAiming) && !draggingCueBall) {
+            if (oppAiming && !cueStrikeAnim) {
+                ctx.save();
+                ctx.globalAlpha = 0.8;
+                drawAimAndCueStick(cb);
+                ctx.restore();
+            } else {
+                drawAimAndCueStick(cb);
+            }
         }
 
         ctx.restore();
@@ -2097,8 +2276,8 @@
         const ey = cb.y + dy * closest;
 
         let illegalTarget = false;
-        if (hitBall && groupsAssigned && playerGroups[myPlayerNum]) {
-            const g = playerGroups[myPlayerNum];
+        if (hitBall && groupsAssigned && playerGroups[currentTurn]) {
+            const g = playerGroups[currentTurn];
             const rem = balls.filter(b => !b.pocketed && (g === 'solids' ? (b.num >= 1 && b.num <= 7) : (b.num >= 9 && b.num <= 15))).length;
             if (rem > 0) {
                 if (hitBall.num === 8 || (g === 'solids' && hitBall.num >= 9) || (g === 'stripes' && hitBall.num <= 7)) illegalTarget = true;
@@ -2177,7 +2356,7 @@
         ctx.rotate(aimAngle + Math.PI);
         const offset = cueStrikeAnim
             ? cueStrikeAnim.curOffset
-            : (BALL_R + 6 + pullPower * 68);
+            : (BALL_R + 6 + (currentTurn === myPlayerNum ? pullPower : oppPull) * 68);
 
         const sprite = cueSprites[selectedCue.id];
         if (sprite && sprite.tableCanvas) {

@@ -661,6 +661,20 @@
         .chat-voice-btn.on { background: #16a34a; border-color: #86efac; color: #fff; }
         .chat-voice-btn:disabled { opacity: 0.45; cursor: default; }
         .chat-voice-note { font-size: 11px; color: rgba(255,255,255,0.6); text-align: center; }
+
+        /* ===== کاتژمێری نۆرە: بازنەیەک بە دەوری وێنەی یاریزان کەم دەبێتەوە ===== */
+        .p-avatar.timer-on {
+            padding: 3px;
+            background: conic-gradient(#4ade80 calc(var(--turn, 1) * 360deg), rgba(255, 255, 255, 0.12) 0) !important;
+            box-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+            transition: none;
+        }
+        .p-avatar.timer-on.urgent {
+            background: conic-gradient(#ef4444 calc(var(--turn, 1) * 360deg), rgba(255, 255, 255, 0.12) 0) !important;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.75);
+            animation: urgentPulse 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes urgentPulse { from { transform: scale(1.04); } to { transform: scale(1.12); } }
 </style>
 </head>
 <body>
