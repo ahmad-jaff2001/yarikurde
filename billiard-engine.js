@@ -103,7 +103,7 @@
     const PLAY_MID_Y = (PLAY_Y0 + PLAY_Y1) / 2;
     const RAIL_X = PLAY_X0;
     const RAIL_Y = PLAY_Y0;
-    const BALL_R = 8.8;
+    const BALL_R = 9.8;
     const POCKET_R = 18.5;
 
     function imgPt(u, v) { return { x: v * TABLE_W, y: u * TABLE_H }; }
@@ -117,7 +117,7 @@
     ];
 
     // لێوارەکان (Cushions) وەک هێڵ: تۆپ لە هەر خاڵێکی هێڵەکە یان کۆتاییەکەی (Jaw) دەدرێتەوە
-    const CORNER_GAP = 24;   // دووری دەستپێکی لێوار لە گۆشەی مێز
+    const CORNER_GAP = 26;   // دووری دەستپێکی لێوار لە گۆشەی مێز
     const SIDE_GAP = 18;     // نیوەی پانی دەمی کونی ناوەڕاست
     const JAW = 7;
     const CUSHIONS = (() => {
@@ -152,11 +152,11 @@
     // ===== ئینجنی فیزیای نوێ (یەکەکان: پیکسڵ و چرکە) =====
     const PHYS_DT = 1 / 240;          // هەر هەنگاوێکی فیزیا (٢٤٠ جار لە چرکەیەکدا)
     const MAX_SHOT_SPEED = 1450;      // خێرایی تۆپی سپی بە تەواوی هێز (px/s)
-    const ROLL_DECEL = 260;           // بەرگریی خلۆربوونەوە لەسەر قوماش (px/s²)
-    const CLOTH_DRAG = 0.55;          // خاوبوونەوە بەپێی خێرایی (1/s)
+    const ROLL_DECEL = 95;            // بەرگریی خلۆربوونەوە لەسەر قوماش (px/s²)
+    const CLOTH_DRAG = 0.10;          // خاوبوونەوە بەپێی خێرایی (1/s)
     const STOP_SPEED = 5;             // لە خوار ئەم خێراییە تۆپ دەوەستێت
     const BALL_E = 0.95;              // لاستیکیی بەرکەوتنی تۆپ بە تۆپ
-    const CUSHION_E = 0.78;           // لاستیکیی لێوار
+    const CUSHION_E = 0.85;           // لاستیکیی لێوار
     const cueSpin = { follow: 0, side: 0, dirX: 1, dirY: 0 };
 
     const imageCache = {};
@@ -378,6 +378,9 @@
     let matchActive = false;
     let isMoving = false;
     let ballInHand = false;
+    let breakShotPending = false;   // یەکەم لێدان: تۆپی سپی تەنها لە پشت هێڵی سەرەتا دادەنرێت
+    const BREAK_BOOST = 1.3;        // لێدانی سەرەتا بەهێزترە تا تۆپەکان بە هەموو مێزەکەدا بڵاو ببنەوە
+    const HEAD_X = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25;
     let draggingCueBall = false;
     let aimingOnCanvas = false;
 
@@ -589,8 +592,8 @@
 
         const apexX = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.72;
         const apexY = PLAY_MID_Y;
-        const colDx = BALL_R * Math.sqrt(3) + 0.35;
-        const rowDy = BALL_R * 2 + 0.35;
+        const colDx = BALL_R * Math.sqrt(3) + 0.05;
+        const rowDy = BALL_R * 2 + 0.05;
 
         const rackOrder = [
             1,
@@ -707,6 +710,9 @@
         byId('potPrizeTxt').innerText = fmtNum(selectedTable.prize);
 
         setupHorizontalRack();
+        breakShotPending = true;
+        ballInHand = true;
+
         updateHudSlots();
         setTimeout(resizeCanvas, 50);
     }
@@ -985,7 +991,8 @@
         if (!cb || cb.pocketed || isMoving) return;
 
         const maxCueSpeed = MAX_SHOT_SPEED + (selectedCue.force || 3) * 40;
-        const speed = Math.max(60, powerRatio * maxCueSpeed);
+        let speed = Math.max(60, powerRatio * maxCueSpeed);
+        if (breakShotPending) { speed *= BREAK_BOOST; breakShotPending = false; }
         cb.vx = Math.cos(aimAngle) * speed;
         cb.vy = Math.sin(aimAngle) * speed;
         // سپین: سەرەوە = بەردەوامبوون، خوارەوە = گەڕانەوە، لاکان = لادان لە لێوار
@@ -1163,6 +1170,23 @@
             targets = own.length > 0 ? own : balls.filter(b => !b.pocketed && b.num === 8);
         }
         if (!targets.length) return;
+
+        // تۆپ لە دەست: بۆت تۆپی سپی لە پشت باشترین تۆپ دادەنێت بۆ لێدانێکی ڕاست
+        if (ballInHand) {
+            let place = null;
+            targets.forEach(tb => POCKETS.forEach(p => {
+                const d = Math.hypot(p.x - tb.x, p.y - tb.y) || 1;
+                const ux = (p.x - tb.x) / d, uy = (p.y - tb.y) / d;
+                const px = tb.x - ux * (BALL_R * 2 + 55), py = tb.y - uy * (BALL_R * 2 + 55);
+                if (px < PLAY_X0 + BALL_R + 2 || px > (breakShotPending ? HEAD_X - BALL_R : PLAY_X1 - BALL_R - 2)) return;
+                if (py < PLAY_Y0 + BALL_R + 2 || py > PLAY_Y1 - BALL_R - 2) return;
+                if (balls.some(o => !o.pocketed && o.num !== 0 && Math.hypot(o.x - px, o.y - py) < BALL_R * 2.2)) return;
+                if (!isPathClear(tb.x, tb.y, p.x, p.y, [0, tb.num]) || !isPathClear(px, py, tb.x, tb.y, [0, tb.num])) return;
+                const val = -d;
+                if (!place || val > place.val) place = { val, x: px, y: py };
+            }));
+            if (place) { cb.x = place.x; cb.y = place.y; }
+        }
 
         let best = null;
         targets.forEach(tb => {
@@ -1543,13 +1567,20 @@
 
         const cb = getCueBall();
         if (cb && !cb.pocketed && ballInHand && isMyTurn()) {
-            ctx.strokeStyle = '#fde047';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([4, 3]);
+            if (breakShotPending) {
+                // ناوچەی دانانی تۆپی سپی بۆ لێدانی سەرەتا
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.beginPath();
+                ctx.roundRect(PLAY_X0 + 2, PLAY_Y0 + 2, HEAD_X - PLAY_X0 - 2, PLAY_Y1 - PLAY_Y0 - 4, 6);
+                ctx.fill();
+            }
+            const glow = ctx.createRadialGradient(cb.x, cb.y, BALL_R, cb.x, cb.y, BALL_R * 4);
+            glow.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+            glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = glow;
             ctx.beginPath();
-            ctx.arc(cb.x, cb.y, BALL_R + 6, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.arc(cb.x, cb.y, BALL_R * 4, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         if (cb && !cb.pocketed && (isMyTurn() || cueStrikeAnim) && !draggingCueBall) {
@@ -1943,7 +1974,7 @@
         const cb = getCueBall();
         if (!cb) return;
 
-        if (ballInHand && Math.hypot(pos.x - cb.x, pos.y - cb.y) < BALL_R * 2.8) {
+        if (ballInHand && Math.hypot(pos.x - cb.x, pos.y - cb.y) < BALL_R * 4) {
             draggingCueBall = true;
             return;
         }
@@ -1962,7 +1993,8 @@
         if (!cb) return;
 
         if (draggingCueBall) {
-            const nx = Math.min(PLAY_X1 - BALL_R - 2, Math.max(PLAY_X0 + BALL_R + 2, pos.x));
+            const maxX = breakShotPending ? HEAD_X - BALL_R : PLAY_X1 - BALL_R - 2;
+            const nx = Math.min(maxX, Math.max(PLAY_X0 + BALL_R + 2, pos.x));
             const ny = Math.min(PLAY_Y1 - BALL_R - 2, Math.max(PLAY_Y0 + BALL_R + 2, pos.y));
             const hit = balls.some(b => !b.pocketed && b.num !== 0 && Math.hypot(b.x - nx, b.y - ny) < BALL_R * 2.1);
             if (!hit) { cb.x = nx; cb.y = ny; }
@@ -2015,6 +2047,38 @@
     canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); }, { passive: false });
     canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onPointerMove(e); }, { passive: false });
     canvas.addEventListener('touchend', onPointerUp);
+
+    // ڕۆڵەری ڕێکخستنی ورد (لای ڕاست): ڕاکێشان بۆ سەرەوە/خوارەوە ئامانج بە وردی دەسووڕێنێت
+    const fineRoller = document.getElementById('fineRoller');
+    if (fineRoller) {
+        let fineLast = null;
+        let fineOffset = 0;
+        const ribs = document.getElementById('fineRollerRibs');
+        const fineDown = (e) => {
+            if (!isMyTurn()) return;
+            const pt = e.touches ? e.touches[0] : e;
+            fineLast = { x: pt.clientX, y: pt.clientY };
+            e.preventDefault();
+        };
+        const fineMove = (e) => {
+            if (!fineLast) return;
+            const pt = e.touches ? e.touches[0] : e;
+            const delta = isStageRotated() ? -(pt.clientX - fineLast.x) : (pt.clientY - fineLast.y);
+            fineLast = { x: pt.clientX, y: pt.clientY };
+            if (!isMyTurn()) return;
+            aimAngle += delta * 0.0011;
+            fineOffset += delta;
+            if (ribs) ribs.style.backgroundPositionY = fineOffset + 'px';
+            if (e.cancelable) e.preventDefault();
+        };
+        const fineUp = () => { fineLast = null; };
+        fineRoller.addEventListener('mousedown', fineDown);
+        fineRoller.addEventListener('touchstart', fineDown, { passive: false });
+        window.addEventListener('mousemove', fineMove);
+        window.addEventListener('touchmove', fineMove, { passive: false });
+        window.addEventListener('mouseup', fineUp);
+        window.addEventListener('touchend', fineUp);
+    }
 
     const pRail = byId('powerSliderRail');
     const pFill = byId('powerSliderFill');
