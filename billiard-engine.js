@@ -838,6 +838,7 @@
         roomRef = ref;
         const p2Data = { uid: me.uid, name: me.name, avatar: me.avatar, level: me.level };
         ref.update({ status: 'playing', waitKey: 'started', p2: p2Data });
+        ref.onDisconnect().remove();
         byId('matchmakingModal').classList.remove('open');
         initMatch('online', 2, p1Data, p2Data);
         showToast(`بەسترایەوە لەگەڵ ${p1Data.name}! چاوەڕوانی لێدانی سەرەتا بە`);
@@ -1398,14 +1399,17 @@
                 cb.pocketed = false;
                 cb.sinking = null;
                 cb.vx = 0; cb.vy = 0;
-                cb.x = PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25;
-                cb.y = PLAY_MID_Y;
+                const spot = findFreeSpot(PLAY_X0 + (PLAY_X1 - PLAY_X0) * 0.25, PLAY_MID_Y);
+                cb.x = spot.x;
+                cb.y = spot.y;
             }
         } else if (!shotFirstHitBall) {
             foul = true;
             reason = 'فاول! تۆپی سپی بەر هیچ تۆپێک نەکەوت';
         } else if (groupsAssigned && myGrp) {
-            const rem = balls.filter(b => !b.pocketed && (myGrp === 'solids' ? (b.num >= 1 && b.num <= 7) : (b.num >= 9 && b.num <= 15))).length;
+            // تۆپەکانی خۆی کە پێش ئەم لێدانە لەسەر مێز بوون (ئەوانەی لەم لێدانەدا خراونەتە ناوەوە هێشتا دەژمێردرێن)
+            const rem = balls.filter(b => (myGrp === 'solids' ? (b.num >= 1 && b.num <= 7) : (b.num >= 9 && b.num <= 15))
+                && (!b.pocketed || shotPocketedBalls.includes(b.num))).length;
             const isSolid = shotFirstHitBall >= 1 && shotFirstHitBall <= 7;
             const isStripe = shotFirstHitBall >= 9 && shotFirstHitBall <= 15;
             if (rem > 0) {
@@ -1470,6 +1474,21 @@
             ballInHand,
             ts: Date.now()
         });
+    }
+
+    // شوێنێکی بەتاڵ لە نزیک خاڵێک (بۆ دانانەوەی تۆپی سپی)
+    function findFreeSpot(x0, y0) {
+        const free = (x, y) => x > PLAY_X0 + BALL_R && x < PLAY_X1 - BALL_R && y > PLAY_Y0 + BALL_R && y < PLAY_Y1 - BALL_R
+            && !balls.some(o => o.num !== 0 && !o.pocketed && Math.hypot(o.x - x, o.y - y) < BALL_R * 2.1);
+        if (free(x0, y0)) return { x: x0, y: y0 };
+        for (let r = BALL_R; r < 200; r += BALL_R * 0.8) {
+            for (let k = 0; k < 16; k++) {
+                const a = (k / 16) * Math.PI * 2;
+                const x = x0 + Math.cos(a) * r, y = y0 + Math.sin(a) * r;
+                if (free(x, y)) return { x, y };
+            }
+        }
+        return { x: x0, y: y0 };
     }
 
     function respotEightBall() {
@@ -2750,8 +2769,11 @@
     }
 
     function openLobby() {
+        if (matchActive && gameMode === 'online' && roomRef) { try { roomRef.remove(); } catch (e) {} }
         cleanupOnline();
         matchActive = false;
+        turnDeadline = 0;
+        botAimAnim = null;
         byId('resultModal').classList.remove('open');
         byId('matchmakingModal').classList.remove('open');
         renderLobbyCarousel();
@@ -2766,7 +2788,7 @@
 
     function toggleSound() {
         soundOn = !soundOn;
-        byId('soundToggleMenuBtn').innerText = soundOn ? '🔊 دەنگ: کراوەیە' : '🔇 دەنگ: بێدەنگە';
+        byId('soundToggleBtn').innerText = soundOn ? '🔊 دەنگ: کراوەیە' : '🔇 دەنگ: بێدەنگە';
     }
 
     // لووپی سەرەکی: فیزیا ٢٤٠ هێرتز، جووڵەی بینراو ٦٠ هێرتز، وێنەکێشان بە خێرایی شاشە (60/90/120 FPS)
@@ -2869,4 +2891,4 @@
         renderPocketedSlots('p2BallSlots', null);
         requestAnimationFrame(loop120FPS);
     });
-})();
+})();s
