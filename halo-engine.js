@@ -1106,7 +1106,8 @@ function startOnlineHaloSession(roomCode, isHost, mySeat, players) {
   }
 
   const db = window.ykDB || firebase.database();
-  haloRoomRef = db.ref(`rooms/halo_${haloBetFee}/${roomCode}/haloLive`);
+  const activeGameKey = (window.YariOnline && YariOnline.getInfo().currentGame) || `halo_${haloBetFee}`;
+haloRoomRef = db.ref(`rooms/${activeGameKey}/${roomCode}/haloLive`);
 
   haloRoomRef.child(String(mySeat)).set({
     score: 0,

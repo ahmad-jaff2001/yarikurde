@@ -3014,14 +3014,20 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
     return;
   }
 
+  loadSavedMatchConfig();
   if (autoQuickMatch) {
     showPoolMatchmakingScreen();
   }
 
+  const pCount = (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2;
+  const roomCategory = autoQuickMatch
+    ? `ludo_${ludoState.betAmount}`
+    : `ludo_priv_${ludoState.betAmount}`;
+
   YariOnline.openLobby({
-    gameType: 'ludo',
+    gameType: roomCategory,
     gameTitle: 'لودۆی شاهانە',
-    maxPlayers: (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2,
+    maxPlayers: pCount,
     initialState: { started: false },
     onGameStart: ({ roomCode, isHost, mySeat, players }) => {
       clearInterval(poolMatchNameTimer);
@@ -3045,13 +3051,22 @@ function openLudoOnlineLobby(autoQuickMatch = false) {
 
         setTimeout(() => {
           overlay.classList.add('hidden');
-          startLudoOnlineSession(roomCode, isHost, mySeat, players);
+          startLudoOnlineSession(roomCode, isHost, mySeat, players, roomCategory);
         }, 850);
       } else {
-        startLudoOnlineSession(roomCode, isHost, mySeat, players);
+        startLudoOnlineSession(roomCode, isHost, mySeat, players, roomCategory);
+      }
+    },
+    onOpponentLeft: (opp) => {
+      if (isLudoOnline && !ludoState.winner) {
+        ludoState.winner = ludoState.myColor;
+        clearInterval(ludoTurnInterval);
+        updateLudoHUD(`🏆 ${opp?.name || 'ڕکابەر'} لە یارییەکە دەرچوو — تۆ بردتەوە!`);
+        showLudoWinModal(true);
       }
     }
   });
+}
 
   if (autoQuickMatch) {
     let tries = 0;
