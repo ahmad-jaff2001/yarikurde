@@ -48,17 +48,17 @@
             overflow: hidden;
         }
 
-        /* مێزی بلیارد هەمیشە ستوونییە (لە مۆبایل و کۆمپیوتەر) — تەنها canvas ەکە دەسووڕێت */
-        .table-workspace { padding: 4px 10px 14px; gap: 10px; align-items: stretch; }
-        .canvas-center-wrap { height: auto; align-self: stretch; }
-        #poolCanvas {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%) rotate(90deg);
+        /* لە کاتی یاریدا مۆبایلی ستوونی بە ئاسۆیی پیشان دەدرێت (وەک 8 Ball Pool) — لۆبی ستوونی دەمێنێتەوە */
+        @media (orientation: portrait) {
+            .pool-stage-root.in-game {
+                width: 100dvh;
+                height: 100vw;
+                top: 0;
+                left: 100vw;
+                transform: rotate(90deg);
+                transform-origin: top left;
+            }
         }
-        .sleek-power-rail { align-self: center; height: 55%; max-height: 380px; }
-        .subtle-rule-toast { z-index: 5; }
 
         /* ================= ١. شریتی سەرەوەی زۆر سادە و شوشەیی ================= */
         .minimal-hud {
@@ -511,6 +511,21 @@
             box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15);
             display: flex; align-items: center; justify-content: center; gap: 7px;
         }
+
+        /* پەنجەرەی گەڕان بەدوای ڕکابەر */
+        .bl-mm { align-items: center; text-align: center; gap: 12px; }
+        .bl-mm-spinner {
+            width: 46px; height: 46px; border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.15); border-top-color: #fcd34d;
+            animation: blSpin 0.9s linear infinite;
+        }
+        @keyframes blSpin { to { transform: rotate(360deg); } }
+        .bl-mm-title { font-size: 16px; font-weight: 900; color: #fff; }
+        .bl-mm-sub { font-size: 12.5px; color: rgba(255,255,255,0.7); }
+        .bl-mm-cancel {
+            border: none; background: transparent; color: rgba(255,255,255,0.8); cursor: pointer;
+            font-family: inherit; font-size: 13px; font-weight: 800; text-decoration: underline;
+        }
 </style>
 </head>
 <body>
@@ -594,6 +609,17 @@
                     <button class="bl-sub" onclick="Billiard8BP.startBot()"><i class="fa-solid fa-robot"></i> دژی بۆت</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- گەڕان بەدوای ڕکابەر (ئۆنڵاین / هاوڕێ) -->
+    <div class="overlay-screen" id="matchmakingModal">
+        <div class="mini-dialog bl-mm">
+            <div class="bl-mm-spinner"></div>
+            <div class="bl-mm-title" id="mmTitleTxt">گەڕان بەدوای ڕکابەر...</div>
+            <div class="bl-mm-sub" id="mmSubTxt">بەستنەوە بە یاریزانانی ئۆنڵاین</div>
+            <button class="bl-sub" id="mmQuickStartBtn" style="display:none;" onclick="Billiard8BP.fallbackToRival()">یاری دژی بۆت</button>
+            <button class="bl-mm-cancel" onclick="Billiard8BP.cancelMatchmaking()">هەڵوەشاندنەوە</button>
         </div>
     </div>
 
