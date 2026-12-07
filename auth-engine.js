@@ -9,8 +9,10 @@
         if (!user) return;
         const uid = user.uid;
         const playerRef = db.ref(`players/${uid}`);
-        const snap = await playerRef.once('value');
-        const oldData = snap.val() || {};
+        // تەنها ئەو بەشانەی پێویستن دەخوێنرێنەوە، نەک هەموو هەژمارەکە (کە دەکرێت چەند MB بێت)
+        const [nameS, avatarS, walletS] = await Promise.all(['name', 'avatar', 'wallet'].map((k) => playerRef.child(k).once('value')));
+        const oldData = { name: nameS.val(), avatar: avatarS.val(), wallet: walletS.val() };
+        setTimeout(() => slimReceivedGifts(playerRef, uid), 15000);
 
         const finalName = customName || user.displayName || oldData.name || localStorage.getItem('yk_player_name') || 'یاریزان';
         const finalAvatar = user.photoURL || oldData.avatar || localStorage.getItem('yk_player_avatar') || 'images.png/controller.png';
@@ -34,6 +36,28 @@
             localStorage.setItem('yk_wallet_diamonds', oldData.wallet.diamonds ?? 40);
             if (window.YariWallet) YariWallet.updateWalletUI();
         }
+    }
+
+    // جارێک بۆ هەمیشە: ئەو دیارییانەی خودی ڤیدیۆ یان وێنەکەیان (base64) تێدا هەڵگیرابوو سووک دەکرێنەوە.
+    // ئەمانە هەژمارەکەیان کردبووە چەند MB و هەموو پەڕەکانی خاو دەکرد.
+    async function slimReceivedGifts(playerRef, uid) {
+        const flag = 'yk_rg_slim_v1_' + uid;
+        try { if (localStorage.getItem(flag)) return; } catch (e) {}
+        try {
+            const snap = await playerRef.child('receivedGifts').once('value');
+            const all = snap.val() || {};
+            const upd = {};
+            Object.keys(all).forEach((id) => {
+                const g = all[id] || {};
+                // ڤیدیۆ هەرگیز لێرە هەڵناگیرێت؛ وێنەی بچووک دەمێنێتەوە بۆ پیشاندان لە پرۆفایل
+                const v = g.video;
+                if (typeof v === 'string' && (v.indexOf('data:') === 0 || v.indexOf('blob:') === 0 || v.length > 600)) upd[`${id}/video`] = '';
+                const im = g.img;
+                if (typeof im === 'string' && (im.indexOf('blob:') === 0 || im.length > 150000)) upd[`${id}/img`] = 'images.png/controller.png';
+            });
+            if (Object.keys(upd).length) await playerRef.child('receivedGifts').update(upd);
+            localStorage.setItem(flag, '1');
+        } catch (e) {}
     }
 
     // چوونەژوورەوە بە Google

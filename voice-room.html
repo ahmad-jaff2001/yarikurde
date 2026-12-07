@@ -4540,6 +4540,8 @@
         }
 
         const perSeatGain = gift.price * combo;
+        // تەنها ناسنامە یان لینکی کورت هەڵدەگیرێت، هەرگیز خودی فایلەکە (base64) نا
+        const slim = (v) => { v = String(v || ''); return v && !/^(data:|blob:)/.test(v) && v.length < 600 ? v : ''; };
         const diamondsForRecipient = gift.currency === 'diamonds' ? perSeatGain : Math.max(1, Math.floor(perSeatGain / 100));
         const pk = pkActive();
 
@@ -4551,7 +4553,7 @@
             if (t.uid && t.uid !== me.uid) {
                 firebase.database().ref(`players/${t.uid}/wallet/diamonds`).transaction((cur) => (cur ?? 40) + diamondsForRecipient);
                 firebase.database().ref(`players/${t.uid}/receivedGifts/${gift.id}`).transaction((cur) => ({
-                    id: gift.id, name: gift.name, img: gift.imgRef || gift.img || '', video: gift.videoRef || gift.video || '',
+                    id: gift.id, name: gift.name, img: slim(gift.imgRef) || (String(gift.img || '').length < 150000 && !/^blob:/.test(gift.img || '') ? (gift.img || '') : ''), video: slim(gift.videoRef) || slim(gift.video),
                     count: ((cur && cur.count) || 0) + combo, updatedAt: Date.now()
                 }));
                 firebase.database().ref(`players/${t.uid}/giftNotifications`).push({ fromName: me.name, diamonds: diamondsForRecipient, giftName: gift.name, ts: Date.now() });
@@ -4582,7 +4584,6 @@
 
         if (roomDbRef) {
             // تەنها ناسنامە یان لینکی کورت دەنێردرێت، هەرگیز خودی فایلەکە (base64) نا — ئەوە ژوورەکەی قورس دەکرد
-            const slim = (v) => { v = String(v || ''); return v && !/^(data:|blob:)/.test(v) && v.length < 600 ? v : ''; };
             const evRef = roomDbRef.child('giftEvents');
             evRef.push({
                 giftId: gift.id, giftName: gift.name, giftImg: slim(gift.imgRef) || slim(gift.img), giftVideo: slim(gift.videoRef) || slim(gift.video),
@@ -4788,6 +4789,52 @@
     let roomAnnouncementText = '';
     let kickedOut = false;
     let presenceLoaded = false;
+    let statsLoaded = false, seatsLoaded = false, settingsLoaded = false, roomReadyFired = false;
+
+    // کاتێک ئاست و مایکەکان گەیشتن، بەشەکانی تر (لیستی دیارییەکانی بەڕێوەبەر، ڤیدیۆکان) دەست پێدەکەن
+    function markRoomReady() {
+        if (roomReadyFired || !statsLoaded || !seatsLoaded || !settingsLoaded) return;
+        roomReadyFired = true;
+        window.__ykRoomReady = true;
+        try { window.dispatchEvent(new Event('yk-room-ready')); } catch (e) {}
+        setTimeout(preloadGiftVideos, 2500);
+    }
+
+    // دوایین دۆخی ژوور لە مۆبایلەکەدا هەڵدەگیرێت، تا جاری داهاتوو یەکسەر دەربکەوێت (نەک سفر)
+    const SNAP_KEY = 'yk_vr_snap_' + activeRoomId;
+    let snapTimer = null;
+    function saveSnapSoon() {
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => {
+            try {
+                const av = String(roomMeta.avatar || '');
+                const admins = {};
+                Object.keys(roomAdmins).slice(0, 12).forEach((k) => { const a = roomAdmins[k] || {}; admins[k] = { uid: k, name: a.name || '', avatar: String(a.avatar || '').length < 600 ? a.avatar : '' }; });
+                localStorage.setItem(SNAP_KEY, JSON.stringify({
+                    xp: roomStats.xp, likes: roomStats.likes, wt: weekSupport.t || 0, ann: roomAnnouncementText, settings: roomSettings, admins,
+                    meta: { title: roomMeta.title, displayId: roomMeta.displayId, ownerUid: roomMeta.ownerUid, ownerName: roomMeta.ownerName, category: roomMeta.category, welcomeQuote: roomMeta.welcomeQuote, avatar: av.length < 30000 ? av : '' },
+                    at: Date.now()
+                }));
+            } catch (e) {}
+        }, 1200);
+    }
+    function loadSnap() {
+        try {
+            const s = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+            if (!s || typeof s !== 'object') return;
+            roomStats.xp = Number(s.xp) || 0;
+            roomStats.level = roomLevelOf(roomStats.xp);
+            roomStats.likes = Number(s.likes) || 0;
+            lastKnownLevel = roomStats.level;
+            weekSupport.t = Number(s.wt) || 0;
+            if (s.settings) roomSettings = { ...roomSettings, ...s.settings };
+            if (s.admins) roomAdmins = s.admins;
+            if (s.meta) Object.keys(s.meta).forEach((k) => { if (s.meta[k]) roomMeta[k] = s.meta[k]; });
+            roomAnnouncementText = s.ann || '';
+            const el = document.getElementById('liveWelcomeQuoteBar');
+            if (el) el.innerText = roomAnnouncementText || roomMeta.welcomeQuote || '..';
+        } catch (e) {}
+    }
     let metaLoaded = false;
     let ownerMarked = false;
     const dayNo = (t) => Math.floor((t + 3 * 3600 * 1000) / DAY);
@@ -4874,8 +4921,11 @@
         const listRef = firebase.database().ref(`voice_rooms_list/${activeRoomId}`);
         if (roomMeta.level !== roomStats.level) { roomMeta.level = roomStats.level; listRef.child('level').set(roomStats.level).catch(() => {}); }
         if (roomMeta.mics !== seatCount()) { roomMeta.mics = seatCount(); listRef.child('mics').set(seatCount()).catch(() => {}); }
+        statsLoaded = true;
         updateRoomStatsUI();
         checkSeatFits();
+        saveSnapSoon();
+        markRoomReady();
     }
 
     // ئەگەر خاوەن ٧ ڕۆژ لەسەر یەک نەیەتەوە ژوورەکەی، ڕۆژانە ٣٪ی خاڵەکان کەم دەبێتەوە
@@ -4934,11 +4984,24 @@
             const db = firebase.database();
             roomDbRef = db.ref(`voice_rooms_live/${activeRoomId}`);
 
-            // ئایا لەم ژوورە دەرکراوم؟
-            try {
-                const ks = await roomDbRef.child(`kicked/${me.uid}`).once('value');
-                if (Number(ks.val()) > Date.now() && !isStaff()) { serverConnected = false; roomDbRef = null; onKicked(); return; }
-            } catch (e) {}
+            // گرنگ: هیچ شتێک چاوەڕێی شتێکی تر ناکات. سەرەتا داتای سەرەکیی ژوور داوا دەکرێت
+            // (ئاست، شێواز، مایکەکان)، تا ژوورەکە یەکسەر دەربکەوێت نەک دوای چەند خولەک
+            roomDbRef.child('stats').on('value', onStatsSnap);
+            roomDbRef.child('settings').on('value', (s) => {
+                roomSettings = { micMode: 'free', layout: 0, seatStyle: 'glass', theme: 'default', ...(s.val() || {}) };
+                settingsLoaded = true;
+                updateRoomStatsUI();
+                checkSeatFits();
+                saveSnapSoon();
+                markRoomReady();
+            });
+            roomDbRef.child('seats').on('value', (s) => { onSeatsSnap(s); seatsLoaded = true; markRoomReady(); });
+            roomDbRef.child('admins').on('value', (s) => { roomAdmins = s.val() || {}; updateRoomStatsUI(); saveSnapSoon(); });
+            roomDbRef.child('kicked').on('value', (s) => {
+                kickedMap = s.val() || {};
+                if (Number(kickedMap[me.uid]) > Date.now()) onKicked();
+                refreshOpenSheets();
+            });
 
             renderRealAudience([{ uid: me.uid, name: me.name, avatar: me.avatar, level: me.level }]);
 
@@ -4955,6 +5018,7 @@
                 loadOwnerInfo();
                 if (m.welcomeQuote && !roomAnnouncementText) document.getElementById('liveWelcomeQuoteBar').innerText = m.welcomeQuote;
                 updateRoomStatsUI();
+                saveSnapSoon();
             });
 
             // سەرەتا وەرگری دەنگ ئامادە دەکرێت، پاشان ئامادەبوون دەنووسرێت (تا هیچ پەیوەندییەک ون نەبێت)
@@ -5005,25 +5069,11 @@
                 refreshOpenSheets();
             });
 
-            roomDbRef.child('seats').on('value', onSeatsSnap);
-            roomDbRef.child('stats').on('value', onStatsSnap);
-
-            roomDbRef.child('settings').on('value', (s) => {
-                roomSettings = { micMode: 'free', layout: 0, seatStyle: 'glass', theme: 'default', ...(s.val() || {}) };
-                updateRoomStatsUI();
-                checkSeatFits();
-            });
-            roomDbRef.child('admins').on('value', (s) => { roomAdmins = s.val() || {}; updateRoomStatsUI(); });
             roomDbRef.child('members').on('value', (s) => {
                 roomMembersMap = s.val() || {};
                 const n = Object.keys(roomMembersMap).length;
                 if (roomMeta.membersCount !== n) { roomMeta.membersCount = n; db.ref(`voice_rooms_list/${activeRoomId}/membersCount`).set(n).catch(() => {}); }
                 updateRoomStatsUI();
-            });
-            roomDbRef.child('kicked').on('value', (s) => {
-                kickedMap = s.val() || {};
-                if (Number(kickedMap[me.uid]) > Date.now()) onKicked();
-                refreshOpenSheets();
             });
             let micReqSeen = null;
             roomDbRef.child('micRequests').on('value', (s) => {
@@ -5055,6 +5105,7 @@
                 const v = s.val() || {};
                 weekSupport = { t: Number(v.t) || 0, u: v.u || {} };
                 updateRoomStatsUI();
+                saveSnapSoon();
             });
             roomDbRef.child(`likes/${getTodayDateKey()}/${me.uid}`).once('value').then((s) => { likedToday = !!s.val(); }).catch(() => {});
 
@@ -5063,6 +5114,7 @@
                 const el = document.getElementById('liveWelcomeQuoteBar');
                 if (el) el.innerText = roomAnnouncementText || roomMeta.welcomeQuote || '..';
                 refreshOpenSheets();
+                saveSnapSoon();
             });
 
             roomDbRef.child('activeChest').on('value', (snap) => renderActiveCoinChest(snap.val()));
@@ -5162,12 +5214,13 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+        loadSnap();
         try { initPixi120(); } catch (e) { pixiApp = null; }
         renderSeats();
         updateRoomStatsUI();
         updateMicUi();
-        preloadGiftVideos();
         connectRoomToServer();
+        setTimeout(() => { if (!roomReadyFired) preloadGiftVideos(); }, 12000);
     });
 </script>
 </body>

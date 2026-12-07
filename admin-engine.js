@@ -174,8 +174,18 @@
     });
   }
 
+  // لە ژووری دەنگیدا لیستی دیارییەکان (کە دەکرێت گەورە بێت) دوای ئامادەبوونی ژوورەکە دادەبەزێت،
+  // تا ئاست و مایکەکانی ژوور چاوەڕێی ئەو نەکەن
+  const LATE_NODES = IS_ROOM ? ['extra_gifts'] : [];
   function onFirebase() {
-    nodesForPage().forEach(watch);
+    nodesForPage().filter((n) => !LATE_NODES.includes(n)).forEach(watch);
+    if (LATE_NODES.length) {
+      let started = false;
+      const go = () => { if (started) return; started = true; LATE_NODES.forEach(watch); };
+      if (window.__ykRoomReady) setTimeout(go, 400);
+      else window.addEventListener('yk-room-ready', () => setTimeout(go, 400), { once: true });
+      setTimeout(go, 9000);
+    }
     bindAuth();
     bindPlayerFlags();
   }
@@ -707,7 +717,7 @@ body{background-color:${b}!important}
     renderMinigames();
     renderSystem();
     if (IS_ROOM) { syncRadio(); notifyGifts(); }
-    const pageReady = allLoaded(nodesForPage());
+    const pageReady = allLoaded(nodesForPage().filter((n) => !LATE_NODES.includes(n)));
     if (pageReady && !state.ready) {
       state.ready = true;
       D.classList.remove('yk-cold');
