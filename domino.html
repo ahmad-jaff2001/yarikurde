@@ -249,6 +249,25 @@
         .dg-score.bump { transform: scale(1.25); }
         .dg-score small { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 800; }
 
+        /* مایک و قسەکردن */
+        .dg-btn.on { background: #16a34a; box-shadow: 0 0 14px rgba(34, 197, 94, 0.6), inset 0 -3px 0 rgba(0,0,0,0.2); }
+        .dg-btn.off { opacity: 0.5; }
+        .dg-av.speaking { box-shadow: 0 0 0 3px #22c55e, 0 0 18px rgba(34, 197, 94, 0.9) !important; }
+        .dg-av.mic-on::after {
+            content: '🎤'; position: absolute; bottom: -4px; left: -4px; font-size: 10px;
+            background: #16a34a; border-radius: 50%; width: 17px; height: 17px;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+        .dm-voice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .dm-voice-btn {
+            border: 1.5px solid rgba(255,255,255,0.14); border-radius: 12px; cursor: pointer;
+            background: rgba(255, 255, 255, 0.06); color: #e2e8f0; padding: 10px 6px; font-size: 12.5px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .dm-voice-btn.on { background: #16a34a; border-color: #86efac; color: #fff; }
+        .dm-voice-btn:disabled { opacity: 0.45; cursor: default; }
+        .dm-voice-note { font-size: 11px; color: rgba(255,255,255,0.6); text-align: center; }
+
         /* یاریزانی چەپ و ڕاست (٤ یاریزان) */
         .dg-side {
             position: absolute; z-index: 20; display: none;
@@ -538,6 +557,7 @@
             <div class="dg-name" id="dgMeName">تۆ</div>
             <div class="dg-sub" id="dgMeSub">ئامادەبە...</div>
         </div>
+        <button type="button" class="dg-btn" id="dgMicBtn" onclick="Domino.toggleMic()" aria-label="مایک"><i class="fa-solid fa-microphone-slash"></i></button>
         <button type="button" class="dg-btn" onclick="Domino.openChat()" aria-label="چات"><i class="fa-solid fa-comment-dots"></i></button>
         <div class="dg-score" id="dgMeScore">0</div>
     </div>
@@ -623,6 +643,11 @@
         </div>
         <div class="dm-emojis" id="dmChatEmojis"></div>
         <div class="dm-phrases" id="dmChatPhrases"></div>
+        <div class="dm-voice-row">
+            <button type="button" class="dm-voice-btn" id="dmMicToggle" onclick="Domino.toggleMic()"><i class="fa-solid fa-microphone-slash"></i> مایک داخراوە</button>
+            <button type="button" class="dm-voice-btn on" id="dmSpeakerToggle" onclick="Domino.toggleSpeaker()"><i class="fa-solid fa-volume-high"></i> دەنگی یاریزانەکان</button>
+        </div>
+        <div class="dm-voice-note" id="dmVoiceNote">🎤 چاتی دەنگی تەنها لە یاری ئۆنڵایندا کار دەکات</div>
         <div class="dm-chat-row">
             <input id="dmChatInput" maxlength="60" placeholder="نامەیەک بنووسە..." onkeydown="if(event.key==='Enter')Domino.sendInput()">
             <button type="button" class="dm-send" onclick="Domino.sendInput()"><i class="fa-solid fa-paper-plane"></i></button>

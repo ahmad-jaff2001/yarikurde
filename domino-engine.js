@@ -460,7 +460,7 @@
         const lay = layoutBoard(b, xLim, yLim);
         const k = Rules.key(t);
         const p = lay.list.find((q) => q.k === k);
-        return { p, box: lay.box, lay };
+        return { p, box: lay.box, lay, board: b };
     }
 
     // =========================================================================
@@ -953,6 +953,28 @@
         return (i) => ({ x, y: S.y0 + tw / 2 + i * step, w: tw, r: Math.PI / 2 });
     }
 
+    // ئەزنیف: باشترین خاڵ کە هەر پوولێکی دەستم دەیگرێت (بۆ نیشاندانی بچووک لەسەر پوولەکە)
+    let gainCache = { key: '', map: new Map() };
+    function handGains() {
+        const key = G ? G.v + ':' + G.style + ':' + mySeat : '';
+        if (gainCache.key === key) return gainCache.map;
+        const map = new Map();
+        if (G && G.style === 'aznif') {
+            G.hands[mySeat].forEach((t) => {
+                let best = 0;
+                Rules.sidesFor(G, t).forEach((side) => {
+                    const b = Rules.cloneBoard(G.board);
+                    Rules.placeOn(b, G.style, t, side);
+                    const c = Rules.endsCount(b);
+                    if (c > 0 && c % 5 === 0 && c > best) best = c;
+                });
+                map.set(Rules.key(t), best);
+            });
+        }
+        gainCache = { key, map };
+        return map;
+    }
+
     function isMyTurn() { return !!G && phase === 'play' && !G.result && G.turn === mySeat; }
     function canInput() { return isMyTurn() && performance.now() >= inputLockUntil; }
 
@@ -970,7 +992,9 @@
             if (!gp.p) return;
             let rot = gp.p.rot;
             if (!gp.p.dbl && s.a !== gp.p.e[0]) rot += Math.PI;
-            ghosts.push({ side, t, wx: gp.p.x, wy: gp.p.y, r: rot, box: tileBox(gp.p), reroot: gp.lay.list[0].k === s.k && Rules.boardCount(G.board) > 0 });
+            let gain = -1;
+            if (G.style === 'aznif') { const c = Rules.endsCount(gp.board); gain = c > 0 && c % 5 === 0 ? c : 0; }
+            ghosts.push({ side, t, wx: gp.p.x, wy: gp.p.y, r: rot, box: tileBox(gp.p), gain });
         });
     }
 
@@ -1004,6 +1028,7 @@
         const hand = orderedHand();
         const hl = handLayout(hand.length);
         const myTurn = isMyTurn();
+        const gains = myTurn ? handGains() : null;
         hand.forEach((t, i) => {
             const s = spriteOf(t);
             if (dealing && order(mySeat, i) >= dealStep) { T.set(s.k, centerT(s.k, ci++)); return; }
@@ -1014,6 +1039,7 @@
             T.set(s.k, {
                 slot: 'H' + i, x: pos.x, y: pos.y - lift, r: 0, w: Z.tw, f: 1, z: 3 + i * 0.01,
                 glow: playable ? (sel ? 1 : 0.65) : 0, dim: myTurn && !playable ? 1 : 0,
+                badge: playable && gains ? (gains.get(s.k) || 0) : 0,
                 delay: stagger.get(s.k)
             });
         });
@@ -1054,6 +1080,7 @@
             const s = sprites.get(key);
             if (!s) return;
             const al = tg.al === undefined ? 1 : tg.al;
+            s.badge = tg.badge || 0;
             if (s.slot !== tg.slot) {
                 const d = Math.hypot(tg.x - s.x, tg.y - s.y);
                 const big = s.slot.charAt(0) !== tg.slot.charAt(0);
@@ -1164,6 +1191,7 @@
                 ctx.scale(s, s);
                 ctx.globalAlpha = p > 0.75 ? (1 - p) * 4 : 1;
                 ctx.font = '900 28px Vazirmatn, sans-serif';
+                ctx.direction = 'ltr';
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(10,20,60,0.85)';
                 ctx.strokeText(e.txt, 0, 0);
@@ -1266,14 +1294,27 @@
             ctx.strokeStyle = near ? '#fde047' : `rgba(253,224,71,${0.55 + 0.45 * pulse})`;
             ctx.stroke();
             ctx.restore();
+            // خاڵی ئەم شوێنە (ئەزنیف)
+            if (g.gain >= 0) {
+                if (g.gain > 0) pill(sc.x, sc.y, '+' + g.gain, '#f59e0b', '#fff', '900 12px Vazirmatn, sans-serif');
+                else pill(sc.x, sc.y, '0', 'rgba(6,16,52,0.78)', 'rgba(255,255,255,0.85)', '800 11px Vazirmatn, sans-serif');
+            }
+        });
+    }
+    // نیشانەی بچووکی خاڵ لەسەر پوولەکانی دەستم
+    function drawHandBadges() {
+        sprites.forEach((s) => {
+            if (!s.badge || !s.slot || s.slot.charAt(0) !== 'H' || s.tw) return;
+            pill(s.x, s.y - s.w - 4, '+' + s.badge, '#f59e0b', '#fff', '900 11px Vazirmatn, sans-serif');
         });
     }
 
-    function pill(x, y, txt, bg, fg, font) {
+    function pill(x, y, txt, bg, fg, font, dir) {
         ctx.save();
+        ctx.direction = dir || 'ltr';
         ctx.font = font || '900 11px Vazirmatn, sans-serif';
         const bw = Math.max(18, ctx.measureText(txt).width + 14);
-        const bh = font ? 24 : 18;
+        const bh = font ? (parseInt(font.split(' ')[1], 10) > 12 ? 24 : 20) : 18;
         rrPath(ctx, x - bw / 2, y - bh / 2, bw, bh, bh / 2);
         ctx.fillStyle = bg;
         ctx.fill();
@@ -1295,7 +1336,7 @@
         const x = Z.table.x + 40, y = Z.table.y + Z.table.h - 22;
         ctx.save();
         if (five) { ctx.shadowColor = 'rgba(253,224,71,0.9)'; ctx.shadowBlur = 10 + 6 * Math.sin(now / 200); }
-        pill(x, y, 'کۆ ' + c, five ? '#f59e0b' : 'rgba(6,16,52,0.7)', '#fff', '900 13px Vazirmatn, sans-serif');
+        pill(x, y, 'کۆ ' + c, five ? '#f59e0b' : 'rgba(6,16,52,0.7)', '#fff', '900 13px Vazirmatn, sans-serif', 'rtl');
         ctx.restore();
     }
 
@@ -1339,6 +1380,7 @@
         T.forEach((tg, key) => { const s = sprites.get(key); if (s) list.push(s); });
         list.sort((a, b) => a.z - b.z);
         list.forEach((s) => drawTile(s, now));
+        drawHandBadges();
         ctx.restore();
         drawPileBadge();
         drawEndsSum(now);
@@ -1823,6 +1865,223 @@
     }
 
     // =========================================================================
+    // ١٣ب. چاتی دەنگی (WebRTC) — پەیوەندی ڕاستەوخۆ لە نێوان یاریزانە مرۆڤەکان
+    // نیشانەدان لە ڕێگەی Firebase: rooms/<game>/<code>/rtc/<a_b>/...
+    // =========================================================================
+    const RTC_CONFIG = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            { urls: 'turn:a.relay.metered.ca:80', username: 'e8dd65b92f6dde431467e46c', credential: 'uWdWNmkhvyqTEAcO' },
+            { urls: 'turn:a.relay.metered.ca:443?transport=tcp', username: 'e8dd65b92f6dde431467e46c', credential: 'uWdWNmkhvyqTEAcO' }
+        ],
+        iceCandidatePoolSize: 4
+    };
+    const voice = { peers: {}, micOn: false, micStream: null, muteOthers: false, base: null, flagsRef: null, flagsCb: null, meters: [], raf: 0, ctx: null, ses: 0 };
+
+    function voiceCtx() {
+        if (window.YariSound && YariSound.ctx) return YariSound.ctx();
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        voice.ctx = voice.ctx || new A();
+        return voice.ctx;
+    }
+    function addMeter(stream, seat) {
+        const ac = voiceCtx();
+        if (!ac || !stream) return;
+        try {
+            const src = ac.createMediaStreamSource(stream);
+            const an = ac.createAnalyser();
+            an.fftSize = 512;
+            src.connect(an);
+            voice.meters = voice.meters.filter((m) => m.seat !== seat);
+            voice.meters.push({ an, seat, buf: new Uint8Array(an.fftSize), src });
+            if (!voice.raf) meterLoop();
+        } catch (e) {}
+    }
+    function meterLoop() {
+        voice.raf = requestAnimationFrame(meterLoop);
+        for (const m of voice.meters) {
+            m.an.getByteTimeDomainData(m.buf);
+            let sum = 0;
+            for (let i = 0; i < m.buf.length; i++) { const v = (m.buf[i] - 128) / 128; sum += v * v; }
+            const rms = Math.sqrt(sum / m.buf.length);
+            const active = m.seat === mySeat ? (voice.micOn && rms > 0.04) : (!voice.muteOthers && rms > 0.03);
+            if (m.seat < nSeats()) byId(hudOf(m.seat).av).classList.toggle('speaking', active);
+        }
+    }
+
+    function attachRemoteAudio(seat, stream) {
+        const peer = voice.peers[seat];
+        if (!peer) return;
+        if (!peer.audioEl) {
+            const a = document.createElement('audio');
+            a.autoplay = true;
+            a.setAttribute('playsinline', '');
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            peer.audioEl = a;
+        }
+        peer.audioEl.srcObject = stream;
+        peer.audioEl.muted = voice.muteOthers;
+        peer.audioEl.play().catch(() => {});
+        addMeter(stream, seat);
+    }
+    // iPhone: دەنگ تەنها دوای دەستلێدان لێدەدرێت
+    ['touchstart', 'pointerdown'].forEach((ev) => document.addEventListener(ev, () => {
+        Object.values(voice.peers).forEach((p) => { if (p.audioEl && p.audioEl.paused) p.audioEl.play().catch(() => {}); });
+    }, { passive: true }));
+
+    function applyMic(peer) {
+        if (!peer || !peer.sender) return;
+        const track = voice.micOn && voice.micStream ? voice.micStream.getAudioTracks()[0] : null;
+        peer.sender.replaceTrack(track).catch(() => {});
+    }
+
+    function connectPeer(seat) {
+        const a = Math.min(mySeat, seat), b = Math.max(mySeat, seat);
+        const ref = voice.base.child(a + '_' + b);
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        const peer = { seat, pc, ref, sender: null, pending: [], audioEl: null, listeners: [] };
+        voice.peers[seat] = peer;
+        const listen = (r, ev, cb) => { r.on(ev, cb); peer.listeners.push([r, ev, cb]); };
+        pc.onicecandidate = (e) => { if (e.candidate) ref.child('c' + mySeat).push(e.candidate.toJSON()); };
+        pc.ontrack = (e) => attachRemoteAudio(seat, e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]));
+        const flush = () => { peer.pending.splice(0).forEach((c) => pc.addIceCandidate(c).catch(() => {})); };
+        listen(ref.child('c' + seat), 'child_added', (snap) => {
+            const c = snap.val();
+            if (!c || voice.peers[seat] !== peer) return;
+            if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {});
+            else peer.pending.push(c);
+        });
+        if (mySeat === a) {
+            // کورسیی بچووکتر پێشنیار (offer) دەنێرێت
+            const tr = pc.addTransceiver('audio', { direction: 'sendrecv' });
+            peer.sender = tr.sender;
+            applyMic(peer);
+            pc.createOffer()
+                .then((o) => pc.setLocalDescription(o))
+                .then(() => ref.child('offer').set({ type: pc.localDescription.type, sdp: pc.localDescription.sdp }))
+                .catch(() => {});
+            listen(ref.child('answer'), 'value', (snap) => {
+                const ans = snap.val();
+                if (!ans || voice.peers[seat] !== peer || pc.currentRemoteDescription) return;
+                pc.setRemoteDescription(ans).then(flush).catch(() => {});
+            });
+        } else {
+            listen(ref.child('offer'), 'value', async (snap) => {
+                const o = snap.val();
+                if (!o || voice.peers[seat] !== peer || pc.currentRemoteDescription) return;
+                try {
+                    await pc.setRemoteDescription(o);
+                    const tr = pc.getTransceivers()[0];
+                    if (tr) { tr.direction = 'sendrecv'; peer.sender = tr.sender; }
+                    applyMic(peer);
+                    const ans = await pc.createAnswer();
+                    await pc.setLocalDescription(ans);
+                    await ref.child('answer').set({ type: ans.type, sdp: ans.sdp });
+                    flush();
+                } catch (e) {}
+            });
+        }
+    }
+
+    // دەستپێکردنی پەیوەندی دەنگی لەگەڵ هەموو یاریزانە مرۆڤەکان
+    function voiceStart(humanSeats) {
+        voiceStop();
+        updateVoiceUI();
+        if (!onl || !window.RTCPeerConnection || !window.ykDB) return;
+        voice.ses = session;
+        voice.base = ykDB.ref(onl.base + '/rtc');
+        humanSeats.forEach((s) => { if (s !== mySeat) { try { connectPeer(s); } catch (e) {} } });
+        voice.flagsRef = ykDB.ref(onl.base + '/voice');
+        let first = true;
+        voice.flagsCb = voice.flagsRef.on('value', (snap) => {
+            const f = snap.val() || {};
+            for (let s = 0; s < nSeats(); s++) {
+                const on = f['s' + s] === true;
+                const av = byId(hudOf(s).av);
+                const was = av.classList.contains('mic-on');
+                av.classList.toggle('mic-on', on);
+                if (!first && on && !was && s !== mySeat) toast(`🎤 ${nameOf(s)} مایکەکەی کردەوە`);
+            }
+            first = false;
+        });
+    }
+
+    function voiceStop() {
+        if (voice.micStream) voice.micStream.getTracks().forEach((t) => t.stop());
+        Object.values(voice.peers).forEach((p) => {
+            p.listeners.forEach(([r, ev, cb]) => { try { r.off(ev, cb); } catch (e) {} });
+            try { p.pc.close(); } catch (e) {}
+            if (p.audioEl) { p.audioEl.srcObject = null; p.audioEl.remove(); }
+        });
+        if (voice.flagsRef && voice.flagsCb) { try { voice.flagsRef.off('value', voice.flagsCb); } catch (e) {} }
+        if (voice.raf) cancelAnimationFrame(voice.raf);
+        Object.assign(voice, { peers: {}, micOn: false, micStream: null, base: null, flagsRef: null, flagsCb: null, meters: [], raf: 0 });
+        Object.values(HUD_IDS).forEach((h) => { const av = byId(h.av); av.classList.remove('speaking', 'mic-on'); });
+        updateVoiceUI();
+    }
+
+    async function toggleMic() {
+        if (mode !== 'online' || !onl) {
+            toast('🎤 دەنگ تەنها لە یاری ئۆنڵایندا کار دەکات');
+            return;
+        }
+        if (!voice.micOn) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                toast('ئەم براوزەرە ڕێگە بە مایک نادات — Chrome یان Safari بەکاربهێنە');
+                return;
+            }
+            try {
+                voice.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+            } catch (e) {
+                toast('⚠️ ڕێگە بە مایک بدە لە ڕێکخستنی براوزەرەکەت', 2600);
+                return;
+            }
+            if (!onl) { voice.micStream.getTracks().forEach((t) => t.stop()); voice.micStream = null; return; }
+            voice.micOn = true;
+            addMeter(voice.micStream, mySeat);
+            toast(nSeats() === 4 ? '🎤 مایکەکەت کرایەوە — هەمووان گوێیان لێتە' : '🎤 مایکەکەت کرایەوە — ڕکابەرەکەت گوێی لێتە');
+        } else {
+            voice.micOn = false;
+            if (voice.micStream) voice.micStream.getTracks().forEach((t) => t.stop());
+            voice.micStream = null;
+            voice.meters = voice.meters.filter((m) => m.seat !== mySeat);
+            byId(hudOf(mySeat).av).classList.remove('speaking');
+            toast('🔇 مایکەکەت داخرا');
+        }
+        Object.values(voice.peers).forEach(applyMic);
+        if (onl) { try { ykDB.ref(onl.base + '/voice/s' + mySeat).set(voice.micOn); } catch (e) {} }
+        updateVoiceUI();
+    }
+
+    function toggleSpeaker() {
+        voice.muteOthers = !voice.muteOthers;
+        Object.values(voice.peers).forEach((p) => { if (p.audioEl) p.audioEl.muted = voice.muteOthers; });
+        updateVoiceUI();
+        toast(voice.muteOthers ? '🔇 دەنگی یاریزانەکانی تر کپ کرا' : '🔊 دەنگی یاریزانەکانی تر کرایەوە');
+    }
+
+    function updateVoiceUI() {
+        const online = mode === 'online' && !!onl;
+        const mb = byId('dgMicBtn');
+        mb.classList.toggle('on', voice.micOn);
+        mb.classList.toggle('off', !online);
+        mb.innerHTML = `<i class="fa-solid ${voice.micOn ? 'fa-microphone' : 'fa-microphone-slash'}"></i>`;
+        const cm = byId('dmMicToggle');
+        cm.classList.toggle('on', voice.micOn);
+        cm.disabled = !online;
+        cm.innerHTML = `<i class="fa-solid ${voice.micOn ? 'fa-microphone' : 'fa-microphone-slash'}"></i> ${voice.micOn ? 'مایک کراوەیە' : 'مایک داخراوە'}`;
+        const cs = byId('dmSpeakerToggle');
+        cs.classList.toggle('on', !voice.muteOthers);
+        cs.disabled = !online;
+        cs.innerHTML = `<i class="fa-solid ${voice.muteOthers ? 'fa-volume-xmark' : 'fa-volume-high'}"></i> دەنگی یاریزانەکان`;
+        byId('dmVoiceNote').style.display = online ? 'none' : 'block';
+    }
+
+    // =========================================================================
     // ١٤. ئۆنڵاین — یەک دۆخی تەواو لە Firebase ، هەر نووسینێک بە transaction
     // =========================================================================
     let onl = null;      // { key, code, base, isHost, stateRef, chatRef, joinedAt, mon, left }
@@ -1963,6 +2222,9 @@
         };
         G = null;
         showGame(n);
+        const humans = [];
+        for (let s = 0; s < n; s++) if (bots.charAt(s) === '0') humans.push(s);
+        voiceStart(humans);
         onl.stateCb = onl.stateRef.on('value', onRemoteState);
         onl.chatCb = onl.chatRef.on('child_added', onRemoteChat);
         if (onl.isHost) {
@@ -1999,10 +2261,12 @@
 
     function cleanupOnline(leaveRoom) {
         if (onl) {
+            voiceStop();
             try { onl.stateRef.off('value', onl.stateCb); } catch (e) {}
             try { onl.chatRef.off('child_added', onl.chatCb); } catch (e) {}
             clearInterval(onl.mon);
             onl = null;
+            updateVoiceUI();
             if (leaveRoom && window.YariOnline) { try { YariOnline.leaveRoom(); } catch (e) {} }
         }
     }
@@ -2229,6 +2493,7 @@
         resetBoard();
         mode = 'bot';
         mySeat = 0;
+        updateVoiceUI();
         const n = cfg.players;
         const meP = getMe();
         const pool = BOT_PROFILES.slice().sort(() => Math.random() - 0.5);
@@ -2337,7 +2602,7 @@
             else { showLobby(); startOnline(); }
         },
         toLobby: () => { cleanupOnline(true); showLobby(); },
-        toggleSound, openChat, sendInput, sendChat
+        toggleSound, openChat, sendInput, sendChat, toggleMic, toggleSpeaker
     };
     // ناوە کۆنەکە بۆ گونجان لەگەڵ لاپەڕەکانی تر
     window.startRoyalTeahouseDomino = () => showLobby();
@@ -2346,7 +2611,7 @@
     window.__DomTest = {
         Rules, layoutBoard, state: () => G, phase: () => phase, mySeat: () => mySeat, mode: () => mode,
         sprites: () => sprites, ghosts: () => ghosts, cam: () => cam, zones: () => Z, lims: () => [xLim, yLim],
-        submit: (a) => submit(a), playMine, autoSide, load: (g) => commitState(g)
+        submit: (a) => submit(a), playMine, autoSide, load: (g) => commitState(g), voice: () => voice, handGains
     };
 
     function init() {
@@ -2354,6 +2619,7 @@
         const s = byId('dgSoundBtn').querySelector('i');
         if (s && !soundOn) s.className = 'fa-solid fa-volume-xmark';
         renderLobby();
+        updateVoiceUI();
         window.addEventListener('resize', () => { zonesDirty = true; });
         window.addEventListener('orientationchange', () => { zonesDirty = true; setTimeout(() => { zonesDirty = true; }, 350); });
         document.addEventListener('touchmove', (e) => {
