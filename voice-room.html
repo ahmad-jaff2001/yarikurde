@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ژووری دەنگیی لایڤ | یاری کوردی</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&family=Noto+Sans+Math&family=Noto+Sans+Tai+Tham&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
 
@@ -21,7 +21,8 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Vazirmatn', 'Segoe UI', 'Apple Color Emoji', sans-serif;
+            /* Noto Sans Math و Tai Tham تەنها کاتێک دادەبەزن کە ناوێکی ڕازێنراوە (وەک 𝑿𝒂𝑲𝒚) هەبێت */
+            font-family: 'Vazirmatn', 'Segoe UI', 'Noto Sans Math', 'Noto Sans Tai Tham', 'Cambria Math', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
         }
@@ -414,15 +415,14 @@
             margin-bottom: 6px;
         }
 
+        /* نیشانەکانی «بە داواکاری» و ژمارەی داواکارییەکان: ڕیزێکی جیا لە سەرووی مایکەکان (نەک لەسەریان) */
         .mic-tools {
-            position: absolute;
-            top: 2px;
-            left: 4px;
-            z-index: 6;
             display: flex;
+            justify-content: center;
             gap: 6px;
-            direction: ltr;
+            margin: 0 0 6px;
         }
+        .mic-tools:not(:has(.on)) { display: none; }
         .mic-tool-pill {
             display: none;
             align-items: center;
@@ -449,18 +449,19 @@
             padding: 4px 2px 2px;
             direction: ltr;
         }
-        .mic-grid.cols6 { --av: 46px; gap: 7px; }
         .mic-row {
             display: flex;
             justify-content: center;
             gap: 4px;
         }
         .mic-row > .seat { flex: 0 0 calc((100% - 16px) / 5); }
-        .mic-grid.cols6 .mic-row > .seat { flex-basis: calc((100% - 20px) / 6); }
         .mic-row.hosts { gap: 22px; }
         .mic-row.hosts > .seat { flex: 0 0 auto; width: 74px; }
         .mic-row.hosts .seat { --av: 60px; }
-        .mic-grid.cols6 .mic-row.hosts .seat { --av: 54px; }
+        /* ڕیزی ٥ مایکی پێشکەشکار (Lv.50) هەمان پانیی ڕیزەکانی خوارەوەی هەیە */
+        .mic-row.hosts.wide { gap: 4px; }
+        .mic-row.hosts.wide > .seat { flex: 0 0 calc((100% - 16px) / 5); width: auto; }
+        .mic-row.hosts.wide .seat { --av: 56px; }
 
         .seat {
             position: relative;
@@ -671,7 +672,7 @@
             z-index: 12;
             flex: 1 1 auto;
             min-height: 70px;
-            padding: 6px 14px;
+            padding: 6px 14px 6px 60px; /* شوێنی دوگمە بچووکەکانی لای چەپ */
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
@@ -737,7 +738,7 @@
         /* ئایکۆنە بچووکەکانی لای ڕاستی خوارەوە هاوشێوەی Yalla Ludo */
         .yalla-right-float-widgets {
             position: absolute;
-            right: 12px;
+            left: 12px;
             bottom: 72px;
             z-index: 25;
             display: flex;
@@ -765,7 +766,7 @@
         /* پەنجەرەی کاریگەرییە دەنگییەکانی RJ / DJ */
         .rj-soundboard-popup {
             position: absolute;
-            right: 58px;
+            left: 58px;
             bottom: 80px;
             z-index: 40;
             background: rgba(10, 18, 52, 0.96);
@@ -1967,13 +1968,22 @@
     // =========================================================================
     // ١. ئاستی ژوور، خاڵەکان (XP) و شێوازی مایکەکان
     // =========================================================================
-    const ROOM_MAX_LV = 99;
-    function roomXpFor(lv) { lv = Math.max(1, Math.min(ROOM_MAX_LV, lv)); return 500 * (lv - 1) * lv; }
-    function roomLevelOf(xp) { return Math.max(1, Math.min(ROOM_MAX_LV, Math.floor((1 + Math.sqrt(1 + (4 * Math.max(0, Number(xp) || 0)) / 500)) / 2))); }
-
-    const ACCT_MAX_LV = 99;
-    function acctXpFor(lv) { lv = Math.max(1, Math.min(ACCT_MAX_LV, lv)); return 50 * (lv - 1) * lv; }
-    function acctLevelOf(xp) { return Math.max(1, Math.min(ACCT_MAX_LV, Math.floor((1 + Math.sqrt(1 + (4 * Math.max(0, Number(xp) || 0)) / 50)) / 2))); }
+    // ئاستی N پێویستی بە K × N × (N−1) خاڵە. بە زۆرترین خاڵی ڕۆژانە، گەیشتن بە Lv.99 زیاتر لە ٥ ساڵ دەخایەنێت:
+    //   ژوور: K=450 → Lv.99 = 4,365,900 خاڵ ÷ 2,000 لە ڕۆژێکدا ≈ ٦ ساڵ
+    //   هەژمار: K=250 → Lv.99 = 2,425,500 خاڵ ÷ 1,240 لە ڕۆژێکدا ≈ ٥٫٤ ساڵ
+    const ROOM_MAX_LV = 99, ACCT_MAX_LV = 99, ROOM_K = 450, ACCT_K = 250;
+    function curveXp(k, lv) { lv = Math.max(1, Math.min(99, Math.floor(lv) || 1)); return k * (lv - 1) * lv; }
+    function curveLv(k, xp) {
+        xp = Math.max(0, Number(xp) || 0);
+        let lv = Math.max(1, Math.min(99, Math.floor((1 + Math.sqrt(1 + (4 * xp) / k)) / 2)));
+        while (lv < 99 && curveXp(k, lv + 1) <= xp) lv++;
+        while (lv > 1 && curveXp(k, lv) > xp) lv--;
+        return lv;
+    }
+    function roomXpFor(lv) { return curveXp(ROOM_K, lv); }
+    function roomLevelOf(xp) { return curveLv(ROOM_K, xp); }
+    function acctXpFor(lv) { return curveXp(ACCT_K, lv); }
+    function acctLevelOf(xp) { return curveLv(ACCT_K, xp); }
 
     function lvTier(lv) { return lv >= 50 ? 't5' : lv >= 40 ? 't4' : lv >= 30 ? 't3' : lv >= 20 ? 't2' : lv >= 10 ? 't1' : ''; }
     function lvBadge(lv) { lv = Number(lv) || 1; return `<span class="lv ${lvTier(lv)}">Lv.${lv}</span>`; }
@@ -1990,18 +2000,23 @@
         chatDailyCap: 30,
         perDiamond: 1,      // هەر ئەڵماسێکی دیاری
         perGold: 0.01,      // هەر ١٠٠ گۆڵدی دیاری = ١ خاڵ
+        giftDailyCap: 1000, // زۆرترین خاڵی ڕۆژانەی ژوور لە دیارییەوە (بۆ هەموو ژوورەکە)
+        activityDailyCap: 1000, // زۆرترین خاڵی ڕۆژانەی ژوور لە کات، چات، لایک، ئەندام و سەردانیکەر
         decayDays: 7,       // ئەگەر خاوەن ٧ ڕۆژ نەیەتەوە
         decayPerDay: 0.03   // ڕۆژانە ٣٪ کەم دەبێتەوە
     };
     // خاڵەکانی هەژماری یاریزان
-    const ACCT_RULES = { minute: 1, minuteMic: 1, dailyTimeCap: 200, chat: 2, chatDailyCap: 40, perDiamond: 0.5, perGold: 0.005 };
+    const ACCT_RULES = { minute: 1, minuteMic: 1, dailyTimeCap: 200, chat: 2, chatDailyCap: 40, perDiamond: 1, perGold: 0.01, giftDailyCap: 1000 };
 
-    // شێوازی مایکەکان: ڕیزی یەکەم پێشکەشکار (هۆست)ـە
+    // شێوازی مایکەکان: ١٠ مایکی ئاسایی هەمیشە ٥ لە سەرەوە و ٥ لە خوارەوە (ژمارە ١ تا ١٠)،
+    // مایکی پێشکەشکار ڕیزێکی جیایە لە سەرەوە: Lv.11 یەک، Lv.12 دوو، Lv.50 پێنج.
+    // ژمارەی مایکە ئاساییەکان هەرگیز ناگۆڕێت (0 تا 9)؛ مایکی پێشکەشکار 10 تا 14ـە.
+    const REG = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9]];
     const LAYOUTS = {
-        10: { rows: [[0], [1, 2, 3, 4], [5, 6, 7, 8, 9]], hosts: 1, cols: 5 },
-        11: { rows: [[0], [1, 2, 3, 4, 5], [6, 7, 8, 9, 10]], hosts: 1, cols: 5 },
-        12: { rows: [[0, 1], [2, 3, 4, 5, 6], [7, 8, 9, 10, 11]], hosts: 2, cols: 5 },
-        15: { rows: [[0, 1, 2], [3, 4, 5, 6, 7, 8], [9, 10, 11, 12, 13, 14]], hosts: 3, cols: 6 }
+        10: { rows: REG, hosts: [] },
+        11: { rows: [[10], ...REG], hosts: [10] },
+        12: { rows: [[10, 11], ...REG], hosts: [10, 11] },
+        15: { rows: [[10, 11, 12, 13, 14], ...REG], hosts: [10, 11, 12, 13, 14] }
     };
     const MAX_SEATS = 15;
     const FREE_LAYOUT_LV = 51;
@@ -2014,7 +2029,10 @@
     }
     function activeLayout() { return LAYOUTS[activeLayoutKey()]; }
     function seatCount() { return activeLayoutKey(); }
-    function isHostSeat(i) { return i < activeLayout().hosts; }
+    function activeSeatIdx() { return activeLayout().rows.flat(); }
+    function isActiveSeat(i) { return activeSeatIdx().includes(Number(i)); }
+    function isHostSeat(i) { return Number(i) >= 10; }
+    function seatLabel(i) { return isHostSeat(i) ? 'پێشکەشکار' : String(Number(i) + 1); }
     function adminCapFor(lv) { return lv >= 50 ? 10 : lv >= 40 ? 8 : lv >= 30 ? 7 : lv >= 20 ? 6 : lv >= 10 ? 5 : 4; }
 
     const SEAT_STYLES = [
@@ -2034,13 +2052,13 @@
     ];
 
     const LEVEL_MILESTONES = [
-        { level: 1, title: 'دەستپێک', perk: '١٠ مایک (١ پێشکەشکار لە سەرەوە + ٩)، ٤ ئەدمین، شێوازی شووشەیی', lay: 10 },
+        { level: 1, title: 'دەستپێک', perk: '١٠ مایک (٥ لە سەرەوە و ٥ لە خوارەوە)، ٤ ئەدمین، شێوازی شووشەیی', lay: 10 },
         { level: 3, title: 'گۆڕەپانی ڕکابەری', perk: 'یاریی PK (سوور و شین)' },
         { level: 5, title: 'ژووری زومڕود', perk: 'ڕووکاری «زومڕود» بۆ ژوور' },
         { level: 8, title: 'مایکی زێڕین', perk: 'شێوازی مایکی «زێڕین»' },
         { level: 10, title: 'وێستگەی سینەما', perk: 'پەخشی YouTube، ٥ ئەدمین' },
-        { level: 11, title: 'مایکی ١١', perk: '١١ مایک (١ پێشکەشکار + ١٠)', lay: 11 },
-        { level: 12, title: 'دوو پێشکەشکار', perk: '١٢ مایک (٢ پێشکەشکار لە سەرەوە + ١٠)', lay: 12 },
+        { level: 11, title: 'مایکی پێشکەشکار', perk: '١٠ مایک + ١ مایکی پێشکەشکار لە سەرەوە', lay: 11 },
+        { level: 12, title: 'دوو پێشکەشکار', perk: '١٠ مایک + ٢ مایکی پێشکەشکار لە سەرەوە', lay: 12 },
         { level: 15, title: 'کۆشکی مۆر', perk: 'ڕووکاری «مۆری شاهانە»' },
         { level: 20, title: 'نیۆن', perk: 'شێوازی مایکی «نیۆن»، ٦ ئەدمین' },
         { level: 22, title: 'قەڵای زێڕین', perk: 'گواستنەوەی شاشە (Screen Share)' },
@@ -2049,11 +2067,11 @@
         { level: 35, title: 'ئاڵای کوردستان', perk: 'ڕووکاری «کوردستان»' },
         { level: 40, title: 'ئیمپراتۆری', perk: '٨ ئەدمین' },
         { level: 45, title: 'گەلەستێرە', perk: 'ڕووکاری «گەلەستێرە»' },
-        { level: 50, title: 'ژووری ئەفسانەیی', perk: '١٥ مایک (٣ پێشکەشکار + ١٢)، ١٠ ئەدمین، شێوازی «ئەڵماس»', lay: 15 },
+        { level: 50, title: 'ژووری ئەفسانەیی', perk: '١٥ مایک (٥ پێشکەشکار + ١٠)، ١٠ ئەدمین، شێوازی «ئەڵماس»', lay: 15 },
         { level: 51, title: 'هەڵبژاردنی ئازاد', perk: 'خاوەن خۆی شێوازی ١٠ یان ١٢ یان ١٥ مایک هەڵدەبژێرێت' }
     ];
 
-    let roomStats = { xp: 0, level: 1, redScore: 0, blueScore: 0, pkEndTime: 0, likes: 0, ownerSeenAt: 0, decayAt: 0 };
+    let roomStats = { xp: 0, level: 1, redScore: 0, blueScore: 0, pkEndTime: 0, likes: 0, ownerSeenAt: 0, decayDay: 0, dxp: { g: 0, a: 0 } };
     let roomSettings = { micMode: 'free', layout: 0, seatStyle: 'glass', theme: 'default' };
     let weekSupport = { t: 0, u: {} };
     let lastKnownLevel = 1;
@@ -2117,16 +2135,16 @@
         return st && roomStats.level >= st.lv ? st.id : 'glass';
     }
     function seatEl(i) { return document.querySelector(`#micGrid .seat[data-i="${i}"]`); }
-    function seatOfUid(uid) { const s = seats.find((x, i) => i < seatCount() && x.occupied && x.uid === uid); return s ? s.index : null; }
+    function seatOfUid(uid) { const i = activeSeatIdx().find((k) => seats[k].occupied && seats[k].uid === uid); return i === undefined ? null : i; }
 
     function renderSeats() {
         const grid = document.getElementById('micGrid');
         if (!grid) return;
         const key = activeLayoutKey();
         const L = LAYOUTS[key];
-        grid.className = `mic-grid st-${currentSeatStyle()}${L.cols === 6 ? ' cols6' : ''}`;
+        grid.className = `mic-grid st-${currentSeatStyle()}`;
         if (builtLayoutKey !== key) {
-            grid.innerHTML = L.rows.map((row, ri) => `<div class="mic-row${ri === 0 ? ' hosts' : ''}">${row.map((i) => `
+            grid.innerHTML = L.rows.map((row, ri) => `<div class="mic-row${ri === 0 && L.hosts.length ? ' hosts' + (row.length >= 5 ? ' wide' : '') : ''}">${row.map((i) => `
                 <div class="seat" data-i="${i}" onclick="handleSeatTap(${i})">
                     <div class="seat-ring">
                         <div class="seat-av"></div>
@@ -2140,7 +2158,7 @@
                 </div>`).join('')}</div>`).join('');
             builtLayoutKey = key;
         }
-        for (let i = 0; i < key; i++) updateSeatEl(i);
+        activeSeatIdx().forEach(updateSeatEl);
     }
     const render18Seats = renderSeats;
 
@@ -2148,12 +2166,11 @@
         const el = seatEl(i);
         if (!el) return;
         const s = seats[i];
-        const L = activeLayout();
-        const host = i < L.hosts;
+        const host = isHostSeat(i);
         const locked = !s.occupied && isSeatLocked(i);
         const role = s.occupied ? roleOf(s.uid) : '';
         const pk = pkActive();
-        const sig = [s.occupied, s.uid, s.name, s.avatar, s.muted, s.fm, s.mu, s.support, host, locked, role, pk, L.hosts].join('|');
+        const sig = [s.occupied, s.uid, s.name, s.avatar, s.muted, s.fm, s.mu, s.support, host, locked, role, pk].join('|');
         const speaking = el.classList.contains('speaking');
         el.className = 'seat' + (host ? ' host' : '') + (s.occupied ? ' filled' : '') + (locked ? ' locked' : '') + (s.occupied && s.muted ? ' muted' : '')
             + (s.occupied && s.fm ? ' forced' : '') + (s.occupied && s.mu ? ' music' : '') + (s.occupied && s.uid === me.uid ? ' me' : '') + (speaking && s.occupied ? ' speaking' : '');
@@ -2173,21 +2190,17 @@
         if (role === 'owner') { rEl.className = 'seat-role on rb-owner'; rEl.innerHTML = '<i class="fa-solid fa-crown"></i>خاوەن'; }
         else if (role === 'admin') { rEl.className = 'seat-role on rb-admin'; rEl.innerHTML = '<i class="fa-solid fa-shield-halved"></i>ئەدمین'; }
         else rEl.innerHTML = '';
-        el.querySelector('.seat-name').textContent = s.occupied ? (s.name || 'یاریزان') : (host ? 'پێشکەشکار' : String(i - L.hosts + 1));
+        el.querySelector('.seat-name').textContent = s.occupied ? (s.name || 'یاریزان') : seatLabel(i);
         el.querySelector('.seat-sup').textContent = s.occupied && (pk || s.support > 0) ? `💎 ${fmtNum(s.support || 0)}` : '';
     }
 
     function resetSeat(idx) { seats[idx] = blankSeat(idx); }
 
     function firstFreeSeat(allowHost) {
-        const n = seatCount();
-        for (let i = 0; i < n; i++) {
-            if (seats[i].occupied) continue;
-            if (isHostSeat(i)) continue;
-            if (isSeatLocked(i) && !canModerate()) continue;
-            return i;
-        }
-        if (allowHost) for (let i = 0; i < activeLayout().hosts; i++) if (!seats[i].occupied) return i;
+        const idx = activeSeatIdx();
+        const reg = idx.filter((i) => !isHostSeat(i) && !seats[i].occupied && (!isSeatLocked(i) || canModerate()));
+        if (reg.length) return reg[0];
+        if (allowHost) { const h = idx.find((i) => isHostSeat(i) && !seats[i].occupied); if (h !== undefined) return h; }
         return -1;
     }
 
@@ -2200,17 +2213,18 @@
     }
 
     async function takeSeat(i, opts = {}) {
-        if (!roomDbRef) { vrToast('هێشتا پەیوەندی بە سێرڤەرەوە نەکراوە', true); return false; }
-        if (i < 0 || i >= seatCount()) return false;
+        if (!roomDbRef) { vrToast(serverConnected ? 'هێشتا پەیوەندی بە سێرڤەرەوە نەکراوە' : 'بۆ چوونە سەر مایک سەرەتا بچۆ ژوورەوە بە هەژمارەکەت', true); return false; }
+        if (!isActiveSeat(i)) return false;
         const s = seats[i];
         if (s.occupied && s.uid !== me.uid) { vrToast('ئەم مایکە پێشتر گیرا، مایکێکی تر هەڵبژێرە'); return false; }
         if (!opts.invited) {
             if (isHostSeat(i) && !canModerate()) { vrToast('مایکی پێشکەشکار تایبەتە بە خاوەن و ئەدمینەکان 👑'); return false; }
             if (isSeatLocked(i) && !canModerate()) { vrToast('ئەم مایکە قفڵ کراوە 🔒'); return false; }
             const block = micModeBlock();
-            if (block === 'members') { vrToast('لەم ژوورەدا تەنها ئەندامان دەچنە سەر مایک — سەرەتا ببە بە ئەندام'); return false; }
+            if (block === 'members') { askToJoinForMic(); return false; }
             if (block === 'request') { requestMic(); return false; }
         }
+        closeSheet('shAsk');
         const prev = mySeatIndex;
         const prevSeat = prev !== null && seats[prev] && seats[prev].uid === me.uid ? seats[prev] : null;
         const carry = prevSeat ? (prevSeat.support || 0) : 0;
@@ -2283,7 +2297,7 @@
         unlockAllRemoteAudio();
         if (mySeatIndex === null) {
             const block = micModeBlock();
-            if (block === 'members') { vrToast('لەم ژوورەدا تەنها ئەندامان دەچنە سەر مایک — سەرەتا ببە بە ئەندام'); return; }
+            if (block === 'members') { askToJoinForMic(); return; }
             if (block === 'request') { requestMic(); return; }
             const i = firstFreeSeat(canModerate());
             if (i === -1) { vrToast('هەموو مایکەکان پڕن — چاوەڕێ بکە تا مایکێک بەتاڵ دەبێت'); return; }
@@ -2308,7 +2322,7 @@
     }
 
     function handleSeatTap(i) {
-        if (i >= seatCount()) return;
+        if (!isActiveSeat(i)) return;
         const s = seats[i];
         if (!s.occupied) {
             if (canModerate()) { openEmptySeatMenu(i); return; }
@@ -2340,7 +2354,7 @@
                 <button class="btn" onclick="closeSheet('shSeat'); openInvitePicker(${i})"><i class="fa-solid fa-user-plus"></i>بانگهێشتکردنی کەسێک</button>
                 ${host ? '' : `<button class="btn ${locked ? 'green' : ''}" onclick="closeSheet('shSeat'); setSeatLock(${i}, ${!locked})"><i class="fa-solid ${locked ? 'fa-lock-open' : 'fa-lock'}"></i>${locked ? 'کردنەوەی قفڵ' : 'قفڵکردنی مایک'}</button>`}
             </div>
-            <div class="muted-t" style="text-align:center">${host ? 'مایکی پێشکەشکار — تەنها خاوەن و ئەدمین' : 'مایکی ژمارە ' + (i - activeLayout().hosts + 1)}</div>`;
+            <div class="muted-t" style="text-align:center">${host ? 'مایکی پێشکەشکار — تەنها خاوەن و ئەدمین' : 'مایکی ژمارە ' + (i + 1)}</div>`;
         sheet('shSeat', 'مایکی بەتاڵ', html);
     }
 
@@ -2367,8 +2381,7 @@
 
     function hostMuteAllOtherMics(shouldMute) {
         if (!canModerate() || !roomDbRef) return;
-        const n = seatCount();
-        for (let i = 0; i < n; i++) {
+        for (const i of activeSeatIdx()) {
             const s = seats[i];
             if (s.occupied && s.uid !== me.uid && canModerateUid(s.uid)) {
                 roomDbRef.child(`seats/${i}`).update(shouldMute ? { muted: true, fm: true } : { fm: null });
@@ -2432,14 +2445,29 @@
         }
     }
 
-    // داواکاریی مایک (کاتێک شێوازی مایک «بە داواکاری»ـیە)
+    // داواکاریی مایک (کاتێک شێوازی مایک «بە داواکاری»ـیە): ڕوون پێی دەڵێین چی ڕوودەدات
     async function requestMic() {
-        if (!roomDbRef) return;
-        if (micRequests[me.uid]) { vrToast('داواکارییەکەت چاوەڕێی وەڵامی ئەدمینە ⏳'); return; }
-        const r = roomDbRef.child(`micRequests/${me.uid}`);
-        await r.set({ uid: me.uid, name: me.name, avatar: me.avatar, level: me.level, ts: Date.now() });
-        r.onDisconnect().remove();
-        vrToast('✋ داواکاریی مایکت نێردرا بۆ ئەدمینەکان');
+        if (!roomDbRef) { vrToast('هێشتا پەیوەندی بە سێرڤەرەوە نەکراوە', true); return; }
+        if (!micRequests[me.uid]) {
+            const r = roomDbRef.child(`micRequests/${me.uid}`);
+            await r.set({ uid: me.uid, name: me.name, avatar: me.avatar, level: me.level, ts: Date.now() });
+            r.onDisconnect().remove();
+        }
+        sheet('shAsk', 'داواکاریی مایک', `
+            <div style="text-align:center; font-size:40px;">✋</div>
+            <p style="text-align:center; font-size:13px; line-height:1.9; color:#e2e8f0;">لەم ژوورەدا چوونە سەر مایک بە مۆڵەتی خاوەن یان ئەدمینە.<br><b style="color:#ffe066">داواکارییەکەت نێردرا</b> — کاتێک قبووڵ کرا خۆکارانە دەچیتە سەر مایک.</p>
+            <button class="btn block" onclick="cancelMicRequest()"><i class="fa-solid fa-xmark"></i>هەڵوەشاندنەوەی داواکاری</button>`);
+    }
+    function cancelMicRequest() {
+        closeSheet('shAsk');
+        if (roomDbRef) roomDbRef.child(`micRequests/${me.uid}`).remove().catch(() => {});
+        vrToast('داواکارییەکە هەڵوەشێنرایەوە');
+    }
+    function askToJoinForMic() {
+        sheet('shAsk', 'تەنها ئەندامان', `
+            <div style="text-align:center; font-size:40px;">🎙️</div>
+            <p style="text-align:center; font-size:13px; line-height:1.9; color:#e2e8f0;">لەم ژوورەدا تەنها ئەندامان دەتوانن بچنە سەر مایک. ببە بە ئەندام، پاشان دەست لە مایکێک بدە.</p>
+            <button class="btn gold block" onclick="closeSheet('shAsk'); toggleJoinCurrentRoom()"><i class="fa-solid fa-plus"></i>ببە بە ئەندامی ژوور</button>`);
     }
 
     function openMicRequests() {
@@ -2495,7 +2523,7 @@
         pendingInvite = null;
         if (roomDbRef) roomDbRef.child(`micInvites/${me.uid}`).remove();
         if (!inv) return;
-        let i = (inv.seat != null && inv.seat < seatCount() && !seats[inv.seat].occupied) ? inv.seat : firstFreeSeat(false);
+        let i = (inv.seat != null && isActiveSeat(inv.seat) && !seats[inv.seat].occupied) ? inv.seat : firstFreeSeat(false);
         if (i === -1) i = firstFreeSeat(true);
         if (i === -1) { vrToast('هیچ مایکێکی بەتاڵ نەما', true); return; }
         await takeSeat(i, { invited: true });
@@ -2909,8 +2937,7 @@
                 if (this.meter && !this.muted && this.meter() > 0.02) this.loud[me.uid] = now;
                 if (this.mixTrack && musicState.playing) this.loud[me.uid] = now;
             }
-            const n = seatCount();
-            for (let i = 0; i < n; i++) {
+            for (const i of activeSeatIdx()) {
                 const s = seats[i];
                 const el = seatEl(i);
                 if (!el) continue;
@@ -3411,7 +3438,7 @@
     function nextMilestone() { return LEVEL_MILESTONES.find((m) => m.level > roomStats.level) || null; }
     function layoutMini(key) {
         const L = LAYOUTS[key];
-        return `<span class="lay-mini" aria-hidden="true">${L.rows.map((r, ri) => `<div>${r.map(() => `<i class="${ri === 0 ? 'h' : ''}"></i>`).join('')}</div>`).join('')}</span>`;
+        return `<span class="lay-mini" aria-hidden="true">${L.rows.map((r) => `<div>${r.map((i) => `<i class="${isHostSeat(i) ? 'h' : ''}"></i>`).join('')}</div>`).join('')}</span>`;
     }
 
     function personRow(u, sub, subOn) {
@@ -3495,13 +3522,18 @@
                     <div class="bar"><i style="width:${xp.pct.toFixed(1)}%"></i></div>
                     <div class="lvl-next">${xp.lv >= ROOM_MAX_LV ? 'بەرزترین ئاست 👑' : `<b>${fmtNum(xp.need)}</b> خاڵی ماوە بۆ Lv.${xp.lv + 1}`}</div>
                     <div class="row" style="margin-top:10px; justify-content:space-between;">
-                        <div><div style="font-size:12.5px; font-weight:900;">ئێستا: ${key} مایک</div><div class="muted-t">${activeLayout().hosts} پێشکەشکار · ${adminCapFor(xp.lv)} ئەدمین</div></div>
+                        <div><div style="font-size:12.5px; font-weight:900;">ئێستا: ${key} مایک</div><div class="muted-t">${activeLayout().hosts.length ? activeLayout().hosts.length + ' مایکی پێشکەشکار' : 'بێ مایکی پێشکەشکار'} · ${adminCapFor(xp.lv)} ئەدمین</div></div>
                         ${layoutMini(key)}
                     </div>
                 </div>
+                <div class="sec-t">خاڵەکانی ئەمڕۆ <small>هەموو شەوێک سفر دەبێتەوە</small></div>
+                <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+                    <div><div class="lvl-top" style="margin-bottom:6px"><span style="font-size:12px; font-weight:800">🎁 لە دیارییەوە</span><span class="muted-t" style="direction:ltr">${fmtNum(roomStats.dxp.g || 0)} / ${fmtNum(XP_RULES.giftDailyCap)}</span></div><div class="bar"><i style="width:${Math.min(100, ((roomStats.dxp.g || 0) / XP_RULES.giftDailyCap) * 100).toFixed(1)}%"></i></div></div>
+                    <div><div class="lvl-top" style="margin-bottom:6px"><span style="font-size:12px; font-weight:800">🎙️ لە چالاکییەوە</span><span class="muted-t" style="direction:ltr">${fmtNum(roomStats.dxp.a || 0)} / ${fmtNum(XP_RULES.activityDailyCap)}</span></div><div class="bar"><i style="width:${Math.min(100, ((roomStats.dxp.a || 0) / XP_RULES.activityDailyCap) * 100).toFixed(1)}%"></i></div></div>
+                </div>
                 <div class="sec-t">چۆن ئاستی ژوور بەرز دەبێتەوە؟</div>
                 <div class="card xp-list">
-                    <div class="xp-item"><span class="xi"><i class="fa-solid fa-gem"></i></span>هەر ئەڵماسێکی دیاری لەناو ژوور<b>+${XP_RULES.perDiamond} XP</b></div>
+                    <div class="xp-item"><span class="xi"><i class="fa-solid fa-gem"></i></span>هەر ئەڵماسێکی دیاری (ڕۆژانە تا ${fmtNum(XP_RULES.giftDailyCap)})<b>+${XP_RULES.perDiamond} XP</b></div>
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-coins"></i></span>هەر ١٠٠ گۆڵدی دیاری<b>+1 XP</b></div>
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-microphone"></i></span>هەر خولەکێک لەسەر مایک<b>+${XP_RULES.minuteMic} XP</b></div>
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-headphones"></i></span>هەر خولەکێک گوێگرتن لە ژوور<b>+${XP_RULES.minute} XP</b></div>
@@ -3509,7 +3541,7 @@
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-door-open"></i></span>سەردانیکەری نوێ<b>+${XP_RULES.visitor} XP</b></div>
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-heart"></i></span>لایکی ڕۆژانە<b>+${XP_RULES.like} XP</b></div>
                     <div class="xp-item"><span class="xi"><i class="fa-solid fa-comment"></i></span>هەر نامەیەک (ڕۆژانە تا ${XP_RULES.chatDailyCap})<b>+${XP_RULES.chat} XP</b></div>
-                    <div class="muted-t" style="line-height:1.7; margin-top:4px;">خاڵی کات بۆ هەر کەسێک ڕۆژانە تا ${XP_RULES.userDailyCap} XPـە. ئەگەر خاوەن ${XP_RULES.decayDays} ڕۆژ لەسەر یەک نەیەتە ژوورەکەی، ڕۆژانە ${Math.round(XP_RULES.decayPerDay * 100)}٪ی خاڵەکان کەم دەبێتەوە.</div>
+                    <div class="muted-t" style="line-height:1.8; margin-top:4px;">ژوور ڕۆژانە زۆرترین ${fmtNum(XP_RULES.giftDailyCap)} خاڵ لە دیاری و ${fmtNum(XP_RULES.activityDailyCap)} خاڵ لە چالاکی وەردەگرێت، بۆیە گەیشتن بە Lv.99 لانیکەم نزیکەی ٦ ساڵ دەخایەنێت. ئەگەر خاوەن ${XP_RULES.decayDays} ڕۆژ لەسەر یەک نەیەتە ژوورەکەی، ڕۆژانە ${Math.round(XP_RULES.decayPerDay * 100)}٪ی خاڵەکان کەم دەبێتەوە.</div>
                 </div>
                 <div class="sec-t">پاداشتی ئاستەکان</div>
                 ${LEVEL_MILESTONES.map((m) => {
@@ -3522,7 +3554,7 @@
                     <div class="bar"><i style="width:${acctPct.toFixed(1)}%"></i></div>
                     <div class="xp-list" style="margin-top:10px;">
                         <div class="xp-item"><span class="xi"><i class="fa-solid fa-clock"></i></span>هەر خولەکێک لە ژوور (+١ لەسەر مایک)<b>+${ACCT_RULES.minute} XP</b></div>
-                        <div class="xp-item"><span class="xi"><i class="fa-solid fa-gift"></i></span>هەر ٢ ئەڵماسی دیاری کە دەینێریت<b>+1 XP</b></div>
+                        <div class="xp-item"><span class="xi"><i class="fa-solid fa-gift"></i></span>هەر ئەڵماسێکی دیاری کە دەینێریت (ڕۆژانە تا ${fmtNum(ACCT_RULES.giftDailyCap)})<b>+${ACCT_RULES.perDiamond} XP</b></div>
                         <div class="xp-item"><span class="xi"><i class="fa-solid fa-comment"></i></span>هەر نامەیەک (ڕۆژانە تا ${ACCT_RULES.chatDailyCap / ACCT_RULES.chat})<b>+${ACCT_RULES.chat} XP</b></div>
                     </div>
                 </div>`;
@@ -3761,7 +3793,7 @@
                     ${[10, 12, 15].map((k) => `<button class="${layoutFree && curKey === k ? 'on' : ''}" ${layoutFree || isStaff() ? '' : 'disabled'} onclick="setRoomSetting('layout', ${k})">${k} مایک</button>`).join('')}
                 </div>
                 <div class="row" style="justify-content:space-around; margin-top:8px;">${[10, 12, 15].map((k) => layoutMini(k)).join('')}</div>
-                <div class="muted-t" style="margin-top:8px; line-height:1.7;">${layoutFree ? 'ژوورەکەت سەروو Lv.50ـە، بۆیە خۆت شێوازەکە هەڵدەبژێریت.' : `ئێستا شێوازەکە بەپێی ئاست خۆکارە: Lv.1 ١٠ مایک · Lv.11 ١١ مایک · Lv.12 ١٢ مایک · Lv.50 ١٥ مایک. لە Lv.${FREE_LAYOUT_LV} بەدواوە خۆت هەڵیدەبژێریت.`}</div>
+                <div class="muted-t" style="margin-top:8px; line-height:1.8;">${layoutFree ? 'ژوورەکەت سەروو Lv.50ـە، بۆیە خۆت شێوازەکە هەڵدەبژێریت.' : `ئێستا شێوازەکە بەپێی ئاست خۆکارە: Lv.1–10 ١٠ مایک (٥+٥) · Lv.11 ١٠ + ١ پێشکەشکار · Lv.12 ١٠ + ٢ پێشکەشکار · Lv.50 ١٠ + ٥ پێشکەشکار. لە سەروو Lv.50 خۆت هەڵیدەبژێریت.`}</div>
             </div>
             <div class="sec-t">شێوازی مایک</div>
             ${sw(SEAT_STYLES, currentSeatStyle(), 'setSeatStyle')}
@@ -4345,20 +4377,25 @@
 
     let selectedGiftId = 'tom_car', giftComboMultiplier = 1, sendToAllMode = false, selectedRecipients = [0], holoTimer = null;
 
+    function occupiedSeats() { return activeSeatIdx().map((i) => seats[i]).filter((s) => s.occupied); }
+    function toggleGiftAll() {
+        sendToAllMode = !sendToAllMode;
+        selectedRecipients = sendToAllMode ? occupiedSeats().map((s) => s.index) : [];
+        openGiftDrawer();
+    }
     function openGiftDrawer() {
-        const maxMics = seatCount();
-        const activeSeats = seats.slice(0, maxMics).filter(s => s.occupied);
-        selectedRecipients = selectedRecipients.filter((i) => i < maxMics && seats[i].occupied);
+        const activeSeats = occupiedSeats();
+        selectedRecipients = selectedRecipients.filter((i) => isActiveSeat(i) && seats[i].occupied);
         if (!sendToAllMode && !selectedRecipients.length && activeSeats.length) selectedRecipients = [activeSeats[0].index];
         const strip = document.getElementById('recipientStrip');
 
-        strip.innerHTML = `<span style="font-size:11px; color:#94a3b8;">بۆ:</span><button class="rec-all-btn ${sendToAllMode ? 'selected' : ''}" onclick="sendToAllMode=!sendToAllMode; selectedRecipients=sendToAllMode?seats.slice(0,${maxMics}).filter(s=>s.occupied).map(s=>s.index):[]; openGiftDrawer();">هەمووان (All)</button>`;
+        strip.innerHTML = `<span style="font-size:11px; color:#94a3b8;">بۆ:</span><button class="rec-all-btn ${sendToAllMode ? 'selected' : ''}" onclick="toggleGiftAll()">هەمووان (All)</button>`;
         activeSeats.forEach(s => {
             const isSel = sendToAllMode || selectedRecipients.includes(s.index);
             const chip = document.createElement('div');
             chip.className = `rec-user-chip ${isSel ? 'selected' : ''}`;
             chip.onclick = () => { sendToAllMode = false; selectedRecipients = [s.index]; openGiftDrawer(); };
-            chip.innerHTML = `<img src="${escapeHtml(safeImg(s.avatar))}" onerror="this.src='images.png/controller.png'" alt=""><span class="rec-seat-num">${isHostSeat(s.index) ? '👑' : s.index - activeLayout().hosts + 1}</span>`;
+            chip.innerHTML = `<img src="${escapeHtml(safeImg(s.avatar))}" onerror="this.src='images.png/controller.png'" alt=""><span class="rec-seat-num">${isHostSeat(s.index) ? '👑' : s.index + 1}</span>`;
             chip.title = s.name || '';
             strip.appendChild(chip);
         });
@@ -4396,11 +4433,63 @@
         el.classList.add('active');
     }
 
-function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, senderAvatar = me.avatar) {
-        appendChatLine(`🎁 <b>${escapeHtml(senderName)}</b> دیاری (${escapeHtml(gift.name)} x${combo})ـی نارد بۆ <b>${escapeHtml(receiverLabel)}</b>!`, true);
+
+    // پیشاندانی دیاری: ئەگەر ڤیدیۆی هەبێت هەمیشە ڤیدیۆکە لێدەدرێت (نەک وێنە)
+    //  • ئەگەر ڤیدیۆکە هێشتا دانەبەزیبوو، سەرەتا وێنەکە دەردەکەوێت و کاتێک ئامادە بوو دەگۆڕێت بۆ ڤیدیۆ
+    //  • ئەگەر وێبگەڕ ڕێگەی دەنگی نەدا، ڤیدیۆکە بێدەنگ بەردەوام دەبێت (نەک بوەستێت و وەک وێنە بمێنێتەوە)
+    let giftShowSeq = 0;
+    function giftMediaRef(v) { return !!(v && window.YariAdmin && YariAdmin.media && YariAdmin.media.isRef && YariAdmin.media.isRef(v)); }
+    function canPlaySound() { return !roomMuted && (!navigator.userActivation || navigator.userActivation.hasBeenActive); }
+
+    function mountGiftVideo(stage, url, gift, seq) {
+        const vid = document.createElement('video');
+        vid.className = 'frameless-video';
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('webkit-playsinline', '');
+        vid.muted = true;
+        vid.preload = 'auto';
+        let triedRaw = false;
+        let started = false;
+        const keepPlaying = () => {
+            if (seq !== giftShowSeq || !vid.isConnected) return;
+            if (vid.paused) { vid.muted = true; vid.play().catch(() => {}); }
+        };
+        const start = () => {
+            if (seq !== giftShowSeq || started) return;
+            started = true;
+            vid.play().then(() => {
+                if (!canPlaySound()) return;
+                vid.muted = false;
+                vid.volume = 0.9;
+                // هەندێک وێبگەڕ کاتێک دەنگ دەکرێتەوە ڤیدیۆکە ڕادەگرن؛ بێدەنگ بەردەوامی پێدەدەینەوە
+                setTimeout(keepPlaying, 150);
+                setTimeout(keepPlaying, 600);
+            }).catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+        };
+        vid.addEventListener('pause', () => setTimeout(keepPlaying, 50));
+        vid.addEventListener('loadeddata', start, { once: true });
+        vid.addEventListener('canplay', start, { once: true });
+        vid.onerror = () => {
+            if (seq !== giftShowSeq) return;
+            if (!triedRaw && url !== (gift.video || '') && gift.video) { triedRaw = true; started = false; vid.src = gift.video; vid.load(); return; }
+            stage.innerHTML = `<img src="${esc(safeImg(gift.img))}" onerror="this.src='${DEF_AV}'" class="animated-img-gift" alt="">`;
+        };
+        vid.src = url;
+        stage.innerHTML = '';
+        stage.appendChild(vid);
+        vid.load();
+        if (vid.readyState >= 2) start();
+    }
+
+    function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, senderAvatar = me.avatar) {
+        const seq = ++giftShowSeq;
+        appendChatLine(`🎁 <b>${esc(senderName)}</b> دیاری (${esc(gift.name)} x${esc(combo)})ـی نارد بۆ <b>${esc(receiverLabel)}</b>!`, 'sys');
         const toast = document.getElementById('giftComboToast');
-        document.getElementById('toastSenderPic').src = senderAvatar || 'images.png/controller.png';
-        document.getElementById('toastSenderName').innerText = senderName;
+        document.getElementById('toastSenderPic').src = safeImg(senderAvatar);
+        document.getElementById('toastSenderName').innerText = senderName || '';
         document.getElementById('toastGiftDesc').innerText = `${gift.name} ➔ ${receiverLabel}`;
         document.getElementById('toastComboCount').innerText = `x${combo}`;
         toast.style.display = 'flex';
@@ -4410,71 +4499,37 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
         stage.innerHTML = '';
         stage.style.display = 'flex';
 
-        // دڵنیابوونەوە لە هێنانی لینکی ڤیدیۆ تەنانەت ئەگەر لە کەتەلۆگ بێت یان ئەدمین زیادی کردبێت
-        const catalogItem = getFullGiftList().find(g => g.id === gift.id || g.name === gift.name);
-        const rawVideoUrl = (gift.video && gift.video.trim()) ? gift.video.trim() : (catalogItem && catalogItem.video ? catalogItem.video.trim() : '');
+        const cat = getFullGiftList().find((g) => g.id === gift.id) || getFullGiftList().find((g) => g.name === gift.name) || {};
+        const direct = [gift.video, cat.video].map((v) => String(v || '').trim()).find((v) => v && !giftMediaRef(v)) || '';
+        const ref = [gift.videoRef, cat.videoRef, gift.video].find((v) => giftMediaRef(v)) || '';
+        const showImg = () => { stage.innerHTML = `<img src="${esc(safeImg(gift.img || cat.img))}" onerror="this.src='${DEF_AV}'" class="animated-img-gift" alt="">`; };
+        const dur = Math.max(2, Number(gift.duration || cat.duration) || 5);
 
-        if (rawVideoUrl) {
-            const vid = document.createElement('video');
-            vid.className = 'frameless-video';
-            vid.autoplay = true;
-            vid.loop = true;
-            vid.playsInline = true;
-            vid.setAttribute('playsinline', '');
-            vid.setAttribute('webkit-playsinline', '');
-            vid.muted = true;
-            vid.preload = 'auto';
-
-            const finalSrc = videoBlobCache[rawVideoUrl] || rawVideoUrl;
-            vid.src = finalSrc;
-            stage.appendChild(vid);
-
-            const tryPlayVideo = () => {
-                const playPromise = vid.play();
-                if (playPromise && typeof playPromise.then === 'function') {
-                    playPromise.then(() => {
-                        if (!roomMuted) {
-                            vid.muted = false;
-                            vid.volume = 0.9;
-                        }
-                    }).catch(() => {
-                        vid.muted = true;
-                        vid.play().catch(() => {});
-                    });
-                }
-            };
-
-            vid.load();
-            if (vid.readyState >= 2) {
-                tryPlayVideo();
-            } else {
-                vid.addEventListener('loadeddata', tryPlayVideo, { once: true });
-                vid.addEventListener('canplay', tryPlayVideo, { once: true });
-            }
-
-            // ئەگەر ڤیدیۆکە بە هەر هۆکارێک نەکرایەوە، با وێنە ئەنیمەیشنەکە دەربکەوێت
-            vid.onerror = () => {
-                stage.innerHTML = `<img src="${gift.img || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" class="animated-img-gift">`;
-            };
+        if (direct) {
+            mountGiftVideo(stage, videoBlobCache[direct] || direct, { ...gift, video: direct }, seq);
+        } else if (ref) {
+            // ڤیدیۆکە هێشتا لەم مۆبایلەدا نییە: وێنە پیشان دەدرێت تا دادەبەزێت، پاشان ڤیدیۆکە
+            showImg();
+            YariAdmin.media.resolve(ref).then((url) => { if (url && seq === giftShowSeq) mountGiftVideo(stage, url, { ...gift, video: url }, seq); }).catch(() => {});
         } else {
-            stage.innerHTML = `<img src="${gift.img || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" class="animated-img-gift">`;
+            showImg();
         }
 
         clearTimeout(holoTimer);
         holoTimer = setTimeout(() => {
+            if (seq !== giftShowSeq) return;
             stage.style.display = 'none';
             stage.innerHTML = '';
             toast.style.display = 'none';
-        }, (gift.duration || 5) * 1000);
+        }, (dur + (ref && !direct ? 2 : 0)) * 1000);
     }
 
     // ناردنی دیاری: هەموو ژمارەکان بە شێوەی زیادکردن دەنووسرێن تا هیچ خاڵێک ون نەبێت
     function executeSendGift() {
         const gift = getFullGiftList().find((g) => g.id === selectedGiftId);
         if (!gift) return;
-        const n = seatCount();
-        const unlocked = seats.slice(0, n);
-        const targets = sendToAllMode ? unlocked.filter((s) => s.occupied) : unlocked.filter((s) => s.occupied && selectedRecipients.includes(s.index));
+        const on = occupiedSeats();
+        const targets = sendToAllMode ? on : on.filter((s) => selectedRecipients.includes(s.index));
         if (!targets.length) { vrToast('سەرەتا کەسێک لەسەر مایک هەڵبژێرە', true); return; }
         const combo = giftComboMultiplier;
         const totalCost = gift.price * combo * targets.length;
@@ -4511,8 +4566,10 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
             roomDbRef.child(`support/${wk}/u/${me.uid}`).update({ n: me.name, a: me.avatar });
             dbInc(roomDbRef.child(`support/${wk}/u/${me.uid}/v`), value);
         }
-        addRoomXp(gift.currency === 'diamonds' ? totalCost * XP_RULES.perDiamond : Math.floor(totalCost * XP_RULES.perGold));
-        addAcctXp(Math.floor(totalCost * (gift.currency === 'diamonds' ? ACCT_RULES.perDiamond : ACCT_RULES.perGold)));
+        // خاڵی دیاری: ژوور ڕۆژانە تا ١٠٠٠ و هەژماری نێرەر ڕۆژانە تا ١٠٠٠
+        addRoomXp(gift.currency === 'diamonds' ? totalCost * XP_RULES.perDiamond : Math.floor(totalCost * XP_RULES.perGold), 'g');
+        const ax = dailyQuota('giftA', Math.floor(totalCost * (gift.currency === 'diamonds' ? ACCT_RULES.perDiamond : ACCT_RULES.perGold)), ACCT_RULES.giftDailyCap);
+        if (ax) addAcctXp(ax);
         renderSeats();
 
         if (gift.currency === 'diamonds' && totalCost >= 800) {
@@ -4524,20 +4581,39 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
         playSoftHologramGift(gift, targetLabel, combo, me.name, me.avatar);
 
         if (roomDbRef) {
-            roomDbRef.child('giftEvents').push({
-                giftId: gift.id, giftName: gift.name, giftImg: gift.imgRef || gift.img || '', giftVideo: gift.videoRef || gift.video || '',
+            // تەنها ناسنامە یان لینکی کورت دەنێردرێت، هەرگیز خودی فایلەکە (base64) نا — ئەوە ژوورەکەی قورس دەکرد
+            const slim = (v) => { v = String(v || ''); return v && !/^(data:|blob:)/.test(v) && v.length < 600 ? v : ''; };
+            const evRef = roomDbRef.child('giftEvents');
+            evRef.push({
+                giftId: gift.id, giftName: gift.name, giftImg: slim(gift.imgRef) || slim(gift.img), giftVideo: slim(gift.videoRef) || slim(gift.video),
                 giftDuration: gift.duration || 4.5, giftCurrency: gift.currency || 'diamonds',
-                senderUid: me.uid, senderName: me.name, senderAvatar: me.avatar, receiverLabel: targetLabel, combo, localPlayed: true, ts: Date.now()
+                senderUid: me.uid, senderName: me.name, senderAvatar: slim(me.avatar), receiverLabel: targetLabel, combo, localPlayed: true, ts: Date.now()
             });
+            // ڕووداوە کۆنەکان دەسڕدرێنەوە تا ژوورەکە سووک بمێنێتەوە
+            evRef.orderByKey().limitToFirst(8).once('value').then((s) => {
+                s.forEach((c) => { const v = c.val() || {}; if (!v.ts || v.ts < Date.now() - 60000) c.ref.remove().catch(() => {}); });
+            }).catch(() => {});
         }
     }
 
     // =========================================================================
     // ١٢. خاڵەکان (XP)ی ژوور و هەژمار
     // =========================================================================
-    function addRoomXp(n) {
+    // سنووری ڕۆژانەی ژوور بۆ هەموو ئامادەبووان پێکەوە: 'g' دیاری، 'a' چالاکی
+    function addRoomXp(n, kind = 'a') {
         n = Math.floor(Number(n) || 0);
-        if (n > 0 && roomDbRef) dbInc(roomDbRef.child('stats/xp'), n);
+        if (n <= 0 || !roomDbRef) return;
+        const cap = kind === 'g' ? XP_RULES.giftDailyCap : XP_RULES.activityDailyCap;
+        const day = getTodayDateKey();
+        let grant = 0;
+        roomDbRef.child('stats/dxp').transaction((cur) => {
+            const c = cur && cur.d === day ? cur : { d: day, g: 0, a: 0 };
+            const used = Number(c[kind]) || 0;
+            grant = Math.max(0, Math.min(n, cap - used));
+            if (!grant) return undefined;
+            c[kind] = used + grant;
+            return c;
+        }).then((r) => { if (r && r.committed && grant > 0) dbInc(roomDbRef.child('stats/xp'), grant); }).catch(() => {});
     }
     function addAcctXp(n) {
         n = Math.floor(Number(n) || 0);
@@ -4600,12 +4676,16 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
         }
     }
 
+    const shownEnter = {};
     function renderChatMsg(m) {
         if (!m) return;
         const uid = String(m.uid || '');
         const name = esc(m.name || 'یاریزان');
         const nameEl = `<span class="cn" onclick="openPlayerCard('${esc(uid)}')">${name}</span>`;
         if (m.enter) {
+            // یەک کەس دوو جار «هاتە ژوورەوە» پیشان نادرێت
+            if (Date.now() - (shownEnter[uid] || 0) < 10 * 60000) return;
+            shownEnter[uid] = Date.now();
             appendChatLine(`👋 ${lvBadge(m.level)}${roleBadge(uid, false)}${nameEl} هاتە ژوورەوە`, 'enter');
         } else if (m.mod) {
             appendChatLine(`${roleBadge(uid, false)}${esc(m.text)}`, 'mod');
@@ -4641,8 +4721,7 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
             modLine('🛑 یاریی PK وەستێنرا');
         } else {
             await roomDbRef.child('stats').update({ pkEndTime: Date.now() + 5 * 60 * 1000, redScore: 0, blueScore: 0 });
-            const n = seatCount();
-            for (let i = 0; i < n; i++) if (seats[i].occupied) roomDbRef.child(`seats/${i}/support`).set(0);
+            occupiedSeats().forEach((s) => roomDbRef.child(`seats/${s.index}/support`).set(0));
             modLine('⚔️ ڕکابەریی ٥ خولەکیی PK دەستی پێکرد! مایکە تاکەکان سوورن و جووتەکان شین');
         }
     }
@@ -4712,10 +4791,11 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
     let metaLoaded = false;
     let ownerMarked = false;
     const dayNo = (t) => Math.floor((t + 3 * 3600 * 1000) / DAY);
+    const now = () => Date.now();
 
     // ئەگەر شێوازی مایک بچووک بووەوە و من لە مایکێکی لابراودا بووم
     function checkSeatFits() {
-        if (mySeatIndex !== null && mySeatIndex >= seatCount()) {
+        if (mySeatIndex !== null && !isActiveSeat(mySeatIndex)) {
             leaveMyCurrentSeat();
             vrToast('شێوازی مایکەکان گۆڕا — مایکێکی تر هەڵبژێرە');
         }
@@ -4725,16 +4805,30 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
         const sv = snap.val() || {};
         const prevMine = mySeatIndex;
         const mineAt = [];
+        const byUid = {};
         for (let i = 0; i < MAX_SEATS; i++) {
             const v = sv[i];
             if (v && v.occupied && v.uid) {
                 const b = blankSeat(i);
                 seats[i] = { ...b, ...v, index: i, number: i + 1, team: b.team };
                 if (v.uid === me.uid) mineAt.push(i);
+                else (byUid[v.uid] = byUid[v.uid] || []).push(i);
             } else {
                 seats[i] = blankSeat(i);
             }
         }
+        // هیچ کەسێک نابێت لە دوو مایکدا دەربکەوێت (بۆ نموونە ئەگەر لاپەڕەیەکی کۆن هێشتا کراوە بێت):
+        // تەنها نوێترینیان پیشان دەدرێت، و خاوەن یان ئەدمین کۆنەکانی بەتاڵ دەکاتەوە
+        Object.keys(byUid).forEach((uid) => {
+            const list = byUid[uid];
+            if (list.length < 2) return;
+            const keep = list.reduce((a, b) => ((seats[b].ts || 0) > (seats[a].ts || 0) ? b : a));
+            list.filter((i) => i !== keep).forEach((i) => {
+                const stale = now() - (seats[i].ts || 0) > 8000;
+                seats[i] = blankSeat(i);
+                if (stale && canModerate()) roomDbRef.child(`seats/${i}`).remove().catch(() => {});
+            });
+        });
         let mine = null;
         if (mineAt.length) {
             if (seatPending !== null && mineAt.includes(seatPending)) mine = seatPending;
@@ -4767,6 +4861,7 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
         roomStats.likes = Number(st.likes) || 0;
         roomStats.ownerSeenAt = Number(st.ownerSeenAt) || 0;
         roomStats.decayDay = Number(st.decayDay) || 0;
+        roomStats.dxp = st.dxp && st.dxp.d === getTodayDateKey() ? { g: Number(st.dxp.g) || 0, a: Number(st.dxp.a) || 0 } : { g: 0, a: 0 };
         if (st.visitors) visitorsCount = Number(st.visitors) || visitorsCount;
         if (!initialServerLoadDone) {
             initialServerLoadDone = true;
@@ -4930,7 +5025,20 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
                 if (Number(kickedMap[me.uid]) > Date.now()) onKicked();
                 refreshOpenSheets();
             });
-            roomDbRef.child('micRequests').on('value', (s) => { micRequests = s.val() || {}; updateMicTools(); refreshOpenSheets(); });
+            let micReqSeen = null;
+            roomDbRef.child('micRequests').on('value', (s) => {
+                micRequests = s.val() || {};
+                // خاوەن و ئەدمین ئاگادار دەکرێنەوە کاتێک کەسێک داوای مایک دەکات
+                const ids = Object.keys(micRequests);
+                if (micReqSeen && canModerate()) {
+                    const fresh = ids.filter((id) => !micReqSeen.has(id) && id !== me.uid);
+                    if (fresh.length) { vrToast(`✋ ${(micRequests[fresh[0]] || {}).name || 'یاریزانێک'} داوای مایک دەکات`); playLocalRjSfx('whistle'); }
+                }
+                micReqSeen = new Set(ids);
+                if (!micRequests[me.uid] && isSheetOpen('shAsk') && mySeatIndex === null && roomSettings.micMode === 'request' && !pendingInvite) closeSheet('shAsk');
+                updateMicTools();
+                refreshOpenSheets();
+            });
             roomDbRef.child(`micInvites/${me.uid}`).on('value', (s) => {
                 const inv = s.val();
                 if (!inv) return;
@@ -4980,15 +5088,16 @@ function playSoftHologramGift(gift, receiverLabel, combo, senderName = me.name, 
                 const ev = snap.val();
                 if (!ev || ev.ts < joinTimestamp - 8000) return;
                 if (ev.senderUid === me.uid && ev.localPlayed) return;
-                const catalogMatch = getFullGiftList().find((g) => g.id === ev.giftId);
-                const peekMedia = (v) => (v && window.YariAdmin && YariAdmin.media && YariAdmin.media.isRef(v)) ? YariAdmin.media.peek(v) : v;
+                const cat = getFullGiftList().find((g) => g.id === ev.giftId) || {};
+                const peekMedia = (v) => (giftMediaRef(v) ? YariAdmin.media.peek(v) : v);
                 playSoftHologramGift({
                     id: ev.giftId,
-                    name: ev.giftName || (catalogMatch ? catalogMatch.name : 'دیاری'),
-                    img: (catalogMatch && catalogMatch.img) || peekMedia(ev.giftImg) || DEF_AV,
-                    video: catalogMatch ? (catalogMatch.video || '') : (peekMedia(ev.giftVideo) || ''),
-                    duration: ev.giftDuration || (catalogMatch ? catalogMatch.duration : 4.5),
-                    currency: ev.giftCurrency || (catalogMatch ? catalogMatch.currency : 'diamonds')
+                    name: ev.giftName || cat.name || 'دیاری',
+                    img: cat.img || peekMedia(ev.giftImg) || DEF_AV,
+                    video: cat.video || peekMedia(ev.giftVideo) || '',
+                    videoRef: cat.videoRef || (giftMediaRef(ev.giftVideo) ? ev.giftVideo : ''),
+                    duration: ev.giftDuration || cat.duration || 4.5,
+                    currency: ev.giftCurrency || cat.currency || 'diamonds'
                 }, ev.receiverLabel, ev.combo || 1, ev.senderName, ev.senderAvatar);
             });
 
