@@ -2,72 +2,591 @@
 <html lang="ku" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>دۆمینەی شاهانە | یاری کوردی</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1446">
+    <title>دۆمینە | یاری کوردی</title>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --gold: #fcd34d;
+            --gold2: #ffc107;
+            --ink: #0b1640;
+            --glass: rgba(10, 20, 60, 0.55);
+            --safe-t: env(safe-area-inset-top, 0px);
+            --safe-b: env(safe-area-inset-bottom, 0px);
+        }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: #0b1640; color: #fff;
             font-family: 'Vazirmatn', sans-serif;
-            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none;
         }
-        body {
-            background: #090518;
-            color: #ffffff;
-            overflow: hidden;
-            width: 100vw;
-            height: 100dvh;
+        button { font-family: inherit; }
+
+        /* =====================================================================
+           ١. لۆبی (هەمان شێوازی لودۆ و بلیارد: شین و زێڕی سادە)
+           ===================================================================== */
+        .dl-screen {
+            position: fixed; inset: 0; z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            background-color: #1b1446;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 14%, rgba(255,255,255,0.55) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 78% 9%, rgba(255,255,255,0.45) 50%, transparent 51%),
+                radial-gradient(1px 1px at 33% 30%, rgba(255,255,255,0.5) 50%, transparent 51%),
+                radial-gradient(1px 1px at 88% 34%, rgba(255,255,255,0.4) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 55% 20%, rgba(255,255,255,0.35) 50%, transparent 51%),
+                linear-gradient(180deg, #2a1a6e 0%, #1e3a8a 45%, #0e7490 100%);
         }
-        @keyframes bounce {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-6px); }
+        .dl-screen.hidden { display: none; }
+        .dl-shell {
+            max-width: 480px; margin: 0 auto; min-height: 100%;
+            display: flex; flex-direction: column; gap: 14px;
+            padding: calc(14px + var(--safe-t)) 16px calc(28px + var(--safe-b));
         }
-        .animate-bounce {
-            animation: bounce 1s infinite;
+        .dl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .dl-icon-btn {
+            width: 40px; height: 40px; border-radius: 12px; border: none; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.12); color: #fff; text-decoration: none; font-size: 16px;
+        }
+        .dl-title { font-size: 18px; font-weight: 900; color: #fff; }
+        .dl-wallet {
+            background: var(--glass); border-radius: 999px; padding: 4px 4px 4px 12px;
+            display: inline-flex; align-items: center; gap: 8px;
+            color: #fff; font-size: 14px; font-weight: 900;
+        }
+        .coin-plus {
+            width: 28px; height: 28px; border-radius: 9px; border: none;
+            background: linear-gradient(180deg, #ffd54a, #f2a516); color: #5a3300;
+            font-size: 18px; font-weight: 900; line-height: 1; cursor: pointer;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18);
+        }
+        .coin-simple {
+            display: inline-block; width: 18px; height: 18px; flex-shrink: 0; vertical-align: middle;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe27a'/%3E%3Cstop offset='1' stop-color='%23c97a06'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd23f'/%3E%3Cstop offset='1' stop-color='%23f0a000'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='34' r='28' fill='%23a85d00'/%3E%3Ccircle cx='32' cy='31' r='28' fill='url(%23r)'/%3E%3Ccircle cx='32' cy='31' r='21' fill='url(%23f)' stroke='%23d98a00' stroke-width='2'/%3E%3Cpath d='M32 18l3.6 8.2 8.9.8-6.8 5.9 2 8.7L32 37.1l-7.7 4.5 2-8.7-6.8-5.9 8.9-.8z' fill='%23fff3c4' stroke='%23c47f00' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cellipse cx='24' cy='19' rx='9' ry='4' fill='%23ffffff' opacity='.45' transform='rotate(-20 24 19)'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        .coin-simple.coin-lg { width: 30px; height: 30px; }
+
+        .dl-seg {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+            background: rgba(10, 20, 60, 0.45); border-radius: 14px;
+        }
+        .dl-seg button {
+            border: none; border-radius: 11px; background: transparent; color: rgba(255,255,255,0.7);
+            font-size: 13px; font-weight: 800; padding: 9px; cursor: pointer;
+        }
+        .dl-seg button.active { background: rgba(255,255,255,0.95); color: #1e3a8a; }
+
+        /* کارتی جۆری یاری بە وێنەی پوولی دۆمینە */
+        .dl-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-bottom: 10px; }
+        .dl-mcard {
+            position: relative; border: none; cursor: pointer;
+            border-radius: 18px; padding: 14px 8px 12px;
+            background: rgba(71, 85, 140, 0.55); color: rgba(255,255,255,0.85);
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.15);
+            transition: transform .12s ease;
+        }
+        .dl-mcard:active { transform: scale(0.97); }
+        .dl-mcard.active {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #fff;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), 0 8px 20px rgba(2,132,199,0.4);
+        }
+        .dl-mcard.active::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            border: 10px solid transparent; border-bottom: none; border-top-color: #0284c7;
+        }
+        .dl-mlabel { font-size: 15px; font-weight: 900; }
+        .dl-msub { font-size: 11px; font-weight: 700; opacity: 0.8; }
+        .dl-tile {
+            width: 30px; height: 56px; border-radius: 6px; position: relative;
+            background: linear-gradient(160deg, #fffdf7, #ece2cc);
+            box-shadow: 0 3px 0 #b8a67f, 0 6px 12px rgba(0,0,0,0.3);
+            transform: rotate(-10deg);
+        }
+        .dl-tile::before { content: ''; position: absolute; left: 4px; right: 4px; top: 27px; height: 2px; background: #b9a57c; }
+        .dl-tile i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #1b2a55; }
+        .dl-tile.alt { transform: rotate(8deg); }
+
+        .dl-panel {
+            background: rgba(30, 64, 140, 0.55); border-radius: 18px; padding: 14px;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
+        }
+        .dl-panel-head {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            font-size: 16px; font-weight: 900; color: #fff; margin-bottom: 12px;
+        }
+        .dl-help {
+            width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.85); background: transparent; color: #fff;
+            font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer;
+        }
+        .dl-targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .dl-target {
+            position: relative; border: 2px solid transparent; cursor: pointer;
+            border-radius: 12px; padding: 10px 6px;
+            background: #2583d6; color: rgba(255,255,255,0.75);
+            font-size: 17px; font-weight: 900;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15);
+        }
+        .dl-target.active { background: #2fa6f0; border-color: var(--gold); color: #fde68a; }
+        .dl-target small { display: block; font-size: 10px; font-weight: 700; opacity: 0.85; }
+
+        .dl-bet { display: flex; flex-direction: column; gap: 8px; }
+        .dl-stepper { display: flex; align-items: center; gap: 10px; direction: ltr; }
+        .dl-step {
+            width: 46px; height: 46px; border-radius: 12px; border: none; cursor: pointer; flex-shrink: 0;
+            font-size: 28px; font-weight: 900; line-height: 1;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+        .dl-minus { background: linear-gradient(180deg, #e5e7eb, #9ca3af); color: #4b5563; }
+        .dl-plus { background: linear-gradient(180deg, #ffd54a, #f2a516); color: #fff; }
+        .dl-step[disabled] { opacity: 0.4; cursor: default; }
+        .dl-bet-val {
+            flex: 1; height: 46px; border-radius: 14px; background: rgba(8, 30, 70, 0.65);
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            font-size: 26px; font-weight: 900; color: #fff;
+        }
+        .dl-bet-note { text-align: center; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7); }
+        .dl-bet-note b { color: var(--gold); }
+
+        .dl-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 6px; }
+        .dl-start {
+            width: 72%; max-width: 300px; border: none; cursor: pointer;
+            border-radius: 16px; padding: 14px;
+            background: linear-gradient(180deg, #ffe14d 0%, #ffc107 100%);
+            color: #8a4b00; font-size: 22px; font-weight: 900;
+            box-shadow: inset 0 -5px 0 rgba(180, 100, 0, 0.45), 0 10px 24px rgba(0,0,0,0.3);
+        }
+        .dl-start:active { transform: translateY(2px); }
+        .dl-link-btn {
+            border: none; background: transparent; cursor: pointer;
+            color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 800; text-decoration: underline;
+        }
+
+        /* =====================================================================
+           ٢. شاشەی یاری
+           ===================================================================== */
+        .dg-stage { position: fixed; inset: 0; z-index: 10; display: none; touch-action: none; }
+        .dg-stage.open { display: block; }
+        #domCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+        .dg-top {
+            position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+            padding: calc(8px + var(--safe-t)) 12px 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            pointer-events: none;
+        }
+        .dg-top > * { pointer-events: auto; }
+        .dg-btn {
+            width: 40px; height: 40px; border-radius: 12px; border: none; cursor: pointer; flex-shrink: 0;
+            background: rgba(10, 20, 60, 0.55); color: #fff; font-size: 16px;
+            display: inline-flex; align-items: center; justify-content: center;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+        }
+        .dg-btn:active { transform: scale(0.94); }
+        .dg-round {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(10, 20, 60, 0.6); border-radius: 999px; padding: 6px 14px;
+            font-size: 13px; font-weight: 900; color: #fff;
+        }
+        .dg-round b { color: var(--gold); }
+        .dg-round .sep { width: 1px; height: 14px; background: rgba(255,255,255,0.25); }
+
+        /* کارتی یاریزان */
+        .dg-player {
+            position: absolute; z-index: 20; left: 50%; transform: translateX(-50%);
+            width: min(94%, 440px);
+            display: flex; align-items: center; gap: 10px;
+            padding: 6px 8px; border-radius: 18px;
+            background: rgba(10, 20, 60, 0.5);
+            transition: background .25s ease, box-shadow .25s ease;
+        }
+        .dg-player.turn { background: rgba(14, 116, 144, 0.55); box-shadow: 0 0 0 2px rgba(252, 211, 77, 0.65); }
+        .dg-opp { top: calc(56px + var(--safe-t)); }
+        .dg-me { bottom: calc(8px + var(--safe-b)); }
+        .dg-av {
+            width: 46px; height: 46px; border-radius: 14px; padding: 3px; flex-shrink: 0; position: relative;
+            background: rgba(255,255,255,0.16);
+        }
+        .dg-av img { width: 100%; height: 100%; border-radius: 11px; object-fit: cover; display: block; background: #1e3a8a; }
+        .dg-av.timer-on {
+            background: conic-gradient(#4ade80 calc(var(--turn, 1) * 360deg), rgba(255, 255, 255, 0.12) 0);
+            box-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+        }
+        .dg-av.timer-on.urgent {
+            background: conic-gradient(#ef4444 calc(var(--turn, 1) * 360deg), rgba(255, 255, 255, 0.12) 0);
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.75);
+            animation: urgentPulse 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes urgentPulse { from { transform: scale(1.0); } to { transform: scale(1.08); } }
+        .dg-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .dg-name { font-size: 14px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dg-sub { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dg-score {
+            min-width: 54px; height: 36px; border-radius: 12px; padding: 0 10px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            background: rgba(8, 20, 60, 0.7); color: var(--gold); font-size: 19px; font-weight: 900;
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+            transition: transform .2s ease;
+        }
+        .dg-score.bump { transform: scale(1.25); }
+        .dg-score small { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 800; }
+
+        /* بڵقی قسە */
+        .dg-bubble {
+            position: absolute; z-index: 30; pointer-events: none; right: 6px;
+            max-width: 230px; width: max-content;
+            background: #ffffff; color: #0f172a; text-align: center;
+            font-size: 13px; font-weight: 800; line-height: 1.4;
+            padding: 7px 13px; border-radius: 16px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+            animation: bubbleIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: opacity 0.35s, transform 0.35s;
+        }
+        .dg-bubble.big { font-size: 26px; padding: 4px 12px; }
+        .dg-opp .dg-bubble { top: calc(100% + 8px); }
+        .dg-me .dg-bubble { bottom: calc(100% + 8px); }
+        .dg-bubble.out { opacity: 0; transform: translateY(-6px); }
+        @keyframes bubbleIn { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+
+        /* ناوەڕاستی شاشە */
+        .dg-splash {
+            position: absolute; inset: 0; z-index: 25; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            opacity: 0; transform: scale(0.85); transition: opacity .28s ease, transform .32s cubic-bezier(0.22,1,0.36,1);
+        }
+        .dg-splash.show { opacity: 1; transform: scale(1); }
+        .dg-splash::before {
+            content: ''; position: absolute; left: 50%; top: 50%; width: 340px; height: 220px; z-index: -1;
+            transform: translate(-50%, -50%); border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(5, 10, 40, 0.6) 0%, rgba(5, 10, 40, 0.35) 45%, transparent 70%);
+        }
+        .dg-splash-title {
+            font-size: 44px; font-weight: 900; color: #fff; letter-spacing: 0.5px;
+            text-shadow: 0 6px 24px rgba(0,0,0,0.85), 0 0 26px rgba(252,211,77,0.55);
+        }
+        .dg-splash-sub {
+            padding: 6px 20px; border-radius: 999px; background: rgba(255,255,255,0.96); color: #1e3a8a;
+            font-size: 16px; font-weight: 900; box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .dg-splash-sub:empty { display: none; }
+
+        .dg-toast {
+            position: absolute; left: 50%; z-index: 26; pointer-events: none;
+            transform: translate(-50%, 10px); opacity: 0;
+            background: rgba(8, 20, 60, 0.88); color: #fff; border-radius: 999px;
+            padding: 7px 16px; font-size: 13px; font-weight: 800; white-space: nowrap;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+            transition: opacity .25s ease, transform .25s ease;
+        }
+        .dg-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        /* =====================================================================
+           ٣. پەنجەرەکان
+           ===================================================================== */
+        .dm-modal {
+            position: fixed; inset: 0; z-index: 80; display: none;
+            align-items: center; justify-content: center; padding: 18px;
+            background: rgba(3, 8, 30, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        }
+        .dm-modal.open { display: flex; }
+        .dm-modal.sheet { align-items: flex-end; padding: 0; }
+        .dm-card {
+            width: 100%; max-width: 380px; border-radius: 24px; padding: 20px 18px;
+            background: linear-gradient(180deg, #243b8f 0%, #16255e 100%);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+            display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+            animation: cardIn .28s cubic-bezier(0.22,1,0.36,1);
+        }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+        .dm-icon { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
+        .dm-title { font-size: 24px; font-weight: 900; color: #fff; }
+        .dm-text { font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.8); line-height: 1.7; }
+        .dm-scoreline {
+            display: flex; align-items: center; justify-content: center; gap: 14px; direction: ltr;
+            font-size: 30px; font-weight: 900; color: #fff;
+        }
+        .dm-scoreline .win { color: var(--gold); }
+        .dm-scoreline small { font-size: 14px; color: rgba(255,255,255,0.5); }
+        .dm-prize {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(8, 20, 60, 0.6); border-radius: 999px; padding: 6px 16px;
+            font-size: 20px; font-weight: 900; color: var(--gold);
+        }
+        .dm-prize.lost { color: #fca5a5; }
+        .dm-btns { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
+        .dm-btn {
+            flex: 1; border: none; cursor: pointer; border-radius: 14px; padding: 12px 8px;
+            font-size: 15px; font-weight: 900;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+        .dm-btn.gold { background: linear-gradient(180deg, #ffe14d 0%, #ffc107 100%); color: #8a4b00; }
+        .dm-btn.blue { background: #2583d6; color: #fff; }
+        .dm-btn.red { background: linear-gradient(180deg, #f87171, #dc2626); color: #fff; }
+        .dm-btn:active { transform: translateY(2px); }
+        .dm-input {
+            width: 100%; border-radius: 12px; border: 2px solid rgba(255,255,255,0.18);
+            background: rgba(0, 0, 0, 0.3); color: #fff; padding: 11px; font-size: 22px; font-weight: 900;
+            text-align: center; letter-spacing: 6px; font-family: inherit; outline: none; direction: ltr;
+        }
+        .dm-input:focus { border-color: var(--gold); }
+        .dm-code { font-size: 38px; font-weight: 900; letter-spacing: 8px; color: var(--gold); direction: ltr; }
+        .dm-or { font-size: 12px; color: rgba(255,255,255,0.5); font-weight: 800; }
+        .dm-rules { text-align: right; font-size: 13px; line-height: 1.8; color: rgba(255,255,255,0.85); font-weight: 600; }
+        .dm-rules b { color: var(--gold); }
+
+        /* چات */
+        .dm-chat {
+            width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 12px 14px calc(14px + var(--safe-b));
+            background: linear-gradient(180deg, #1e2a5a 0%, #111936 100%);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+            display: flex; flex-direction: column; gap: 10px;
+            animation: cardIn .25s ease-out;
+        }
+        .dm-chat-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 900; }
+        .dm-x { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; }
+        .dm-emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+        .dm-emoji { border: none; cursor: pointer; border-radius: 12px; padding: 6px 0; font-size: 21px; line-height: 1; background: rgba(255,255,255,0.08); }
+        .dm-phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .dm-chip {
+            border: none; cursor: pointer; border-radius: 12px; padding: 9px 6px;
+            background: #2583d6; color: #fff; font-size: 12.5px; font-weight: 800;
+            box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+        }
+        .dm-emoji:active, .dm-chip:active { transform: scale(0.94); }
+        .dm-chat-row { display: flex; gap: 8px; }
+        .dm-chat-row input {
+            flex: 1; min-width: 0; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            background: rgba(0, 0, 0, 0.35); color: #fff; padding: 10px 12px; font-size: 13px; font-family: inherit; outline: none;
+            -webkit-user-select: text; user-select: text;
+        }
+        .dm-send { width: 46px; border: none; border-radius: 12px; cursor: pointer; background: linear-gradient(180deg, #ffd54a, #f2a516); color: #5a3300; font-size: 15px; }
+
+        @media (min-width: 700px) and (min-height: 500px) {
+            .dg-player { width: min(60%, 460px); }
+        }
+        /* مۆبایلی ئاسۆیی: کارتەکان بچووکتر */
+        @media (max-height: 460px) {
+            .dg-opp { top: calc(6px + var(--safe-t)); width: min(46%, 380px); }
+            .dg-me { bottom: calc(4px + var(--safe-b)); left: calc(8px + env(safe-area-inset-left, 0px)); transform: none; width: min(32%, 270px); gap: 6px; }
+            .dg-me .dg-sub { display: none; }
+            .dg-av { width: 38px; height: 38px; border-radius: 12px; }
+            .dg-score { height: 30px; font-size: 16px; min-width: 46px; }
+            .dg-top { padding-top: calc(6px + var(--safe-t)); }
+            .dg-round { display: none; }
         }
     </style>
 </head>
 <body>
 
-    <section id="view-domino"></section>
+<!-- =========================================================
+     ١. لۆبی دۆمینە
+     ========================================================= -->
+<section id="domLobby" class="dl-screen">
+    <div class="dl-shell">
+        <header class="dl-top">
+            <a href="index.html" class="dl-icon-btn" aria-label="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></a>
+            <div class="dl-title">دۆمینە</div>
+            <div class="dl-wallet">
+                <span class="coin-simple"></span>
+                <span data-wallet="gold">0</span>
+                <button type="button" class="coin-plus" aria-label="زیادکردنی زێڕ" onclick="window.YariWallet && YariWallet.openStore && YariWallet.openStore('gold')">+</button>
+            </div>
+        </header>
 
-    <script>
-        function switchView(viewName) {
-            if (viewName === 'hub') {
-        
-                
-                window.location.href = 'index.html';
-                
-            }
-            
-        }
-        
-    </script>
-    <script>
-        function switchView(viewName) {
-            if (viewName === 'hub') {
-                window.location.href = 'index.html';
-            }
-        }
-    </script>
+        <div class="dl-seg">
+            <button type="button" id="dlTabOnline" class="active" onclick="Domino.setOpponent('online')">ئۆنڵاین</button>
+            <button type="button" id="dlTabBot" onclick="Domino.setOpponent('bot')">دژی بۆت</button>
+        </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="online-engine.js"></script>
+        <div class="dl-modes">
+            <button type="button" id="dlModeDraw" class="dl-mcard active" onclick="Domino.setStyle('draw')">
+                <div style="display:flex; gap:6px;">
+                    <span class="dl-tile"><i style="left:12px;top:10px"></i><i style="left:12px;top:39px"></i><i style="left:5px;top:33px"></i><i style="left:19px;top:45px"></i></span>
+                    <span class="dl-tile alt"><i style="left:5px;top:5px"></i><i style="left:19px;top:17px"></i><i style="left:12px;top:39px"></i></span>
+                </div>
+                <span class="dl-mlabel">کلاسیک</span>
+                <span class="dl-msub">ڕاکێشان لە بازاڕ</span>
+            </button>
+            <button type="button" id="dlModeBlock" class="dl-mcard" onclick="Domino.setStyle('block')">
+                <div style="display:flex; gap:6px;">
+                    <span class="dl-tile"><i style="left:5px;top:5px"></i><i style="left:19px;top:5px"></i><i style="left:5px;top:17px"></i><i style="left:19px;top:17px"></i><i style="left:12px;top:39px"></i></span>
+                    <span class="dl-tile alt"><i style="left:12px;top:11px"></i><i style="left:5px;top:33px"></i><i style="left:19px;top:45px"></i><i style="left:12px;top:39px"></i></span>
+                </div>
+                <span class="dl-mlabel">بلۆک</span>
+                <span class="dl-msub">بێ ڕاکێشان • پاس</span>
+            </button>
+        </div>
 
-    <script src="domino-engine.js"></script>
+        <div class="dl-panel">
+            <div class="dl-panel-head">
+                <span>کۆتایی یاری</span>
+                <button type="button" class="dl-help" onclick="Domino.openRules()" aria-label="یاساکان">?</button>
+            </div>
+            <div class="dl-targets">
+                <button type="button" class="dl-target" data-target="51" onclick="Domino.setTarget(51)">51<small>خێرا</small></button>
+                <button type="button" class="dl-target active" data-target="101" onclick="Domino.setTarget(101)">101<small>ئاسایی</small></button>
+                <button type="button" class="dl-target" data-target="151" onclick="Domino.setTarget(151)">151<small>درێژ</small></button>
+            </div>
+        </div>
 
-    
+        <div class="dl-panel dl-bet">
+            <div class="dl-stepper">
+                <button type="button" class="dl-step dl-minus" onclick="Domino.stepBet(-1)" aria-label="کەمکردنەوە">−</button>
+                <div class="dl-bet-val"><span class="coin-simple coin-lg"></span><span id="dlBetVal">500</span></div>
+                <button type="button" class="dl-step dl-plus" onclick="Domino.stepBet(1)" aria-label="زیادکردن">+</button>
+            </div>
+            <div class="dl-bet-note">براوە دەباتەوە: <b id="dlBetPrize">1,000</b></div>
+        </div>
 
-    <script>
-        window.addEventListener('DOMContentLoaded', () => {
-            if (typeof startRoyalTeahouseDomino === 'function') {
-                startRoyalTeahouseDomino();
-            }
-        });
-    </script>
+        <div class="dl-actions">
+            <button type="button" id="dlStartBtn" class="dl-start" onclick="Domino.start()"><span id="dlStartLbl">دەستپێکردن</span></button>
+            <button type="button" id="dlPrivateBtn" class="dl-link-btn" onclick="Domino.openPrivate()">ژووری تایبەت لەگەڵ هاوڕێ</button>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     ٢. مێزی یاری
+     ========================================================= -->
+<section id="domGame" class="dg-stage">
+    <canvas id="domCanvas"></canvas>
+
+    <div class="dg-top">
+        <button type="button" class="dg-btn" onclick="Domino.askLeave()" aria-label="دەرچوون"><i class="fa-solid fa-arrow-right"></i></button>
+        <div class="dg-round">
+            <span>دەوری <b id="dgRoundTxt">1</b></span>
+            <span class="sep"></span>
+            <span><b id="dgTargetTxt">101</b> 🚩</span>
+            <span class="sep"></span>
+            <span><span class="coin-simple" style="width:15px;height:15px"></span> <b id="dgPotTxt">1k</b></span>
+        </div>
+        <button type="button" class="dg-btn" id="dgSoundBtn" onclick="Domino.toggleSound()" aria-label="دەنگ"><i class="fa-solid fa-volume-high"></i></button>
+    </div>
+
+    <div class="dg-player dg-opp" id="dgOpp">
+        <div class="dg-av" id="dgOppAv"><img id="dgOppAvImg" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt=""></div>
+        <div class="dg-meta">
+            <div class="dg-name" id="dgOppName">ڕکابەر</div>
+            <div class="dg-sub" id="dgOppSub">٧ پوول</div>
+        </div>
+        <div class="dg-score" id="dgOppScore">0</div>
+    </div>
+
+    <div class="dg-player dg-me" id="dgMe">
+        <div class="dg-av" id="dgMeAv"><img id="dgMeAvImg" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt=""></div>
+        <div class="dg-meta">
+            <div class="dg-name" id="dgMeName">تۆ</div>
+            <div class="dg-sub" id="dgMeSub">ئامادەبە...</div>
+        </div>
+        <button type="button" class="dg-btn" onclick="Domino.openChat()" aria-label="چات"><i class="fa-solid fa-comment-dots"></i></button>
+        <div class="dg-score" id="dgMeScore">0</div>
+    </div>
+
+    <div class="dg-splash" id="dgSplash">
+        <div class="dg-splash-title" id="dgSplashTitle">دۆمینە</div>
+        <div class="dg-splash-sub" id="dgSplashSub"></div>
+    </div>
+    <div class="dg-toast" id="dgToast"></div>
+</section>
+
+<!-- ئەنجامی یاری -->
+<div class="dm-modal" id="dmResult">
+    <div class="dm-card">
+        <div class="dm-icon" id="dmResIcon">🏆</div>
+        <div class="dm-title" id="dmResTitle">بردتەوە!</div>
+        <div class="dm-scoreline" id="dmResScore"></div>
+        <div class="dm-prize" id="dmResPrize"><span class="coin-simple coin-lg"></span><span id="dmResPrizeTxt">+1,000</span></div>
+        <div class="dm-btns">
+            <button type="button" class="dm-btn gold" onclick="Domino.rematch()">یاری نوێ</button>
+            <button type="button" class="dm-btn blue" onclick="Domino.toLobby()">لۆبی</button>
+        </div>
+    </div>
+</div>
+
+<!-- دڵنیابوونەوە لە دەرچوون -->
+<div class="dm-modal" id="dmLeave">
+    <div class="dm-card">
+        <div class="dm-icon">🏳️</div>
+        <div class="dm-title">دەرچوون؟</div>
+        <div class="dm-text" id="dmLeaveText">ئەگەر ئێستا دەربچیت، یارییەکە دەدۆڕێنیت.</div>
+        <div class="dm-btns">
+            <button type="button" class="dm-btn red" onclick="Domino.leave()">بەڵێ، دەرچوون</button>
+            <button type="button" class="dm-btn blue" onclick="Domino.closeModal('dmLeave')">مانەوە</button>
+        </div>
+    </div>
+</div>
+
+<!-- ژووری تایبەت -->
+<div class="dm-modal" id="dmPrivate">
+    <div class="dm-card">
+        <div class="dm-icon">🤝</div>
+        <div class="dm-title">ژووری تایبەت</div>
+        <div id="dmPrivMain" style="width:100%; display:flex; flex-direction:column; gap:10px; align-items:center;">
+            <button type="button" class="dm-btn gold" style="width:100%" onclick="Domino.createPrivate()">دروستکردنی ژوور</button>
+            <div class="dm-or">یان کۆدی هاوڕێکەت بنووسە</div>
+            <input class="dm-input" id="dmPrivInput" inputmode="numeric" maxlength="6" placeholder="------">
+            <button type="button" class="dm-btn blue" style="width:100%" onclick="Domino.joinPrivate()">چوونە ژوورەوە</button>
+        </div>
+        <div id="dmPrivWait" style="width:100%; display:none; flex-direction:column; gap:10px; align-items:center;">
+            <div class="dm-text">ئەم کۆدە بنێرە بۆ هاوڕێکەت:</div>
+            <div class="dm-code" id="dmPrivCode">------</div>
+            <div class="dm-text" id="dmPrivStatus">چاوەڕێی هاوڕێکەت...</div>
+        </div>
+        <button type="button" class="dm-btn red" style="width:100%" onclick="Domino.cancelPrivate()">داخستن</button>
+    </div>
+</div>
+
+<!-- یاساکان -->
+<div class="dm-modal" id="dmRules" onclick="if(event.target===this)Domino.closeModal('dmRules')">
+    <div class="dm-card">
+        <div class="dm-title">یاساکانی دۆمینە</div>
+        <div class="dm-rules">
+            • هەر یاریزانێک <b>٧ پوول</b> وەردەگرێت.<br>
+            • لە دەوری یەکەم خاوەنی گەورەترین <b>جووت</b> دەست پێدەکات، دواتر براوەی دەوری پێشوو.<br>
+            • پوولێک دابنێ کە ژمارەکەی لەگەڵ یەکێک لە دوو سەری زنجیرەکە یەک بگرێتەوە.<br>
+            • <b>کلاسیک:</b> ئەگەر هیچ پوولێکت نەگونجا، لە بازاڕ ڕادەکێشیت تا یەکێک دەگونجێت.<br>
+            • <b>بلۆک:</b> ڕاکێشان نییە؛ ئەگەر نەتتوانی یاری بکەیت پاس دەکەیت.<br>
+            • ئەوەی یەکەم جار هەموو پوولەکانی تەواو بکات، کۆی خاڵی پوولەکانی ڕکابەر وەردەگرێت.<br>
+            • ئەگەر یاری داخرا (کەس نەیتوانی یاری بکات)، ئەوەی خاڵی کەمتری هەیە دەیباتەوە.<br>
+            • یەکەم کەس بگاتە <b>ئامانجی خاڵ</b> براوەی یارییەکەیە و گرەوەکە دەباتەوە.
+        </div>
+        <button type="button" class="dm-btn gold" style="width:100%" onclick="Domino.closeModal('dmRules')">تێگەیشتم</button>
+    </div>
+</div>
+
+<!-- چات -->
+<div class="dm-modal sheet" id="dmChat" onclick="if(event.target===this)Domino.closeModal('dmChat')">
+    <div class="dm-chat">
+        <div class="dm-chat-head">
+            <span><i class="fa-solid fa-comment-dots" style="color:var(--gold)"></i> چات</span>
+            <button type="button" class="dm-x" onclick="Domino.closeModal('dmChat')">✕</button>
+        </div>
+        <div class="dm-emojis" id="dmChatEmojis"></div>
+        <div class="dm-phrases" id="dmChatPhrases"></div>
+        <div class="dm-chat-row">
+            <input id="dmChatInput" maxlength="60" placeholder="نامەیەک بنووسە..." onkeydown="if(event.key==='Enter')Domino.sendInput()">
+            <button type="button" class="dm-send" onclick="Domino.sendInput()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchView(viewName) {
+        if (viewName === 'hub') window.location.href = 'index.html';
+    }
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="sound-engine.js"></script>
+<script src="online-engine.js"></script>
+<script src="wallet-engine.js"></script>
+<script src="domino-engine.js"></script>
 </body>
 </html>
