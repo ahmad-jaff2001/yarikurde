@@ -111,6 +111,19 @@
         .dl-tile i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #1b2a55; }
         .dl-tile.alt { transform: rotate(8deg); }
 
+        .dl-hot {
+            position: absolute; top: -9px; left: -4px; z-index: 2;
+            background: #ef4444; color: #fff; font-size: 9px; font-weight: 900;
+            padding: 2px 6px; border-radius: 8px;
+        }
+        .dl-five {
+            width: 46px; height: 46px; border-radius: 50%; align-self: center;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(180deg, #ffe14d, #f59e0b); color: #7c2d12;
+            font-size: 26px; font-weight: 900; transform: rotate(8deg);
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), 0 6px 12px rgba(0,0,0,0.3);
+        }
+        .dl-targets.dl-players { grid-template-columns: 1fr 1fr; }
         .dl-panel {
             background: rgba(30, 64, 140, 0.55); border-radius: 18px; padding: 14px;
             box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
@@ -235,6 +248,23 @@
         }
         .dg-score.bump { transform: scale(1.25); }
         .dg-score small { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 800; }
+
+        /* یاریزانی چەپ و ڕاست (٤ یاریزان) */
+        .dg-side {
+            position: absolute; z-index: 20; display: none;
+            flex-direction: column; align-items: center; gap: 3px;
+            padding: 6px 2px; border-radius: 14px; background: transparent;
+            transition: background .25s ease, box-shadow .25s ease;
+        }
+        .dg-stage.four .dg-side { display: flex; }
+        .dg-side.turn { background: rgba(14, 116, 144, 0.55); box-shadow: 0 0 0 2px rgba(252, 211, 77, 0.65); }
+        .dg-side .dg-av { width: 42px; height: 42px; border-radius: 13px; }
+        .dg-side-name { max-width: 100%; font-size: 10.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dg-side-sub { font-size: 9.5px; font-weight: 700; color: rgba(255,255,255,0.7); }
+        .dg-side .dg-score { min-width: 40px; height: 24px; font-size: 13px; border-radius: 8px; padding: 0 6px; }
+        .dg-side .dg-bubble { top: 6px; bottom: auto; }
+        #dgLeft .dg-bubble { left: calc(100% + 6px); right: auto; }
+        #dgRight .dg-bubble { right: calc(100% + 6px); left: auto; }
 
         /* بڵقی قسە */
         .dg-bubble {
@@ -413,14 +443,23 @@
                 <span class="dl-mlabel">کلاسیک</span>
                 <span class="dl-msub">ڕاکێشان لە بازاڕ</span>
             </button>
-            <button type="button" id="dlModeBlock" class="dl-mcard" onclick="Domino.setStyle('block')">
+            <button type="button" id="dlModeAznif" class="dl-mcard" onclick="Domino.setStyle('aznif')">
+                <span class="dl-hot">HOT</span>
                 <div style="display:flex; gap:6px;">
-                    <span class="dl-tile"><i style="left:5px;top:5px"></i><i style="left:19px;top:5px"></i><i style="left:5px;top:17px"></i><i style="left:19px;top:17px"></i><i style="left:12px;top:39px"></i></span>
-                    <span class="dl-tile alt"><i style="left:12px;top:11px"></i><i style="left:5px;top:33px"></i><i style="left:19px;top:45px"></i><i style="left:12px;top:39px"></i></span>
+                    <span class="dl-tile"><i style="left:5px;top:5px"></i><i style="left:19px;top:5px"></i><i style="left:12px;top:11px"></i><i style="left:5px;top:17px"></i><i style="left:19px;top:17px"></i><i style="left:5px;top:33px"></i><i style="left:19px;top:33px"></i><i style="left:12px;top:39px"></i><i style="left:5px;top:45px"></i><i style="left:19px;top:45px"></i></span>
+                    <span class="dl-five">5</span>
                 </div>
-                <span class="dl-mlabel">بلۆک</span>
-                <span class="dl-msub">بێ ڕاکێشان • پاس</span>
+                <span class="dl-mlabel">ئەزنیف</span>
+                <span class="dl-msub">هەر ٥ێک خاڵە • سپینەر</span>
             </button>
+        </div>
+
+        <div class="dl-panel">
+            <div class="dl-panel-head"><span>ژمارەی یاریزان</span></div>
+            <div class="dl-targets dl-players">
+                <button type="button" id="dlPlayers2" class="dl-target active" onclick="Domino.setPlayers(2)">٢ یاریزان<small>١ بەرامبەر ١</small></button>
+                <button type="button" id="dlPlayers4" class="dl-target" onclick="Domino.setPlayers(4)">٤ یاریزان<small>٢ بەرامبەر ٢ (تیم)</small></button>
+            </div>
         </div>
 
         <div class="dl-panel">
@@ -460,6 +499,8 @@
     <div class="dg-top">
         <button type="button" class="dg-btn" onclick="Domino.askLeave()" aria-label="دەرچوون"><i class="fa-solid fa-arrow-right"></i></button>
         <div class="dg-round">
+            <span id="dgStyleTxt">کلاسیک</span>
+            <span class="sep"></span>
             <span>دەوری <b id="dgRoundTxt">1</b></span>
             <span class="sep"></span>
             <span><b id="dgTargetTxt">101</b> 🚩</span>
@@ -476,6 +517,19 @@
             <div class="dg-sub" id="dgOppSub">٧ پوول</div>
         </div>
         <div class="dg-score" id="dgOppScore">0</div>
+    </div>
+
+    <div class="dg-side" id="dgLeft">
+        <div class="dg-av" id="dgLeftAv"><img id="dgLeftAvImg" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt=""></div>
+        <div class="dg-side-name" id="dgLeftName">یاریزان</div>
+        <div class="dg-side-sub" id="dgLeftSub">٧ پوول</div>
+        <div class="dg-score" id="dgLeftScore">0</div>
+    </div>
+    <div class="dg-side" id="dgRight">
+        <div class="dg-av" id="dgRightAv"><img id="dgRightAvImg" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt=""></div>
+        <div class="dg-side-name" id="dgRightName">یاریزان</div>
+        <div class="dg-side-sub" id="dgRightSub">٧ پوول</div>
+        <div class="dg-score" id="dgRightScore">0</div>
     </div>
 
     <div class="dg-player dg-me" id="dgMe">
@@ -537,6 +591,7 @@
             <div class="dm-text">ئەم کۆدە بنێرە بۆ هاوڕێکەت:</div>
             <div class="dm-code" id="dmPrivCode">------</div>
             <div class="dm-text" id="dmPrivStatus">چاوەڕێی هاوڕێکەت...</div>
+            <button type="button" class="dm-btn gold" id="dmPrivStartBtn" style="width:100%; display:none" onclick="Domino.startPrivateNow()">دەستپێکردن ئێستا (بۆت جێگای بەتاڵ دەگرێتەوە)</button>
         </div>
         <button type="button" class="dm-btn red" style="width:100%" onclick="Domino.cancelPrivate()">داخستن</button>
     </div>
@@ -547,14 +602,13 @@
     <div class="dm-card">
         <div class="dm-title">یاساکانی دۆمینە</div>
         <div class="dm-rules">
-            • هەر یاریزانێک <b>٧ پوول</b> وەردەگرێت.<br>
+            • هەر یاریزانێک <b>٧ پوول</b> وەردەگرێت. لە ٤ یاریزاندا هاوبەشەکەت بەرامبەرتە (٢ بەرامبەر ٢) و خاڵی تیم پێکەوە دەژمێردرێت.<br>
             • لە دەوری یەکەم خاوەنی گەورەترین <b>جووت</b> دەست پێدەکات، دواتر براوەی دەوری پێشوو.<br>
-            • پوولێک دابنێ کە ژمارەکەی لەگەڵ یەکێک لە دوو سەری زنجیرەکە یەک بگرێتەوە.<br>
-            • <b>کلاسیک:</b> ئەگەر هیچ پوولێکت نەگونجا، لە بازاڕ ڕادەکێشیت تا یەکێک دەگونجێت.<br>
-            • <b>بلۆک:</b> ڕاکێشان نییە؛ ئەگەر نەتتوانی یاری بکەیت پاس دەکەیت.<br>
-            • ئەوەی یەکەم جار هەموو پوولەکانی تەواو بکات، کۆی خاڵی پوولەکانی ڕکابەر وەردەگرێت.<br>
-            • ئەگەر یاری داخرا (کەس نەیتوانی یاری بکات)، ئەوەی خاڵی کەمتری هەیە دەیباتەوە.<br>
-            • یەکەم کەس بگاتە <b>ئامانجی خاڵ</b> براوەی یارییەکەیە و گرەوەکە دەباتەوە.
+            • پوولێک دابنێ کە ژمارەکەی لەگەڵ سەرێکی کراوەی مێزەکە یەک بگرێتەوە.<br>
+            • <b>کلاسیک:</b> ئەگەر هیچ پوولێکت نەگونجا لە بازاڕ ڕادەکێشیت. ئەوەی یەکەم جار تەواو بکات، کۆی خاڵی دەستی ڕکابەر وەردەگرێت.<br>
+            • <b>ئەزنیف:</b> یەکەم جووت دەبێتە <b>سپینەر</b> و دوای ئەوەی چەپ و ڕاستی گیرا، لە سەرەوە و خوارەوەشی دادەنرێت. هەر جارێک کۆی سەرە کراوەکان بوو بە <b>٥، ١٠، ١٥...</b> ئەو خاڵانە وەردەگریت (جووت لە سەرێکدا دوو جار دەژمێردرێت). دەتوانیت تا <b>٣ پوول</b> ڕابکێشیت، پاشان پاس دەکەیت. خاڵی کۆتایی دەور بۆ نزیکترین ٥ دەگۆڕدرێت.<br>
+            • ئەگەر یاری داخرا، ئەو تیمەی خاڵی کەمتری لە دەستدایە دەیباتەوە.<br>
+            • یەکەم تیم بگاتە <b>ئامانجی خاڵ</b> براوەیە و گرەوەکە دەباتەوە.
         </div>
         <button type="button" class="dm-btn gold" style="width:100%" onclick="Domino.closeModal('dmRules')">تێگەیشتم</button>
     </div>
