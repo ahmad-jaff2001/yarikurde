@@ -453,6 +453,44 @@
         }
         .form-input:focus { border-color: var(--gold); }
     </style>
+    <script>
+    /* یاری کوردی: دوایین ڕووکاری بەڕێوەبەر پێش پیشاندانی پەڕە جێبەجێ دەکات، تا وێنە و نووسینی کۆن بۆ چرکەیەکیش دەرنەکەون */
+    (function () {
+        var D = document.documentElement, b = null, M = {};
+        var k = (location.pathname.split('/').pop() || 'index.html').replace(/[^a-zA-Z0-9]/g, '_');
+        try { b = JSON.parse(localStorage.getItem('yk_admin_boot_v2') || 'null'); } catch (e) {}
+        var p = b && b.pages && b.pages[k];
+        D.classList.add(p ? 'yk-warm' : 'yk-cold');
+        setTimeout(function () { D.classList.remove('yk-cold'); }, 2600);
+        if (!p) return;
+        var s = document.createElement('style'); s.id = 'ykBootCss'; s.textContent = (b.g || '') + '\n' + (p.css || ''); document.head.appendChild(s);
+        function q(sel) { try { return document.querySelectorAll(sel); } catch (e) { return []; } }
+        function u(r) { return !r || r.indexOf('yk:') === 0 ? '' : r.indexOf('ykm:') === 0 ? (M[r] || '') : r; }
+        function run() {
+            (p.html || []).forEach(function (h) { if (!h[1] || document.getElementById(h[0])) return; var a = q(h[2])[0]; if (!a) return; a.insertAdjacentHTML(h[3] === 'afterend' ? 'afterend' : 'beforeend', h[1]); var n = document.getElementById(h[0]); if (n) n.setAttribute('data-sig', h[4]); });
+            (p.txt || []).forEach(function (t) { q(t[0]).forEach(function (el) { var n = t[2] != null ? el.childNodes[t[2]] : null; if (t[2] != null && (!n || n.nodeType !== 3)) return; if (!el.hasAttribute('data-yk-ot')) el.setAttribute('data-yk-ot', n ? n.nodeValue : el.textContent); if (n) n.nodeValue = t[1]; else el.textContent = t[1]; }); });
+            (p.img || []).forEach(function (i) { var src = u(i[1]); if (!src) return; q(i[0]).forEach(function (el) { if (el.getAttribute('data-yk-ref') === i[1]) return; if (!el.hasAttribute('data-yk-os')) el.setAttribute('data-yk-os', el.getAttribute('src') || ''); el.setAttribute('data-yk-ref', i[1]); el.addEventListener('load', function () { el.classList.add('yk-in'); }, { once: true }); el.setAttribute('src', src); if (el.complete && el.naturalWidth) el.classList.add('yk-in'); }); });
+            (p.bg || []).forEach(function (g) { var src = u(g[1]); if (!src) return; q(g[0]).forEach(function (el) { el.setAttribute('data-yk-ref', g[1]); el.style.setProperty('background-image', g[2].split('{u}').join(src.replace(/["\\]/g, '\\$&')), 'important'); }); });
+        }
+        window.__ykBoot = { run: run };
+        var refs = [];
+        (p.img || []).concat(p.bg || []).forEach(function (x) { if (x[1] && x[1].indexOf('ykm:') === 0) refs.push(x[1]); });
+        if (!refs.length || !window.indexedDB) return;
+        try {
+            var r = indexedDB.open('YariKurdiFastMediaDB', 1);
+            r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains('media')) r.result.createObjectStore('media'); };
+            r.onsuccess = function () {
+                try {
+                    var st = r.result.transaction('media', 'readonly').objectStore('media'), left = refs.length;
+                    refs.forEach(function (ref) {
+                        var g = st.get(ref);
+                        g.onsuccess = g.onerror = function () { try { var v = g.result; if (v && v.d && String(v.t || 'image/').indexOf('image/') === 0) M[ref] = v.d; } catch (e) {} if (--left === 0) run(); };
+                    });
+                } catch (e) {}
+            };
+        } catch (e) {}
+    })();
+    </script>
 </head>
 <body>
 
@@ -535,9 +573,11 @@
     </div>
 </div>
 
+<script>window.__ykBoot && __ykBoot.run();</script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="sound-engine.js"></script>
 <script src="online-engine.js"></script>
 <script src="auth-engine.js"></script>
 <script src="wallet-engine.js"></script>

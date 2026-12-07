@@ -211,6 +211,8 @@
             display: block;
         }
 
+        .hero-title .hero-t1 { font-style: normal; }
+
         .hero-sub {
             font-size: 13px;
             color: #e9d5ff;
@@ -261,7 +263,7 @@
             cursor: pointer;
             border: 1.5px solid rgba(255, 255, 255, 0.15);
             transition: transform 0.25s ease, box-shadow 0.25s ease;
-            background: #0d091e;
+            background: linear-gradient(160deg, #1c1446 0%, #0d091e 70%);
         }
 
         .game-card:hover { transform: translateY(-5px); }
@@ -270,8 +272,14 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.4s ease;
+            transition: transform 0.4s ease, opacity 0.3s ease;
         }
+
+        /* تا ڕێکخستنی بەڕێوەبەر دەگات، وێنەکان پیشان نادرێن (نەک وێنەی کۆن دەربکەوێت) */
+        .yk-cold .game-card img.bg-img:not(.yk-in),
+        .yk-cold .hero-character:not(.yk-in),
+        .yk-cold .coming-soon-img-box img:not(.yk-in) { opacity: 0; }
+        .hero-character, .coming-soon-img-box img { transition: opacity 0.3s ease; }
 
         .game-card:hover img.bg-img { transform: scale(1.08); }
 
@@ -521,6 +529,44 @@
 
         .toast.show { transform: translateX(-50%) translateY(0); }
     </style>
+    <script>
+    /* یاری کوردی: دوایین ڕووکاری بەڕێوەبەر پێش پیشاندانی پەڕە جێبەجێ دەکات، تا وێنە و نووسینی کۆن بۆ چرکەیەکیش دەرنەکەون */
+    (function () {
+        var D = document.documentElement, b = null, M = {};
+        var k = (location.pathname.split('/').pop() || 'index.html').replace(/[^a-zA-Z0-9]/g, '_');
+        try { b = JSON.parse(localStorage.getItem('yk_admin_boot_v2') || 'null'); } catch (e) {}
+        var p = b && b.pages && b.pages[k];
+        D.classList.add(p ? 'yk-warm' : 'yk-cold');
+        setTimeout(function () { D.classList.remove('yk-cold'); }, 2600);
+        if (!p) return;
+        var s = document.createElement('style'); s.id = 'ykBootCss'; s.textContent = (b.g || '') + '\n' + (p.css || ''); document.head.appendChild(s);
+        function q(sel) { try { return document.querySelectorAll(sel); } catch (e) { return []; } }
+        function u(r) { return !r || r.indexOf('yk:') === 0 ? '' : r.indexOf('ykm:') === 0 ? (M[r] || '') : r; }
+        function run() {
+            (p.html || []).forEach(function (h) { if (!h[1] || document.getElementById(h[0])) return; var a = q(h[2])[0]; if (!a) return; a.insertAdjacentHTML(h[3] === 'afterend' ? 'afterend' : 'beforeend', h[1]); var n = document.getElementById(h[0]); if (n) n.setAttribute('data-sig', h[4]); });
+            (p.txt || []).forEach(function (t) { q(t[0]).forEach(function (el) { var n = t[2] != null ? el.childNodes[t[2]] : null; if (t[2] != null && (!n || n.nodeType !== 3)) return; if (!el.hasAttribute('data-yk-ot')) el.setAttribute('data-yk-ot', n ? n.nodeValue : el.textContent); if (n) n.nodeValue = t[1]; else el.textContent = t[1]; }); });
+            (p.img || []).forEach(function (i) { var src = u(i[1]); if (!src) return; q(i[0]).forEach(function (el) { if (el.getAttribute('data-yk-ref') === i[1]) return; if (!el.hasAttribute('data-yk-os')) el.setAttribute('data-yk-os', el.getAttribute('src') || ''); el.setAttribute('data-yk-ref', i[1]); el.addEventListener('load', function () { el.classList.add('yk-in'); }, { once: true }); el.setAttribute('src', src); if (el.complete && el.naturalWidth) el.classList.add('yk-in'); }); });
+            (p.bg || []).forEach(function (g) { var src = u(g[1]); if (!src) return; q(g[0]).forEach(function (el) { el.setAttribute('data-yk-ref', g[1]); el.style.setProperty('background-image', g[2].split('{u}').join(src.replace(/["\\]/g, '\\$&')), 'important'); }); });
+        }
+        window.__ykBoot = { run: run };
+        var refs = [];
+        (p.img || []).concat(p.bg || []).forEach(function (x) { if (x[1] && x[1].indexOf('ykm:') === 0) refs.push(x[1]); });
+        if (!refs.length || !window.indexedDB) return;
+        try {
+            var r = indexedDB.open('YariKurdiFastMediaDB', 1);
+            r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains('media')) r.result.createObjectStore('media'); };
+            r.onsuccess = function () {
+                try {
+                    var st = r.result.transaction('media', 'readonly').objectStore('media'), left = refs.length;
+                    refs.forEach(function (ref) {
+                        var g = st.get(ref);
+                        g.onsuccess = g.onerror = function () { try { var v = g.result; if (v && v.d && String(v.t || 'image/').indexOf('image/') === 0) M[ref] = v.d; } catch (e) {} if (--left === 0) run(); };
+                    });
+                } catch (e) {}
+            };
+        } catch (e) {}
+    })();
+    </script>
 </head>
 <body>
 
@@ -547,7 +593,7 @@
             </div>
         </header>
 
-        <div style="display:flex; gap:10px; align-items:center; justify-content:center; padding:10px;">
+        <div id="homeWalletRow" style="display:flex; gap:10px; align-items:center; justify-content:center; padding:10px;">
             <div style="display:flex; align-items:center; gap:8px; background:rgba(18,12,42,0.85); border:1.5px solid rgba(255,184,0,0.45); padding:6px 14px; border-radius:20px; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
                 <i class="fa-solid fa-coins" style="color:#ffd000;"></i>
                 <span data-wallet="gold" style="color:#ffd000; font-weight:900; font-size:14px;">5,000</span>
@@ -565,7 +611,7 @@
                 <div class="mic-badge">
                     <i class="fa-solid fa-microphone"></i>
                 </div>
-                <h1 class="hero-title">ژووری <span>گفتوگۆ و دەنگ</span></h1>
+                <h1 class="hero-title"><em class="hero-t1">ژووری</em> <span class="hero-t2">گفتوگۆ و دەنگ</span></h1>
                 <p class="hero-sub">قسە بکە • یاری بکە • هاوڕێ بگرە</p>
                 <button class="join-btn" onclick="window.location.href='rooms.html'">
                     <span>ئێستا بەشداربە</span>
@@ -576,7 +622,7 @@
         </section>
 
         <main class="games-grid">
-            <div class="game-card card-chess" onclick="openGame('chess.html', 'شەترەنج')">
+            <div class="game-card card-chess" data-card="chess" onclick="openGame('chess.html', 'شەترەنج')">
                 <img src="images.png/chess.png" alt="Chess" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon"><i class="fa-solid fa-star"></i></div>
@@ -590,7 +636,7 @@
                 </div>
             </div>
 
-            <div class="game-card card-chess" onclick="openGame('billiard.html', 'بڵیاردی شاهانە')">
+            <div class="game-card card-chess" data-card="billiard" onclick="openGame('billiard.html', 'بڵیاردی شاهانە')">
                 <img src="images.png/Royal-Billiard.png" alt="Billiard" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon" style="background: linear-gradient(135deg, #ffd000, #ff8800); color: #1a0f00;">
@@ -606,7 +652,7 @@
                 </div>
             </div>
 
-            <div class="game-card card-domino" onclick="openGame('domino.html', 'دۆمینە')">
+            <div class="game-card card-domino" data-card="domino" onclick="openGame('domino.html', 'دۆمینە')">
                 <img src="images.png/domino.jpg" alt="Dominoes" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon"><i class="fa-solid fa-dice-five"></i></div>
@@ -620,7 +666,7 @@
                 </div>
             </div>
 
-            <div class="game-card card-ludo" onclick="openGame('ludo.html', 'لودۆ')">
+            <div class="game-card card-ludo" data-card="ludo" onclick="openGame('ludo.html', 'لودۆ')">
                 <img src="images.png/ludo.png" alt="Ludo" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon"><i class="fa-solid fa-dice"></i></div>
@@ -634,7 +680,7 @@
                 </div>
             </div>
 
-            <div class="game-card card-domino" onclick="openGame('okay.html', 'ئۆکەی')">
+            <div class="game-card card-domino" data-card="okay" onclick="openGame('okay.html', 'ئۆکەی')">
                 <img src="images.png/okay.png" alt="ئۆکەی" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon"><i class="fa-solid fa-crown"></i></div>
@@ -648,7 +694,7 @@
                 </div>
             </div>
 
-            <div class="game-card card-halo" onclick="openGame('halo-game.html', 'یاری هەڵۆ')">
+            <div class="game-card card-halo" data-card="halo-game" onclick="openGame('halo-game.html', 'یاری هەڵۆ')">
                 <img src="images.png/hallo.png" alt="یاری هەڵۆ" class="bg-img">
                 <div class="card-overlay">
                     <div class="card-top-icon"><i class="fa-solid fa-feather-pointed"></i></div>
@@ -699,6 +745,8 @@
         </div>
     </nav>
 
+    <script>window.__ykBoot && __ykBoot.run();</script>
+
     <script>
         function showMessage(text) {
             const toast = document.getElementById('toast');
@@ -746,7 +794,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="online-engine.js"></script>
+    <script src="sound-engine.js"></script>
+<script src="online-engine.js"></script>
     <script src="auth-engine.js"></script>
     <script src="wallet-engine.js"></script>
     <script src="lobby-engine.js"></script>
