@@ -295,6 +295,12 @@
             box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
         }
 
+        .room-lvl-ribbon.t1 { background: linear-gradient(180deg, #7dd3fc, #0284c7); color: #04263d; border-color: #e0f2fe; }
+        .room-lvl-ribbon.t2 { background: linear-gradient(180deg, #86efac, #16a34a); color: #052e16; border-color: #dcfce7; }
+        .room-lvl-ribbon.t3 { background: linear-gradient(180deg, #f0abfc, #a21caf); color: #fff; border-color: #fae8ff; }
+        .room-lvl-ribbon.t4 { background: linear-gradient(180deg, #fda4af, #e11d48); color: #fff; border-color: #ffe4e6; }
+        .room-lvl-ribbon.t5 { background: linear-gradient(135deg, #fde68a, #f472b6 50%, #818cf8); color: #1e0b3a; border-color: #fff; }
+
         .room-mic-indicator {
             position: absolute;
             bottom: -4px;
@@ -367,6 +373,8 @@
             color: #f9a8d4;
             border-color: rgba(244, 114, 182, 0.5);
         }
+
+        .tag-pill.stat { background: rgba(255, 255, 255, 0.06); color: #cbd5e1; border-color: rgba(255, 255, 255, 0.16); }
 
         .tag-pill.ludo-tag {
             background: rgba(56, 189, 248, 0.2);
@@ -528,7 +536,7 @@
             </div>
             <div>
                 <div style="font-size:15px; font-weight:900; color:var(--gold-bright);">ژووری لایڤی خۆت بکەرەوە 👑</div>
-                <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">ستایلی Yalla Ludo RJ • مایکی ژمارەدار • مێزی لودۆ</div>
+                <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">١٠ تا ١٥ مایک بەپێی ئاستی ژوور • میوزیک • مێزی لودۆ</div>
             </div>
         </div>
         <button class="create-btn" id="createOrMyRoomBtn">+ ژووری نوێ</button>
@@ -555,7 +563,7 @@
         <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">ناوی ژوورەکەت:</div>
         <input type="text" id="newRoomTitle" class="form-input" maxlength="32" placeholder="نموونە: شەوانی سلێمانی 🎙️">
 
-        <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">ستایلی ژوور (Yalla Ludo Mode):</div>
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:5px;">جۆری ژوور:</div>
         <select id="newRoomCategory" class="form-input">
             <option value="پێشکەشکار و DJ 🎙️">🎙️ پێشکەشکار و DJ (RJ Hosting)</option>
             <option value="ژووری لودۆ و چات 🎲">🎲 ژووری لودۆ و چات (Ludo Table)</option>
@@ -608,6 +616,27 @@
 
     let allLoadedRooms = [];
     let currentCatFilter = 'all';
+
+    // هەمان یاساکانی ناو ژوور: ئاست ڕەنگی خۆی هەیە و ژمارەی مایک بەپێی ئاستە
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function safeImg(src) {
+        const s = String(src || '');
+        if (!s || s.includes('diwaxan-bg')) return 'images.png/controller.png';
+        return /^(https?:|data:image\/|blob:|images\.png\/|[\w-]+\.(png|jpe?g|webp|gif))/i.test(s) ? s : 'images.png/controller.png';
+    }
+    function lvTier(lv) { return lv >= 50 ? 't5' : lv >= 40 ? 't4' : lv >= 30 ? 't3' : lv >= 20 ? 't2' : lv >= 10 ? 't1' : ''; }
+    function micsFor(room) {
+        const m = Number(room.mics);
+        if (m === 10 || m === 11 || m === 12 || m === 15) return m;
+        const lv = Number(room.level) || 1;
+        return lv >= 50 ? 15 : lv >= 12 ? 12 : lv >= 11 ? 11 : 10;
+    }
+    function shortNum(n) {
+        n = Math.floor(Number(n) || 0);
+        return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n);
+    }
 
     function sanitizeRoomAvatar(av) {
         if (!av || av.includes('diwaxan-bg')) return 'images.png/controller.png';
@@ -683,10 +712,12 @@
             const card = document.createElement('div');
             card.className = `room-item-card ${isVip ? 'vip-card' : ''}`;
             card.onclick = () => enterRoom(room.id);
+            const members = Number(room.membersCount) || 0;
+            const likes = Number(room.likes) || 0;
             card.innerHTML = `
                 <div class="room-cover-wrap">
-                    <img src="${coverSrc}" onerror="this.src='images.png/controller.png'" class="room-cover" alt="">
-                    <span class="room-lvl-ribbon">Lv.${lvl}</span>
+                    <img src="${esc(safeImg(coverSrc))}" onerror="this.src='images.png/controller.png'" class="room-cover" alt="">
+                    <span class="room-lvl-ribbon ${lvTier(lvl)}">Lv.${lvl}</span>
                     <div class="room-mic-indicator">
                         <i class="fa-solid fa-microphone"></i>
                         <span>LIVE</span>
@@ -695,16 +726,18 @@
 
                 <div class="room-info">
                     <div class="room-top-row">
-                        <div class="room-name">${room.title}</div>
+                        <div class="room-name">${esc(room.title)}</div>
                     </div>
                     <div class="room-owner">
-                        <span><i class="fa-solid fa-crown" style="color:#ffd000; font-size:10px;"></i> ${room.ownerName}</span>
+                        <span><i class="fa-solid fa-crown" style="color:#ffd000; font-size:10px;"></i> ${esc(room.ownerName || 'خاوەنی ژوور')}</span>
                         <span>•</span>
-                        <span style="color:#fde047; font-weight:800;">ID: ${room.displayId}</span>
+                        <span style="color:#fde047; font-weight:800;">ID: ${esc(room.displayId)}</span>
                     </div>
                     <div class="room-tags">
-                        <span class="tag-pill ${isRj ? 'rj-tag' : (isLudo ? 'ludo-tag' : '')}">${cat}</span>
-                        <span class="tag-pill">🎙️ 8 مایک</span>
+                        <span class="tag-pill ${isRj ? 'rj-tag' : (isLudo ? 'ludo-tag' : '')}">${esc(cat)}</span>
+                        <span class="tag-pill">🎙️ ${micsFor(room)} مایک</span>
+                        ${members ? `<span class="tag-pill stat">👥 ${shortNum(members)}</span>` : ''}
+                        ${likes ? `<span class="tag-pill stat">❤️ ${shortNum(likes)}</span>` : ''}
                         ${room.ownerUid === me.uid ? '<span class="tag-pill" style="background:rgba(56,189,248,0.22); color:#38bdf8; border-color:#38bdf8;">ژوورەکەی من</span>' : ''}
                     </div>
                 </div>
@@ -713,7 +746,7 @@
                     <div class="eq-bars">
                         <span></span><span></span><span></span><span></span>
                     </div>
-                    <div><i class="fa-solid fa-user-group" style="font-size:10px;"></i> ${room.onlineCount || 1}</div>
+                    <div><i class="fa-solid fa-user-group" style="font-size:10px;"></i> ${Math.max(0, Number(room.onlineCount) || 0)}</div>
                 </div>
             `;
             container.appendChild(card);

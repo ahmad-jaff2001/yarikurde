@@ -668,12 +668,16 @@
                 }
 
                 // ئاست و XPـی ڕاستەقینە
-                const xp = data.xp || 0;
-                const lvl = Math.max(1, Math.floor(xp / 500) + 1);
-                const nextXp = lvl * 500;
-                const curXpInLvl = xp % 500;
+                // هەمان یاسای ژوورە دەنگییەکان: ئاستی N پێویستی بە 50×N×(N−1) خاڵە، تا Lv.99
+                const xp = Math.max(0, Number(data.xp) || 0);
+                const xpFor = (l) => 50 * (l - 1) * l;
+                const lvl = Math.max(1, Math.min(99, Math.floor((1 + Math.sqrt(1 + (4 * xp) / 50)) / 2)));
+                const curXp = xpFor(lvl);
+                const nextXp = lvl >= 99 ? curXp : xpFor(lvl + 1);
+                const pct = lvl >= 99 ? 100 : Math.round(((xp - curXp) / Math.max(1, nextXp - curXp)) * 100);
+                if (isSelf) localStorage.setItem('yk_player_level', String(lvl));
                 document.getElementById('profLevelNum').innerText = lvl;
-                document.getElementById('profLevelBar').style.width = `${Math.min(100, Math.round((curXpInLvl / 500) * 100))}%`;
+                document.getElementById('profLevelBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
                 document.getElementById('profLevelXP').innerText = `${xp.toLocaleString()} / ${nextXp.toLocaleString()}`;
 
                 // ئاماری یارییەکان
