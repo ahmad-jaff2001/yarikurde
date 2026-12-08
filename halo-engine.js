@@ -1619,12 +1619,15 @@
 
     // =========================================================================
     // ١١. پێشبڕکێی ئۆنڵاین (٢ تا ٤ یاریزان، هەمان ڕێڕەو، باڵندەی زیندوو)
-    // rooms/<halo2_<گرەو>|halo2_private>/<code>/
+    // rooms/<halo1v1_<گرەو>|halo1v1_private>/<code>/
     //    race: {n, seed, fee, seats, at}      live/<کورسی>: {n, y, v, a, s, d, k, p}
     //    ready/<کورسی>: n     chat     mic     rtc...     players/<uid>
     // =========================================================================
     let onl = null;
     let mySeat = 0;
+    // پێشبڕکێی ئۆنڵاین تەنها ١ بەرامبەر ١
+    const QUICK_KEY = (fee) => 'halo1v1_' + fee;
+    const PRIV_KEY = 'halo1v1_private';
     let myBubble = null;
     let priv = null;
     let session = 0;
@@ -1644,7 +1647,7 @@
         people[mySeat] = { name: me.name, avatar: me.avatar, uid: me.uid };
         const base = `rooms/${key}/${info.roomCode}`;
         onl = {
-            key, code: info.roomCode, base, isHost: !!info.isHost, priv: key === 'halo2_private', fee: opts.fee || 0,
+            key, code: info.roomCode, base, isHost: !!info.isHost, priv: key === PRIV_KEY, fee: opts.fee || 0,
             people, gone: {}, seen: {}, mic: {}, sent: new Set(), joinedAt: Date.now(),
             race: null, ready: {}, paid: false, paidRace: 0, finished: false, left: false, lastCheck: 0, myDeadD: 0
         };
@@ -1831,7 +1834,7 @@
         const list = byId('hlRaceList');
         list.textContent = '';
         if (alone || !r) {
-            byId('hlOverTitle').textContent = 'یاریزانەکانی تر ڕۆیشتن';
+            byId('hlOverTitle').textContent = 'ڕکابەرەکەت ڕۆیشت';
             byId('hlOverScore').textContent = String(score);
             byId('hlOverBest').textContent = fmt(store.best);
             byId('hlOverSuns').textContent = '+0';
@@ -1889,7 +1892,7 @@
         renderChipsSoon();
         if (phase !== 'over') return;
         const seats = presentSeats();
-        if (seats.length < 2) { if (onl.result) { byId('hlRaceNote').textContent = 'یاریزانەکانی تر ڕۆیشتن'; byId('hlReadyBtn').style.display = 'none'; byId('hlNewMatchBtn').style.display = ''; } return; }
+        if (seats.length < 2) { if (onl.result) { byId('hlRaceNote').textContent = 'ڕکابەرەکەت ڕۆیشت'; byId('hlReadyBtn').style.display = 'none'; byId('hlNewMatchBtn').style.display = ''; } return; }
         if (seats.every((s) => onl.ready[s] === want) && seats[0] === mySeat) startRace(want);
     }
 
@@ -2112,7 +2115,7 @@
     if (!STAKES.includes(stake)) stake = 0;
     function renderOnlineSheet() {
         document.querySelectorAll('[data-stake]').forEach((b) => b.classList.toggle('active', Number(b.dataset.stake) === stake));
-        byId('hlPot').textContent = stake ? `هەر کەسێک ${fmt(stake)} زێڕ دادەنێت، براوە هەمووی دەبات` : 'بێ گرەو — تەنها بۆ خۆشی و ڕیکۆرد';
+        byId('hlPot').textContent = stake ? `هەریەکەتان ${fmt(stake)} زێڕ دادەنێن، براوە ${fmt(stake * 2)} دەبات` : 'بێ گرەو — تەنها بۆ خۆشی و ڕیکۆرد';
     }
     function setStake(v) { if (STAKES.includes(v)) { stake = v; LS.set('halo_stake', v); renderOnlineSheet(); } }
     function openOnline() { renderOnlineSheet(); openSheet('hlOnline'); }
@@ -2127,13 +2130,17 @@
         if (!window.YariOnline || !window.ykDB) { toast('پەیوەندی ئۆنڵاین بەردەست نییە'); return; }
         if (!hasGold(stake)) return;
         closeSheet('hlOnline');
-        const key = 'halo2_' + stake;
+        const key = QUICK_KEY(stake);
         const fee = stake;
         YariOnline.openLobby({
             gameType: key,
-            gameTitle: 'هەڵۆ — پێشبڕکێ',
-            maxPlayers: 4,
-            initialState: { started: false },
+            gameTitle: 'هەڵۆ — ١ بەرامبەر ١',
+            maxPlayers: 2,
+            initialState: { started: false, cfg: { fee } },
+            botAfter: 25,
+            botLabel: 'فڕینی تاکەکەسی',
+            botIcon: '🦅',
+            onBot: () => startSolo(),
             onGameStart: (info) => beginOnline(info, key, { fee }),
             onCancel: () => {},
             onOpponentLeft: () => {}
@@ -2156,15 +2163,15 @@
         openSheet('hlPrivate');
     }
     function watchPrivate(code, isHost) {
-        const ref = ykDB.ref(`rooms/halo2_private/${code}`);
+        const ref = ykDB.ref(`rooms/${PRIV_KEY}/${code}`);
         priv.ref = ref;
         priv.cb = ref.on('value', (snap) => {
             if (!priv || priv.started) return;
             const room = snap.val();
             if (!room) { privUI(true, code, 'ژوورەکە داخرا'); return; }
             const list = Object.values(room.players || {}).sort((a, b) => a.seat - b.seat);
-            if (isHost && room.status === 'waiting' && list.length >= 4) YariOnline.startMatch();
-            byId('hlPrivStart').style.display = isHost && room.status === 'waiting' && list.length >= 2 && list.length < 4 ? '' : 'none';
+            if (isHost && room.status === 'waiting' && list.length >= 2) YariOnline.startMatch();
+            byId('hlPrivStart').style.display = 'none';
             const names = byId('hlPrivNames');
             names.textContent = '';
             list.forEach((p) => { const s = document.createElement('span'); s.textContent = p.name || 'یاریزان'; names.appendChild(s); });
@@ -2175,10 +2182,10 @@
                 const me = getMe();
                 const mine = list.find((p) => p.uid === me.uid) || { seat: isHost ? 0 : 1 };
                 const fee = room.state && room.state.cfg && STAKES.includes(room.state.cfg.fee) ? room.state.cfg.fee : 0;
-                beginOnline({ roomCode: code, isHost, mySeat: mine.seat, players: list }, 'halo2_private', { fee });
+                beginOnline({ roomCode: code, isHost, mySeat: mine.seat, players: list }, PRIV_KEY, { fee });
                 priv = null;
             } else {
-                privUI(true, code, list.length >= 2 ? `${list.length} یاریزان ئامادەن — دەستپێکردن دابگرە` : 'کۆدەکە بنێرە بۆ هاوڕێکانت');
+                privUI(true, code, list.length >= 2 ? 'هاوڕێکەت هات! دەست پێدەکات...' : 'کۆدەکە بنێرە بۆ هاوڕێکەت');
             }
         });
     }
@@ -2188,10 +2195,10 @@
         priv = {};
         privUI(true, '······', 'دروستکردنی ژوور...');
         try {
-            const res = await YariOnline.createRoom('halo2_private', 4, { cfg: { fee: stake } });
+            const res = await YariOnline.createRoom(PRIV_KEY, 2, { cfg: { fee: stake } });
             if (!priv) return;
             priv.code = res.code;
-            privUI(true, res.code, 'کۆدەکە بنێرە بۆ هاوڕێکانت');
+            privUI(true, res.code, 'کۆدەکە بنێرە بۆ هاوڕێکەت');
             watchPrivate(res.code, true);
         } catch (e) {
             priv = null;
@@ -2204,13 +2211,13 @@
         const code = String(byId('hlPrivInput').value || '').replace(/\D/g, '');
         if (code.length !== 6) { toast('کۆدەکە ٦ ژمارەیە'); return; }
         try {
-            const snap = await ykDB.ref(`rooms/halo2_private/${code}`).once('value');
+            const snap = await ykDB.ref(`rooms/${PRIV_KEY}/${code}`).once('value');
             const room = snap.val();
             if (!room || room.status !== 'waiting') { toast('ئەم ژوورە نەدۆزرایەوە یان دەستی پێکردووە'); return; }
             const fee = room.state && room.state.cfg && STAKES.includes(room.state.cfg.fee) ? room.state.cfg.fee : 0;
             if (!hasGold(fee)) return;
             priv = { code };
-            await YariOnline.joinRoom('halo2_private', code);
+            await YariOnline.joinRoom(PRIV_KEY, code);
             privUI(true, code, 'چاوەڕێی دەستپێکردن...');
             watchPrivate(code, false);
         } catch (e) {
