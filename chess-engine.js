@@ -1702,6 +1702,8 @@ const YKPieces = (function () {
     s: null, off: 0, ref: null, stCb: null, roomCb: null, presence: {}, oppOffSince: 0, claiming: false, lastOfferPly: -10, searchT: 0, searchStart: 0, beatT: 0,
     canMove() { const st = ON.s && ON.s.st; return !!st && !st.result; },
     now() { return Date.now() + ON.off; },
+    // کاتی سێرڤەر بۆ lastSeen/createdAt: کاتژمێری ئامێرەکان دەکرێت چەند خولەک جیاواز بن
+    ts() { return window.firebase && firebase.database && firebase.database.ServerValue ? firebase.database.ServerValue.TIMESTAMP : Date.now() + ON.off; },
     remaining(c) {
       const st = ON.s && ON.s.st;
       if (!st || !st.clock) return G.tc ? G.tc[1] * 1000 : 0;
@@ -1763,8 +1765,8 @@ const YKPieces = (function () {
     let waitT = 0;
     ON.beatT = setInterval(() => {
       if (!ON.s) return;
-      const up = { [`players/${me().uid}/lastSeen`]: Date.now(), [`players/${me().uid}/online`]: true };
-      if (!ON.s.st && ON.s.host) up.createdAt = Date.now();
+      const up = { [`players/${me().uid}/lastSeen`]: ON.ts(), [`players/${me().uid}/online`]: true };
+      if (!ON.s.st && ON.s.host) up.createdAt = ON.ts();
       ref.update(up).catch(() => {});
     }, 8000);
     ON.roomCb = ref.on('value', (snap) => {
@@ -1973,7 +1975,7 @@ const YKPieces = (function () {
   function oppUid() { const st = ON.s && ON.s.st; return st ? st[G.my === 'w' ? 'b' : 'w'].uid : ''; }
   function renderPresence() {
     const p = ON.presence[oppUid()];
-    const away = !p || p.online === false || (p.lastSeen && Date.now() - p.lastSeen > 30000);
+    const away = !p || p.online === false || (p.lastSeen && ON.now() - p.lastSeen > 30000);
     if (away && !ON.oppOffSince) ON.oppOffSince = Date.now();
     if (!away) ON.oppOffSince = 0;
   }
@@ -2080,7 +2082,7 @@ const YKPieces = (function () {
     const d = db();
     ON.s = { g: live.g, code: live.code, host: false, tc: null, rated: true, cat: '', st: null, id: '' };
     const pref = d.ref(`rooms/${live.g}/${live.code}/players/${me().uid}`);
-    pref.update({ online: true, lastSeen: Date.now() }).catch(() => {});
+    pref.update({ online: true, lastSeen: ON.ts() }).catch(() => {});
     pref.child('online').onDisconnect().set(false);
     watchRoom();
     startStateListener();
@@ -2290,4 +2292,4 @@ const YKPieces = (function () {
   renderLobby();
   const boot = setInterval(() => { if (db()) { clearInterval(boot); loadRatings(); checkResume(); } }, 300);
   setTimeout(() => clearInterval(boot), 20000);
-})();s
+})();
