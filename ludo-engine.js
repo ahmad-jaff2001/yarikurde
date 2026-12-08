@@ -1,5 +1,5 @@
 // ============================================================================
-// YARI KURDI - 4K ULTRA-HD 120FPS PIXI.JS v7 LUDO ENGINE (PRODUCTION FINAL)
+// YARI KURDI - LUDO ENGINE v2 (Canvas 2D Full HD, بێ PixiJS)
 // ============================================================================
 
 const LUDO_MAIN_PATH = [
@@ -102,24 +102,16 @@ const ludoState = {
     blue:   [-1, -1, -1, -1]
   },
   hasCaptured: { red: false, green: false, yellow: false, blue: false },
+  magicUsed: 0,
+  arrowReroll: false,
   winner: 'paused'
 };
 
-let ludoPixiApp = null;
-let boardOverlayLayer = null;
-let dynamicTileLayer = null;
-let ringLayer = null;
-let shadowLayer = null;
-let tokenLayer = null;
-let fxLayer = null;
-let uiLayer = null;
 
 const ludoTweens = [];
-const ludoTextureCache = new Map();
 let ludoTurnInterval = null;
 let burnDecisionTimeout = null;
 let pulseClock = 0;
-let dieChoiceContainer = null;
 
 window.activeAnimatingTokenKey = null;
 
@@ -260,7 +252,7 @@ function playLudoSfx(type) {
 }
 
 // ============================================================================
-// ٢. سیستمی ئەنیمەیشنی 120FPS
+// ٢. سیستمی ئەنیمەیشن (لە چوارچێوەی وێنەکێشانەوە بەڕێوە دەچێت)
 // ============================================================================
 function addLudoTween(config) {
   ludoTweens.push({
@@ -278,1426 +270,806 @@ function addLudoTween(config) {
 function updateLudo120FPSTicker(deltaMS) {
   const safeDelta = Math.min(deltaMS || 16.67, 60);
   pulseClock += safeDelta * 0.007;
-
   for (let i = ludoTweens.length - 1; i >= 0; i--) {
     const tw = ludoTweens[i];
     tw.elapsed += safeDelta;
     const raw = Math.min(1, tw.elapsed / tw.duration);
     const p = tw.ease(raw);
-
-    if (tw.target && !tw.target.destroyed) {
-      for (const k in tw.to) {
-        tw.target[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * p;
-      }
+    if (tw.target) {
+      for (const k in tw.to) tw.target[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * p;
       if (tw.onUpdate) tw.onUpdate(raw, p);
     }
-
     if (raw >= 1) {
       ludoTweens.splice(i, 1);
       if (tw.onComplete) tw.onComplete();
     }
   }
-
-  if (ringLayer && ringLayer.children.length > 0) {
-    const s = 1 + Math.sin(pulseClock) * 0.13;
-    const a = 0.65 + Math.sin(pulseClock) * 0.32;
-    for (const ring of ringLayer.children) {
-      ring.scale.set(s);
-      ring.alpha = a;
-    }
-  }
-
-  if (dynamicTileLayer && dynamicTileLayer.children.length > 0) {
-    const bob = 1 + Math.sin(pulseClock * 0.9) * 0.09;
-    const lift = Math.sin(pulseClock * 0.9) * 2.2;
-    for (const child of dynamicTileLayer.children) {
-      child.scale.set(bob);
-      if (child._baseY !== undefined) child.y = child._baseY - lift;
-    }
-  }
 }
 
 // ============================================================================
-// ٣. دروستکردنی پوول، ساروخی 3D، زاری ٦ـی 3D و تەختەی 4K Ultra-HD
+// ٣. ڕێندەری نوێی تەختە: Canvas 2D بە وردیی Full HD (شوێنی PixiJS دەگرێتەوە)
+//    ناوی فەنکشنەکان وەک خۆیان ماونەتەوە تا یاسا و ئۆنڵاین دەستکاری نەکرێن
 // ============================================================================
+const LUDO_PAL = {
+  red:    { main: '#ef4444', deep: '#b91c1c', light: '#fecaca', arrow: ['#ef4444', '#fca5a5', '#991b1b'] },
+  green:  { main: '#22c55e', deep: '#15803d', light: '#bbf7d0', arrow: ['#22c55e', '#86efac', '#14532d'] },
+  yellow: { main: '#facc15', deep: '#ca8a04', light: '#fef08a', arrow: ['#eab308', '#fef08a', '#854d0e'] },
+  blue:   { main: '#3b82f6', deep: '#1d4ed8', light: '#bfdbfe', arrow: ['#3b82f6', '#93c5fd', '#1e3a8a'] }
+};
+// ڕەنگەکانی داش: [ڕووناک، سەرەکی، ناوەند، تاریک، زۆر تاریک]
+const LUDO_TK = {
+  red:    ['#ffc2c2', '#ff4d55', '#d61f2c', '#8f0f19', '#47070c'],
+  green:  ['#c2f7d4', '#2fd36d', '#169647', '#0b5a2a', '#042a13'],
+  yellow: ['#fff8cc', '#ffd43f', '#e39c0b', '#9a6305', '#4d3002'],
+  blue:   ['#cfe2ff', '#4f90ff', '#2358dc', '#14338c', '#081843']
+};
+// ناوەڕاستی ماڵی هەر ڕەنگێک لەسەر تەختەی ڕاستەوخۆ (بە یەکەی خانە)
+const LUDO_BASE_CENTER = { green: [3, 3], yellow: [12, 3], red: [3, 12], blue: [12, 12] };
+
+let ludoCv = null;
+let ludoCtx = null;
+let ludoS = 0;          // پانی تەختە بە پیکسڵی ئامێر
+let ludoE = 0;          // بۆشایی سەرەوە بۆ سەری داشەکانی ڕیزی یەکەم
+let ludoCs = 0;         // قەبارەی خانەیەک
+let ludoDpr = 2;
+let ludoBoardImg = null;
+let ludoBoardKey = '';
+let ludoPins = {};
+let ludoLoopOn = false;
+let ludoLastFrame = 0;
+const ludoAnims = [];
+let ludoFx = [];
+let dieChoiceOpen = null;
+
 function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-
-function drawVectorCrown(ctx, cx, cy, size, fillMain, strokeCol) {
-  const w = size * 0.56;
-  const h = size * 0.42;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(cx - w, cy + h * 0.65);
-  ctx.lineTo(cx - w * 1.12, cy - h * 0.45);
-  ctx.lineTo(cx - w * 0.48, cy + h * 0.08);
-  ctx.lineTo(cx, cy - h * 0.72);
-  ctx.lineTo(cx + w * 0.48, cy + h * 0.08);
-  ctx.lineTo(cx + w * 1.12, cy - h * 0.45);
-  ctx.lineTo(cx + w, cy + h * 0.65);
-  ctx.closePath();
-
-  const grad = ctx.createLinearGradient(cx, cy - h, cx, cy + h);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.35, fillMain);
-  grad.addColorStop(1, '#d97706');
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = strokeCol;
-  ctx.stroke();
-
-  [
-    [cx - w * 1.12, cy - h * 0.48],
-    [cx, cy - h * 0.76],
-    [cx + w * 1.12, cy - h * 0.48]
-  ].forEach(([jx, jy]) => {
-    ctx.fillStyle = '#fffbeb';
-    ctx.beginPath();
-    ctx.arc(jx, jy, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.restore();
-}
-
-function bake3DRocketTexture() {
-  const SZ = 240;
-  const canvas = document.createElement('canvas');
-  canvas.width = SZ;
-  canvas.height = SZ;
-  const ctx = canvas.getContext('2d');
-
-  ctx.save();
-  ctx.translate(SZ / 2, SZ / 2);
-
-  const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 96);
-  aura.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-  aura.addColorStop(0.65, 'rgba(250, 204, 21, 0.22)');
-  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = aura;
-  ctx.beginPath();
-  ctx.arc(0, 0, 96, 0, Math.PI * 2);
-  ctx.fill();
-
-  const outerFlame = ctx.createLinearGradient(0, 48, 0, 110);
-  outerFlame.addColorStop(0, '#fef08a');
-  outerFlame.addColorStop(0.45, '#f97316');
-  outerFlame.addColorStop(1, 'rgba(220, 38, 38, 0)');
-  ctx.fillStyle = outerFlame;
-  ctx.beginPath();
-  ctx.moveTo(-22, 48);
-  ctx.quadraticCurveTo(0, 118, 22, 48);
-  ctx.closePath();
-  ctx.fill();
-
-  const innerFlame = ctx.createLinearGradient(0, 48, 0, 88);
-  innerFlame.addColorStop(0, '#ffffff');
-  innerFlame.addColorStop(1, '#fde047');
-  ctx.fillStyle = innerFlame;
-  ctx.beginPath();
-  ctx.moveTo(-11, 48);
-  ctx.quadraticCurveTo(0, 92, 11, 48);
-  ctx.closePath();
-  ctx.fill();
-
-  const drawFin = (dir) => {
-    const fg = ctx.createLinearGradient(dir * 20, 10, dir * 64, 62);
-    fg.addColorStop(0, '#ff4d4d');
-    fg.addColorStop(0.6, '#dc2626');
-    fg.addColorStop(1, '#7f1d1d');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.moveTo(dir * 26, 4);
-    ctx.quadraticCurveTo(dir * 66, 26, dir * 56, 62);
-    ctx.lineTo(dir * 24, 46);
-    ctx.closePath();
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = '#fecaca';
-    ctx.stroke();
-  };
-  drawFin(-1);
-  drawFin(1);
-
-  const nozGrad = ctx.createLinearGradient(-22, 42, 22, 42);
-  nozGrad.addColorStop(0, '#1e293b');
-  nozGrad.addColorStop(0.5, '#64748b');
-  nozGrad.addColorStop(1, '#0f172a');
-  ctx.fillStyle = nozGrad;
-  drawRoundedRectPath(ctx, -22, 38, 44, 18, 6);
-  ctx.fill();
-
-  const bodyGrad = ctx.createLinearGradient(-34, 0, 34, 0);
-  bodyGrad.addColorStop(0, '#94a3b8');
-  bodyGrad.addColorStop(0.28, '#ffffff');
-  bodyGrad.addColorStop(0.55, '#f1f5f9');
-  bodyGrad.addColorStop(0.85, '#cbd5e1');
-  bodyGrad.addColorStop(1, '#475569');
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.moveTo(0, -96);
-  ctx.bezierCurveTo(38, -55, 38, 10, 26, 44);
-  ctx.lineTo(-26, 44);
-  ctx.bezierCurveTo(-38, 10, -38, -55, 0, -96);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#1e293b';
-  ctx.stroke();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(0, -96);
-  ctx.bezierCurveTo(38, -55, 38, 10, 26, 44);
-  ctx.lineTo(-26, 44);
-  ctx.bezierCurveTo(-38, 10, -38, -55, 0, -96);
-  ctx.closePath();
-  ctx.clip();
-
-  const noseGrad = ctx.createLinearGradient(-26, -96, 26, -42);
-  noseGrad.addColorStop(0, '#ff6b6b');
-  noseGrad.addColorStop(0.45, '#ef4444');
-  noseGrad.addColorStop(1, '#991b1b');
-  ctx.fillStyle = noseGrad;
-  ctx.fillRect(-40, -100, 80, 56);
-
-  ctx.fillStyle = '#fde047';
-  ctx.fillRect(-40, -45, 80, 7);
-  ctx.restore();
-
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.arc(0, -8, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#fef08a';
-  ctx.stroke();
-
-  const glassGrad = ctx.createRadialGradient(-6, -14, 2, 0, -8, 17);
-  glassGrad.addColorStop(0, '#e0f2fe');
-  glassGrad.addColorStop(0.55, '#0284c7');
-  glassGrad.addColorStop(1, '#082f49');
-  ctx.fillStyle = glassGrad;
-  ctx.beginPath();
-  ctx.arc(0, -8, 16, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath();
-  ctx.ellipse(-6, -14, 5, 3, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-  return PIXI.Texture.from(canvas);
-}
-
-function bake3DDiceSixTexture() {
-  const SZ = 220;
-  const canvas = document.createElement('canvas');
-  canvas.width = SZ;
-  canvas.height = SZ;
-  const ctx = canvas.getContext('2d');
-
-  const glow = ctx.createRadialGradient(110, 110, 20, 110, 110, 100);
-  glow.addColorStop(0, 'rgba(250, 204, 21, 0.72)');
-  glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(110, 110, 100, 0, Math.PI * 2);
-  ctx.fill();
-
-  drawRoundedRectPath(ctx, 32, 42, 156, 152, 34);
-  ctx.fillStyle = '#92400e';
-  ctx.fill();
-
-  const dGrad = ctx.createLinearGradient(32, 26, 188, 182);
-  dGrad.addColorStop(0, '#ffffff');
-  dGrad.addColorStop(0.32, '#fef08a');
-  dGrad.addColorStop(0.75, '#f59e0b');
-  dGrad.addColorStop(1, '#b45309');
-  drawRoundedRectPath(ctx, 32, 26, 156, 154, 34);
-  ctx.fillStyle = dGrad;
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = '#fffbeb';
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  drawRoundedRectPath(ctx, 44, 34, 132, 46, 20);
-  ctx.fill();
-
-  const pips = [[76,66],[144,66],[76,103],[144,103],[76,140],[144,140]];
-  pips.forEach(([px, py]) => {
-    const pg = ctx.createRadialGradient(px - 3, py - 3, 2, px, py, 14);
-    pg.addColorStop(0, '#ff6b6b');
-    pg.addColorStop(0.6, '#dc2626');
-    pg.addColorStop(1, '#7f1d1d');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.arc(px, py, 13.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.stroke();
-  });
-
-  return PIXI.Texture.from(canvas);
-}
-
-function bakeTokenTextures() {
-  if (ludoTextureCache.has('token_red')) return;
-  const SZ = 320;
-  const cx = SZ / 2;
-  const cy = SZ / 2;
-  const r = 144;
-
-  const schemes = {
-    red:    { rim: '#fee2e2', ring: '#fca5a5', main: '#dc2626', top: '#ff5252', dark: '#7f1d1d' },
-    green:  { rim: '#dcfce7', ring: '#86efac', main: '#15803d', top: '#22c55e', dark: '#052e16' },
-    yellow: { rim: '#fef9c3', ring: '#fde047', main: '#d97706', top: '#facc15', dark: '#713f12' },
-    blue:   { rim: '#e0f2fe', ring: '#7dd3fc', main: '#0369a1', top: '#38bdf8', dark: '#082f49' }
-  };
-
-  Object.entries(schemes).forEach(([col, sc]) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = SZ;
-    canvas.height = SZ;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = sc.dark;
-    ctx.beginPath();
-    ctx.arc(cx, cy + 11, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    const rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    rimGrad.addColorStop(0, '#ffffff');
-    rimGrad.addColorStop(0.5, sc.rim);
-    rimGrad.addColorStop(1, sc.ring);
-    ctx.fillStyle = rimGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    const bodyGrad = ctx.createRadialGradient(cx - 32, cy - 36, 12, cx, cy, r * 0.86);
-    bodyGrad.addColorStop(0, sc.top);
-    bodyGrad.addColorStop(0.75, sc.main);
-    bodyGrad.addColorStop(1, sc.dark);
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 26, cy - 52, 58, 28, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-
-    drawVectorCrown(ctx, cx, cy + 6, 118, '#fef08a', '#78350f');
-    ludoTextureCache.set(`token_${col}`, PIXI.Texture.from(canvas));
-  });
-
-  const shCanvas = document.createElement('canvas');
-  shCanvas.width = 256;
-  shCanvas.height = 256;
-  const shCtx = shCanvas.getContext('2d');
-  const shGrad = shCtx.createRadialGradient(128, 128, 16, 128, 128, 112);
-  shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
-  shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  shCtx.fillStyle = shGrad;
-  shCtx.beginPath();
-  shCtx.arc(128, 128, 112, 0, Math.PI * 2);
-  shCtx.fill();
-  ludoTextureCache.set('token_shadow', PIXI.Texture.from(shCanvas));
-
-  ludoTextureCache.set('tile_dice_six', bake3DDiceSixTexture());
-  ludoTextureCache.set('tile_rocket', bake3DRocketTexture());
-}
-
-function draw3DCurvedArrow(ctx, x1, y1, cxp, cyp, x2, y2, mainCol, lightCol, darkCol) {
-  const ang = Math.atan2(y2 - cyp, x2 - cxp);
-  const headLen = 46;
-  const headSpread = Math.PI / 5.2;
-
-  const shaftEndX = x2 - Math.cos(ang) * (headLen * 0.55);
-  const shaftEndY = y2 - Math.sin(ang) * (headLen * 0.55);
-
-  const drawHeadShape = (ox, oy) => {
-    ctx.beginPath();
-    ctx.moveTo(x2 + ox, y2 + oy);
-    ctx.lineTo(x2 + ox - headLen * Math.cos(ang - headSpread), y2 + oy - headLen * Math.sin(ang - headSpread));
-    ctx.lineTo(x2 + ox - (headLen * 0.62) * Math.cos(ang), y2 + oy - (headLen * 0.62) * Math.sin(ang));
-    ctx.lineTo(x2 + ox - headLen * Math.cos(ang + headSpread), y2 + oy - headLen * Math.sin(ang + headSpread));
-    ctx.closePath();
-  };
-
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // سێبەری 3D
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-  ctx.lineWidth = 26;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1 + 9);
-  ctx.quadraticCurveTo(cxp, cyp + 9, shaftEndX, shaftEndY + 9);
-  ctx.stroke();
-  drawHeadShape(0, 9);
-  ctx.fill();
-
-  // قووڵایی دەرەوە
-  ctx.strokeStyle = darkCol;
-  ctx.fillStyle = darkCol;
-  ctx.lineWidth = 24;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1 + 4);
-  ctx.quadraticCurveTo(cxp, cyp + 4, shaftEndX, shaftEndY + 4);
-  ctx.stroke();
-  drawHeadShape(0, 4);
-  ctx.fill();
-
-  // چوارچێوەی سپی
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 21;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.quadraticCurveTo(cxp, cyp, shaftEndX, shaftEndY);
-  ctx.stroke();
-
-  // لاشەی سەرەکیی 3D
-  const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-  grad.addColorStop(0, lightCol);
-  grad.addColorStop(0.5, mainCol);
-  grad.addColorStop(1, darkCol);
-  ctx.strokeStyle = grad;
-  ctx.fillStyle = grad;
-  ctx.lineWidth = 15;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.quadraticCurveTo(cxp, cyp, shaftEndX, shaftEndY);
-  ctx.stroke();
-
-  // بریقەی سەرەوە
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1 - 2);
-  ctx.quadraticCurveTo(cxp, cyp - 2, shaftEndX, shaftEndY - 2);
-  ctx.stroke();
-
-  // خاڵی بنکی تیرەکە
-  ctx.fillStyle = lightCol;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(x1, y1, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // نوکی 3Dـی تیرەکە
-  ctx.fillStyle = grad;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 3.5;
-  drawHeadShape(0, 0);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function bakeBoardOverlayTexture() {
-  const isArrowMode = (ludoState.style === 'arrow');
-  const cacheKey = isArrowMode ? 'overlay_arrow_3d_v5' : 'overlay_classic_3d_v5';
-  if (ludoTextureCache.has(cacheKey)) return ludoTextureCache.get(cacheKey);
-
-  const W = 2400;
-  const H = 2400;
-  const cs = W / 15;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, '#ffffff');
-  bgGrad.addColorStop(1, '#f1f5f9');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  const PALETTE = {
-    red:    { main: '#ef4444', deep: '#b91c1c', rim: '#fca5a5' },
-    green:  { main: '#22c55e', deep: '#15803d', rim: '#86efac' },
-    yellow: { main: '#facc15', deep: '#ca8a04', rim: '#fde047' },
-    blue:   { main: '#3b82f6', deep: '#1d4ed8', rim: '#93c5fd' }
-  };
-
-  const fillTrackTile = (r, c, colObj) => {
-    const x = c * cs;
-    const y = r * cs;
-    const g = ctx.createLinearGradient(x, y, x + cs, y + cs);
-    g.addColorStop(0, colObj.main);
-    g.addColorStop(1, colObj.deep);
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, cs, cs);
-  };
-
-  for (let i = 1; i <= 5; i++) {
-    fillTrackTile(14 - i, 7, PALETTE.red);
-    fillTrackTile(7, i, PALETTE.green);
-    fillTrackTile(i, 7, PALETTE.yellow);
-    fillTrackTile(7, 14 - i, PALETTE.blue);
+function ludoStarPath(g, cx, cy, ro, ri) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? ri : ro;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    if (i) g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
   }
+  g.closePath();
+}
+function ludoCrown(g, cx, cy, w) {
+  const h = w * 0.62, x = cx - w / 2, y = cy - h / 2;
+  g.beginPath();
+  g.moveTo(x, y + h); g.lineTo(x, y + h * 0.28); g.lineTo(x + w * 0.27, y + h * 0.58); g.lineTo(cx, y);
+  g.lineTo(x + w * 0.73, y + h * 0.58); g.lineTo(x + w, y + h * 0.28); g.lineTo(x + w, y + h); g.closePath();
+  const gr = g.createLinearGradient(0, y, 0, y + h);
+  gr.addColorStop(0, '#fff2b0'); gr.addColorStop(0.5, '#f6c343'); gr.addColorStop(1, '#b7820f');
+  g.fillStyle = gr; g.fill(); g.lineWidth = w * 0.05; g.strokeStyle = '#7a4d06'; g.stroke();
+  [[x, y + h * 0.28], [cx, y], [x + w, y + h * 0.28]].forEach(([px, py]) => {
+    g.beginPath(); g.arc(px, py, w * 0.08, 0, Math.PI * 2); g.fillStyle = '#fff2b0'; g.fill(); g.stroke();
+  });
+}
+function ludoGold(g, x0, x1) {
+  const gg = g.createLinearGradient(x0, 0, x1, 0);
+  gg.addColorStop(0, '#7a4d04'); gg.addColorStop(0.28, '#e9ad1c'); gg.addColorStop(0.45, '#fff5c4'); gg.addColorStop(0.62, '#f6c343'); gg.addColorStop(1, '#6e4403');
+  return gg;
+}
 
-  fillTrackTile(13, 6, PALETTE.red);
-  fillTrackTile(6, 1, PALETTE.green);
-  fillTrackTile(1, 8, PALETTE.yellow);
-  fillTrackTile(8, 13, PALETTE.blue);
+// تیری 3D (هەمان شێوەی پێشووی یارییەکە، پێوانەکان بۆ قەبارەی تەختە گۆڕدراون)
+function draw3DCurvedArrow(g, x1, y1, cxp, cyp, x2, y2, mainCol, lightCol, darkCol) {
+  const k = ludoCs / 160;
+  const ang = Math.atan2(y2 - cyp, x2 - cxp);
+  const headLen = 46 * k, spread = Math.PI / 5.2;
+  const ex = x2 - Math.cos(ang) * headLen * 0.55, ey = y2 - Math.sin(ang) * headLen * 0.55;
+  const head = (oy) => {
+    g.beginPath();
+    g.moveTo(x2, y2 + oy);
+    g.lineTo(x2 - headLen * Math.cos(ang - spread), y2 + oy - headLen * Math.sin(ang - spread));
+    g.lineTo(x2 - headLen * 0.62 * Math.cos(ang), y2 + oy - headLen * 0.62 * Math.sin(ang));
+    g.lineTo(x2 - headLen * Math.cos(ang + spread), y2 + oy - headLen * Math.sin(ang + spread));
+    g.closePath();
+  };
+  const shaft = (oy, w, col) => {
+    g.strokeStyle = col; g.lineWidth = w * k;
+    g.beginPath(); g.moveTo(x1, y1 + oy); g.quadraticCurveTo(cxp, cyp + oy, ex, ey + oy); g.stroke();
+  };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  shaft(9 * k, 26, 'rgba(15,23,42,.45)'); head(9 * k); g.fillStyle = 'rgba(15,23,42,.45)'; g.fill();
+  shaft(4 * k, 24, darkCol); head(4 * k); g.fillStyle = darkCol; g.fill();
+  shaft(0, 21, '#ffffff');
+  const gr = g.createLinearGradient(x1, y1, x2, y2);
+  gr.addColorStop(0, lightCol); gr.addColorStop(0.5, mainCol); gr.addColorStop(1, darkCol);
+  shaft(0, 15, gr); shaft(-2 * k, 5, 'rgba(255,255,255,.58)');
+  g.fillStyle = lightCol; g.strokeStyle = '#ffffff'; g.lineWidth = 4 * k;
+  g.beginPath(); g.arc(x1, y1, 14 * k, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = gr; g.lineWidth = 3.5 * k; head(0); g.fill(); g.stroke();
+  g.restore();
+}
 
+// ---------- تەختەی Full HD ----------
+function bakeBoardOverlayTexture() {
+  const S = ludoS, cs = ludoCs;
+  const o = document.createElement('canvas');
+  o.width = o.height = S;
+  const g = o.getContext('2d');
+  g.save();
+  drawRoundedRectPath(g, 0, 0, S, S, cs * 0.42);
+  g.clip();
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, S, S);
+  const lw = Math.max(1, cs * 0.045);
   for (let r = 0; r < 15; r++) {
     for (let c = 0; c < 15; c++) {
-      const inBase = (r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6) || (r > 8 && c > 8);
-      const inCenter = (r >= 6 && r <= 8 && c >= 6 && c <= 8);
-      if (!inBase && !inCenter) {
-        const x = c * cs;
-        const y = r * cs;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4);
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x, y, cs, cs);
-      }
+      const inBase = (r < 6 || r > 8) && (c < 6 || c > 8);
+      const inCenter = r >= 6 && r <= 8 && c >= 6 && c <= 8;
+      if (inBase || inCenter) continue;
+      g.fillStyle = (r + c) % 2 ? '#ffffff' : '#f7f8fc';
+      g.fillRect(c * cs, r * cs, cs, cs);
+      g.strokeStyle = '#d6dbe7'; g.lineWidth = lw;
+      g.strokeRect(c * cs + lw / 2, r * cs + lw / 2, cs - lw, cs - lw);
     }
   }
-
-  const drawRoyalBase = (startR, startC, pal, sockets) => {
-    const x = startC * cs;
-    const y = startR * cs;
-    const size = cs * 6;
-
-    const grad = ctx.createLinearGradient(x, y, x + size, y + size);
-    grad.addColorStop(0, pal.main);
-    grad.addColorStop(1, pal.deep);
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, y, size, size);
-
-    ctx.strokeStyle = pal.deep;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
-
-    const pad = cs * 0.85;
-    const innerSize = size - pad * 2;
-    const rad = cs * 0.65;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
-    drawRoundedRectPath(ctx, x + pad, y + pad, innerSize, innerSize, rad);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = pal.rim;
-    drawRoundedRectPath(ctx, x + pad, y + pad, innerSize, innerSize, rad);
-    ctx.stroke();
-
-    const sockR = cs * 0.62;
-    sockets.forEach(([sr, sc]) => {
-      const sx = (sc + 0.5) * cs;
-      const sy = (sr + 0.5) * cs;
-      const sGrad = ctx.createRadialGradient(sx, sy + 8, 8, sx, sy, sockR);
-      sGrad.addColorStop(0, pal.deep);
-      sGrad.addColorStop(1, pal.main);
-      ctx.fillStyle = sGrad;
-      ctx.beginPath();
-      ctx.arc(sx, sy, sockR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = pal.rim;
-      ctx.stroke();
-    });
+  const fillCell = (r, c, p) => {
+    const x = c * cs, y = r * cs;
+    const gr = g.createLinearGradient(x, y, x + cs, y + cs);
+    gr.addColorStop(0, p.main); gr.addColorStop(1, p.deep);
+    g.fillStyle = gr; g.fillRect(x, y, cs, cs);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = lw;
+    g.strokeRect(x + lw * 1.5, y + lw * 1.5, cs - lw * 3, cs - lw * 3);
   };
-
-  drawRoyalBase(0, 0, PALETTE.green, LUDO_BASE_SOCKETS.green);
-  drawRoyalBase(0, 9, PALETTE.yellow, LUDO_BASE_SOCKETS.yellow);
-  drawRoyalBase(9, 0, PALETTE.red, LUDO_BASE_SOCKETS.red);
-  drawRoyalBase(9, 9, PALETTE.blue, LUDO_BASE_SOCKETS.blue);
-
-  // نیشانەی ئەمنی ٤ خانەی دەستپێک
-  [[13, 6], [6, 1], [1, 8], [8, 13]].forEach(([r, c]) => {
-    const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs, rad = cs * 0.34;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(cx, cy, rad * 0.48, rad, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy); ctx.stroke();
-    ctx.restore();
+  ['red', 'green', 'yellow', 'blue'].forEach((col) => {
+    for (let i = 0; i < 5; i++) fillCell(LUDO_HOME_PATHS[col][i][0], LUDO_HOME_PATHS[col][i][1], LUDO_PAL[col]);
   });
-
-  // نیشانەی ئەستێرەی ٤ خانە ئەمنەکە
+  // خانەی دەستپێک: ڕەنگی خاوەنەکەی و تیرێکی سپی بەرەو ئاراستەی ڕۆیشتن
+  const starts = { red: [13, 6, 0, -1], green: [6, 1, 1, 0], yellow: [1, 8, 0, 1], blue: [8, 13, -1, 0] };
+  Object.entries(starts).forEach(([col, [r, c, dx, dy]]) => {
+    fillCell(r, c, LUDO_PAL[col]);
+    g.save();
+    g.translate((c + 0.5) * cs, (r + 0.5) * cs);
+    g.rotate(Math.atan2(dy, dx));
+    g.beginPath();
+    g.moveTo(cs * 0.26, 0); g.lineTo(-cs * 0.12, -cs * 0.24); g.lineTo(-cs * 0.12, -cs * 0.09); g.lineTo(-cs * 0.3, -cs * 0.09);
+    g.lineTo(-cs * 0.3, cs * 0.09); g.lineTo(-cs * 0.12, cs * 0.09); g.lineTo(-cs * 0.12, cs * 0.24); g.closePath();
+    g.fillStyle = '#ffffff'; g.fill();
+    g.restore();
+  });
+  // ئەستێرەی خانە ئەمنەکان
   [[8, 2], [2, 6], [6, 12], [12, 8]].forEach(([r, c]) => {
     const cx = (c + 0.5) * cs, cy = (r + 0.5) * cs;
-    const outerR = cs * 0.36, innerR = outerR * 0.46;
-    ctx.save();
-    const sGrad = ctx.createLinearGradient(cx, cy - outerR, cx, cy + outerR);
-    sGrad.addColorStop(0, '#fde047');
-    sGrad.addColorStop(1, '#d97706');
-    ctx.fillStyle = sGrad;
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const rad = i % 2 === 0 ? outerR : innerR;
-      const a = (i * Math.PI) / 5 - Math.PI / 2;
-      const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    ludoStarPath(g, cx, cy + cs * 0.03, cs * 0.36, cs * 0.17); g.fillStyle = 'rgba(0,0,0,.12)'; g.fill();
+    ludoStarPath(g, cx, cy, cs * 0.36, cs * 0.17);
+    const gr = g.createLinearGradient(cx, cy - cs * 0.36, cx, cy + cs * 0.36);
+    gr.addColorStop(0, '#ffe58f'); gr.addColorStop(1, '#d99a0b');
+    g.fillStyle = gr; g.fill(); g.lineWidth = cs * 0.04; g.strokeStyle = '#8a5a05'; g.stroke();
   });
-
-  // سێگۆشەی ماڵی ناوەڕاست
-  const cx = W / 2, cy = H / 2;
-  const cL = 6 * cs, cR = 9 * cs, cT = 6 * cs, cB = 9 * cs;
-  const drawHomeTriangle = (x1, y1, x2, y2, pal) => {
-    const g = ctx.createLinearGradient(cx, cy, (x1 + x2) / 2, (y1 + y2) / 2);
-    g.addColorStop(0, pal.main);
-    g.addColorStop(1, pal.deep);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.stroke();
+  // ماڵەکان: ڕەنگی خاوەن، تەختەیەکی سپی و ٤ کونی داش
+  const base = (r0, c0, col) => {
+    const p = LUDO_PAL[col], x = c0 * cs, y = r0 * cs, s = cs * 6;
+    const gr = g.createLinearGradient(x, y, x + s, y + s);
+    gr.addColorStop(0, p.main); gr.addColorStop(1, p.deep);
+    g.fillStyle = gr; g.fillRect(x, y, s, s);
+    g.save(); g.beginPath(); g.rect(x, y, s, s); g.clip();
+    g.globalAlpha = 0.1; g.strokeStyle = '#ffffff'; g.lineWidth = cs * 0.08;
+    for (let k = -6; k < 12; k += 1.2) { g.beginPath(); g.moveTo(x + k * cs, y); g.lineTo(x + (k + 6) * cs, y + s); g.stroke(); }
+    g.restore();
+    const pad = cs * 0.8, inner = s - pad * 2;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = cs * 0.35; g.shadowOffsetY = cs * 0.1;
+    drawRoundedRectPath(g, x + pad, y + pad, inner, inner, cs * 0.6); g.fillStyle = '#ffffff'; g.fill();
+    g.restore();
+    drawRoundedRectPath(g, x + pad, y + pad, inner, inner, cs * 0.6); g.lineWidth = cs * 0.06; g.strokeStyle = p.light; g.stroke();
+    LUDO_BASE_SOCKETS[col].forEach(([sr, sc]) => {
+      const sx = (sc + 0.5) * cs, sy = (sr + 0.5) * cs, R = cs * 0.62;
+      const sg = g.createRadialGradient(sx, sy - R * 0.4, R * 0.1, sx, sy, R);
+      sg.addColorStop(0, p.deep); sg.addColorStop(0.55, p.main); sg.addColorStop(1, p.main);
+      g.beginPath(); g.arc(sx, sy, R, 0, Math.PI * 2); g.fillStyle = sg; g.fill();
+      g.lineWidth = cs * 0.08; g.strokeStyle = p.light; g.stroke();
+      g.beginPath(); g.ellipse(sx, sy + R * 0.42, R * 0.55, R * 0.2, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.18)'; g.fill();
+    });
+    if (!ludoState.activeColors.includes(col)) { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x, y, s, s); }
   };
-
-  drawHomeTriangle(cL, cT, cR, cT, PALETTE.yellow);
-  drawHomeTriangle(cL, cB, cR, cB, PALETTE.red);
-  drawHomeTriangle(cL, cT, cL, cB, PALETTE.green);
-  drawHomeTriangle(cR, cT, cR, cB, PALETTE.blue);
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 18;
-  const medGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, cs * 0.56);
-  medGrad.addColorStop(0, '#ffffff');
-  medGrad.addColorStop(0.55, '#fde047');
-  medGrad.addColorStop(1, '#d97706');
-  ctx.fillStyle = medGrad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, cs * 0.54, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-  ctx.restore();
-
-  drawVectorCrown(ctx, cx, cy + 4, cs * 0.65, '#f59e0b', '#78350f');
-
-  // تیرە 3Dـیەکان (تەنها لە مۆدی تیر؛ مۆدی کلاسیک ١٠٠٪ پاکە!)
-  if (isArrowMode) {
-    const cornerArrowsDraw = [
+  base(0, 0, 'green'); base(0, 9, 'yellow'); base(9, 0, 'red'); base(9, 9, 'blue');
+  // سێگۆشەکانی ماڵی ناوەڕاست و مەدالیای تاج
+  const cx = S / 2, cy = S / 2, L = 6 * cs, R9 = 9 * cs;
+  const tri = (x1, y1, x2, y2, p) => {
+    const gr = g.createLinearGradient(cx, cy, (x1 + x2) / 2, (y1 + y2) / 2);
+    gr.addColorStop(0, p.main); gr.addColorStop(1, p.deep);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath();
+    g.fillStyle = gr; g.fill(); g.lineWidth = lw * 1.4; g.strokeStyle = '#ffffff'; g.stroke();
+  };
+  tri(L, L, R9, L, LUDO_PAL.yellow); tri(L, R9, R9, R9, LUDO_PAL.red); tri(L, L, L, R9, LUDO_PAL.green); tri(R9, L, R9, R9, LUDO_PAL.blue);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = cs * 0.3;
+  const mg = g.createRadialGradient(cx, cy - cs * 0.15, cs * 0.05, cx, cy, cs * 0.62);
+  mg.addColorStop(0, '#2c2180'); mg.addColorStop(1, '#130e42');
+  g.beginPath(); g.arc(cx, cy, cs * 0.6, 0, Math.PI * 2); g.fillStyle = mg; g.fill();
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, cs * 0.6, 0, Math.PI * 2); g.lineWidth = cs * 0.07; g.strokeStyle = '#f6c343'; g.stroke();
+  ludoCrown(g, cx, cy + cs * 0.02, cs * 0.66);
+  // تیرەکان (تەنها لە مۆدی تیر؛ مۆدی کلاسیک پاکە)
+  if (ludoState.style === 'arrow') {
+    [
       { r1: 9.5, c1: 6.5, cr: 8.78, cc: 6.22, r2: 8.5, c2: 5.5 },
       { r1: 6.5, c1: 5.5, cr: 6.22, cc: 6.22, r2: 5.5, c2: 6.5 },
       { r1: 5.5, c1: 8.5, cr: 6.22, cc: 8.78, r2: 6.5, c2: 9.5 },
       { r1: 8.5, c1: 9.5, cr: 8.78, cc: 8.78, r2: 9.5, c2: 8.5 }
-    ];
-    cornerArrowsDraw.forEach(a => {
-      draw3DCurvedArrow(
-        ctx,
-        a.c1 * cs, a.r1 * cs,
-        a.cc * cs, a.cr * cs,
-        a.c2 * cs, a.r2 * cs,
-        '#334155', '#facc15', '#0f172a'
-      );
-    });
-
-    // ٤ تیری ڕەنگاوڕەنگی 3D (تەنها بۆ ڕەنگی خۆیان: لە step 48 بۆ step 51)
-    draw3DCurvedArrow(ctx, 8.5 * cs, 13.5 * cs, 7.7 * cs, 14.65 * cs, 7.5 * cs, 13.5 * cs, '#ef4444', '#fca5a5', '#991b1b');
-    draw3DCurvedArrow(ctx, 1.5 * cs, 8.5 * cs,  0.35 * cs, 7.7 * cs,  1.5 * cs, 7.5 * cs,  '#22c55e', '#86efac', '#14532d');
-    draw3DCurvedArrow(ctx, 6.5 * cs, 1.5 * cs,  7.3 * cs, 0.35 * cs,  7.5 * cs, 1.5 * cs,  '#eab308', '#fef08a', '#854d0e');
-    draw3DCurvedArrow(ctx, 13.5 * cs, 6.5 * cs, 14.65 * cs, 7.3 * cs, 13.5 * cs, 7.5 * cs, '#3b82f6', '#93c5fd', '#1e3a8a');
+    ].forEach((a) => draw3DCurvedArrow(g, a.c1 * cs, a.r1 * cs, a.cc * cs, a.cr * cs, a.c2 * cs, a.r2 * cs, '#334155', '#facc15', '#0f172a'));
+    draw3DCurvedArrow(g, 8.5 * cs, 13.5 * cs, 7.7 * cs, 14.65 * cs, 7.5 * cs, 13.5 * cs, ...LUDO_PAL.red.arrow);
+    draw3DCurvedArrow(g, 1.5 * cs, 8.5 * cs, 0.35 * cs, 7.7 * cs, 1.5 * cs, 7.5 * cs, ...LUDO_PAL.green.arrow);
+    draw3DCurvedArrow(g, 6.5 * cs, 1.5 * cs, 7.3 * cs, 0.35 * cs, 7.5 * cs, 1.5 * cs, ...LUDO_PAL.yellow.arrow);
+    draw3DCurvedArrow(g, 13.5 * cs, 6.5 * cs, 14.65 * cs, 7.3 * cs, 13.5 * cs, 7.5 * cs, ...LUDO_PAL.blue.arrow);
   }
-
-  const tex = PIXI.Texture.from(canvas);
-  ludoTextureCache.set(cacheKey, tex);
-  return tex;
+  g.restore();
+  return o;
 }
 
-// ============================================================================
-// ٤. دامەزراندنی PixiJS v7 و ڕێندەرکردنی تەختە، ساروخ و داشەکان
-// ============================================================================
+// ---------- داشی شاهانە: پلاستیکی بریقەدار، ئەڵقەی زێڕین، سەری شووشەیی (٢ ئەوەندە وردتر) ----------
+function bakeTokenTextures() {
+  ludoPins = {};
+  ['red', 'green', 'yellow', 'blue'].forEach((col) => {
+    const [hi, main, mid, deep, dark] = LUDO_TK[col];
+    const SS = 2;
+    const w = ludoCs * 0.94, h = ludoCs * 1.46;
+    const W = Math.ceil(w * SS), H = Math.ceil(h * SS);
+    const o = document.createElement('canvas');
+    o.width = W; o.height = H;
+    const g = o.getContext('2d'), cx = W / 2, ol = 'rgba(24,10,44,.5)', olw = W * 0.02;
+    const by = H - W * 0.3, brx = W * 0.42, bry = W * 0.15, th = W * 0.1;
+    // پایە
+    g.beginPath(); g.moveTo(cx + brx, by); g.ellipse(cx, by, brx, bry, 0, 0, Math.PI); g.lineTo(cx - brx, by + th); g.ellipse(cx, by + th, brx, bry, 0, Math.PI, 0, true); g.closePath();
+    let gr = g.createLinearGradient(cx - brx, 0, cx + brx, 0);
+    [[0, dark], [0.16, deep], [0.38, main], [0.52, mid], [0.86, deep], [1, dark]].forEach(([k, c]) => gr.addColorStop(k, c));
+    g.fillStyle = gr; g.fill(); g.lineWidth = olw; g.strokeStyle = ol; g.stroke();
+    g.beginPath(); g.ellipse(cx, by + th * 0.45, brx * 0.995, bry, 0, 0.08, Math.PI - 0.08); g.lineWidth = W * 0.028; g.strokeStyle = ludoGold(g, cx - brx, cx + brx); g.stroke();
+    g.beginPath(); g.ellipse(cx, by, brx, bry, 0, 0, Math.PI * 2);
+    gr = g.createRadialGradient(cx - brx * 0.3, by - bry * 0.5, bry * 0.2, cx, by, brx);
+    gr.addColorStop(0, hi); gr.addColorStop(0.45, main); gr.addColorStop(1, mid);
+    g.fillStyle = gr; g.fill(); g.lineWidth = W * 0.022; g.strokeStyle = ludoGold(g, cx - brx, cx + brx); g.stroke();
+    // لاشە
+    const nY = H * 0.445, sk = by - bry * 0.15;
+    g.beginPath(); g.moveTo(cx - W * 0.33, sk);
+    g.bezierCurveTo(cx - W * 0.31, sk - H * 0.13, cx - W * 0.115, H * 0.6, cx - W * 0.105, nY);
+    g.lineTo(cx + W * 0.105, nY);
+    g.bezierCurveTo(cx + W * 0.115, H * 0.6, cx + W * 0.31, sk - H * 0.13, cx + W * 0.33, sk);
+    g.ellipse(cx, sk, W * 0.33, bry * 0.85, 0, 0, Math.PI); g.closePath();
+    gr = g.createLinearGradient(cx - W * 0.33, 0, cx + W * 0.33, 0);
+    [[0, deep], [0.14, main], [0.3, hi], [0.46, main], [0.78, mid], [1, dark]].forEach(([k, c]) => gr.addColorStop(k, c));
+    g.fillStyle = gr; g.fill(); g.lineWidth = olw; g.strokeStyle = ol; g.stroke();
+    g.save(); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - W * 0.21, sk - H * 0.03); g.quadraticCurveTo(cx - W * 0.12, H * 0.6, cx - W * 0.072, nY + H * 0.03);
+    g.lineWidth = W * 0.045; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+    g.beginPath(); g.moveTo(cx + W * 0.27, sk - H * 0.035); g.quadraticCurveTo(cx + W * 0.12, H * 0.6, cx + W * 0.095, nY + H * 0.02);
+    g.lineWidth = W * 0.018; g.strokeStyle = 'rgba(255,255,255,.28)'; g.stroke();
+    g.restore();
+    // ئەڵقەی زێڕینی مل
+    g.beginPath(); g.ellipse(cx, nY + W * 0.012, W * 0.205, W * 0.075, 0, 0, Math.PI * 2); g.fillStyle = '#5c3a03'; g.fill();
+    g.beginPath(); g.ellipse(cx, nY, W * 0.2, W * 0.07, 0, 0, Math.PI * 2); g.fillStyle = ludoGold(g, cx - W * 0.2, cx + W * 0.2); g.fill();
+    g.beginPath(); g.ellipse(cx - W * 0.05, nY - W * 0.022, W * 0.08, W * 0.016, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+    // سەری شووشەیی
+    const hy = H * 0.27, r = W * 0.285;
+    gr = g.createRadialGradient(cx - r * 0.38, hy - r * 0.42, r * 0.04, cx, hy, r);
+    [[0, '#ffffff'], [0.14, hi], [0.48, main], [0.82, mid], [1, deep]].forEach(([k, c]) => gr.addColorStop(k, c));
+    g.beginPath(); g.arc(cx, hy, r, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.save(); g.beginPath(); g.arc(cx, hy, r, 0, Math.PI * 2); g.clip();
+    g.beginPath(); g.ellipse(cx + r * 0.32, hy + r * 0.72, r * 0.75, r * 0.32, -0.35, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.22)'; g.fill();
+    g.beginPath(); g.ellipse(cx, hy + r * 1.02, r * 1.1, r * 0.4, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.18)'; g.fill();
+    g.restore();
+    g.beginPath(); g.arc(cx, hy, r, 0, Math.PI * 2); g.lineWidth = olw; g.strokeStyle = ol; g.stroke();
+    g.save(); g.translate(cx - r * 0.3, hy - r * 0.44); g.rotate(-0.62);
+    gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 0.42); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.scale(1, 0.52); g.beginPath(); g.arc(0, 0, r * 0.42, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.restore();
+    g.beginPath(); g.arc(cx - r * 0.42, hy - r * 0.5, r * 0.075, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+    ludoPins[col] = { img: o, w: W / SS, h: H / SS, foot: (by + th) / SS };
+  });
+}
+
+// ---------- دامەزراندن ----------
 function initLudoPixi() {
-  const container = document.getElementById('ludoBoard');
-  if (!container) return;
-
-  bakeTokenTextures();
-
-  if (!ludoPixiApp) {
-    container.innerHTML = '';
-    const w = container.clientWidth || 360;
-    const h = container.clientHeight || w;
-
-    ludoPixiApp = new PIXI.Application({
-      width: w,
-      height: h,
-      backgroundAlpha: 0,
-      antialias: true,
-      autoDensity: true,
-      resolution: Math.max(window.devicePixelRatio || 1, 2.5),
-      powerPreference: 'high-performance'
-    });
-
-    container.appendChild(ludoPixiApp.view);
-
-    boardOverlayLayer = new PIXI.Container();
-    dynamicTileLayer = new PIXI.Container();
-    ringLayer = new PIXI.Container();
-    shadowLayer = new PIXI.Container();
-    tokenLayer = new PIXI.Container();
-    fxLayer = new PIXI.Container();
-    uiLayer = new PIXI.Container();
-
-    boardOverlayLayer.eventMode = 'static';
-    boardOverlayLayer.on('pointertap', () => clearDieChoiceBubble());
-
-    ludoPixiApp.stage.addChild(
-      boardOverlayLayer,
-      dynamicTileLayer,
-      ringLayer,
-      shadowLayer,
-      tokenLayer,
-      fxLayer,
-      uiLayer
-    );
-
-    ludoPixiApp.ticker.maxFPS = 120;
-    ludoPixiApp.ticker.add(() => {
-      updateLudo120FPSTicker(ludoPixiApp.ticker.deltaMS);
-    });
-
-    window.addEventListener('resize', () => {
-      if (!ludoPixiApp || !container) return;
-      const nw = container.clientWidth;
-      const nh = container.clientHeight || nw;
-      if (nw > 100 && nh > 100) {
-        ludoPixiApp.renderer.resize(nw, nh);
-        refreshBoardOverlay();
-        renderDynamicSpecialTiles();
-        renderLudoTokens();
-      }
-    });
-  } else {
-    const nw = container.clientWidth;
-    const nh = container.clientHeight || nw;
-    if (nw > 100 && nh > 100) {
-      ludoPixiApp.renderer.resize(nw, nh);
-    }
+  const host = document.getElementById('ludoBoard');
+  if (!host) return;
+  if (!ludoCv || !host.contains(ludoCv)) {
+    host.innerHTML = '';
+    ludoCv = document.createElement('canvas');
+    ludoCv.className = 'ludo-canvas';
+    host.appendChild(ludoCv);
+    ludoCtx = ludoCv.getContext('2d');
+    ludoCv.addEventListener('pointerdown', onLudoBoardTap);
+    if (window.ResizeObserver) new ResizeObserver(() => ludoResizeBoard()).observe(host);
+    else window.addEventListener('resize', ludoResizeBoard);
   }
-
-  refreshBoardOverlay();
-  renderDynamicSpecialTiles();
-  renderLudoTokens();
+  ludoResizeBoard();
+  if (!ludoLoopOn) {
+    ludoLoopOn = true;
+    requestAnimationFrame(ludoFrame);
+  }
 }
+function ludoResizeBoard() {
+  const host = document.getElementById('ludoBoard');
+  if (!host || !ludoCv) return;
+  const w = host.clientWidth;
+  if (w < 60) return;
+  // هەمیشە لانیکەم ٢ ئەوەندەی شاشە دەکێشرێت بۆ ئەوەی لەسەر هەموو ئامێرێک تیژ بێت
+  const dpr = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
+  const S = Math.round(w * dpr);
+  if (S === ludoS && dpr === ludoDpr && ludoBoardImg) return;
+  ludoDpr = dpr;
+  ludoS = S;
+  ludoE = Math.round(S * 0.045);
+  ludoCs = S / 15;
+  ludoCv.width = S;
+  ludoCv.height = S + ludoE;
+  ludoBoardKey = '';
+  refreshBoardOverlay();
+  bakeTokenTextures();
+}
+function refreshBoardOverlay() {
+  if (!ludoS) return;
+  const key = `${ludoS}|${ludoState.style}|${ludoState.activeColors.join(',')}`;
+  if (key === ludoBoardKey && ludoBoardImg) return;
+  ludoBoardKey = key;
+  ludoBoardImg = bakeBoardOverlayTexture();
+}
+// تەختە و داشەکان هەموو چوارچێوەیەک لە دۆخەکەوە دەکێشرێنەوە؛ ئەم دوو فەنکشنە بۆ گونجاندن ماونەتەوە
+function renderDynamicSpecialTiles() {}
+function renderLudoTokens() { clearDieChoiceBubble(); }
 
 function getPerspectiveRotationRad() {
   const me = ludoState.myColor || 'red';
   if (me === 'yellow') return Math.PI;
-  if (me === 'green')  return -Math.PI / 2;
-  if (me === 'blue')   return Math.PI / 2;
+  if (me === 'green') return -Math.PI / 2;
+  if (me === 'blue') return Math.PI / 2;
   return 0;
 }
-
-function refreshBoardOverlay() {
-  if (!ludoPixiApp || !boardOverlayLayer) return;
-  boardOverlayLayer.removeChildren();
-  const tex = bakeBoardOverlayTexture();
-  const sp = new PIXI.Sprite(tex);
-  sp.anchor.set(0.5);
-  sp.position.set(ludoPixiApp.screen.width / 2, ludoPixiApp.screen.height / 2);
-  sp.width = ludoPixiApp.screen.width;
-  sp.height = ludoPixiApp.screen.height;
-  sp.rotation = getPerspectiveRotationRad();
-  boardOverlayLayer.addChild(sp);
-}
-
-function renderDynamicSpecialTiles() {
-  if (!ludoPixiApp || !dynamicTileLayer) return;
-  dynamicTileLayer.removeChildren();
-
-  // تەنها لە مۆدی تیر ساروخ و زاری ٦ دەردەکەون
-  if (ludoState.style !== 'arrow') return;
-
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
-
-  const drawDynamicTile = (globalIdx, texKey, sizeMul, tiltRad = 0) => {
-    if (globalIdx === null || globalIdx === undefined || !LUDO_MAIN_PATH[globalIdx]) return;
-    const [r, c] = LUDO_MAIN_PATH[globalIdx];
-    const pt = applyPerspectivePoint((c + 0.5) * cw, (r + 0.5) * ch);
-
-    const holder = new PIXI.Container();
-    holder.position.set(pt.x, pt.y);
-    holder._baseY = pt.y;
-
-    const sh = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
-    sh.anchor.set(0.5);
-    sh.width = cs * 0.92;
-    sh.height = cs * 0.48;
-    sh.position.set(0, cs * 0.34);
-    sh.alpha = 0.65;
-    holder.addChild(sh);
-
-    const sp = new PIXI.Sprite(ludoTextureCache.get(texKey));
-    sp.anchor.set(0.5);
-    sp.width = cs * sizeMul;
-    sp.height = cs * sizeMul;
-    sp.rotation = tiltRad;
-    holder.addChild(sp);
-
-    dynamicTileLayer.addChild(holder);
-  };
-
-  drawDynamicTile(ludoState.dynamicTiles.diceSixIdx, 'tile_dice_six', 0.98, 0);
-  drawDynamicTile(ludoState.dynamicTiles.rocketIdx, 'tile_rocket', 1.15, Math.PI / 6);
-}
-
 function getCellMetrics() {
-  if (!ludoPixiApp) return { cw: 24, ch: 24 };
-  return {
-    cw: ludoPixiApp.screen.width / 15,
-    ch: ludoPixiApp.screen.height / 15
-  };
+  return { cw: ludoCs || 24, ch: ludoCs || 24 };
 }
-
 function getGlobalTrackIndex(color, step) {
   const offset = LUDO_START_OFFSETS[color] || 0;
   return (step + offset) % 52;
 }
-
 function applyPerspectivePoint(x, y) {
-  if (!ludoPixiApp) return { x, y };
-  const W = ludoPixiApp.screen.width;
-  const H = ludoPixiApp.screen.height;
+  const W = ludoS || 360, H = ludoS || 360;
   const me = ludoState.myColor || 'red';
   if (me === 'yellow') return { x: W - x, y: H - y };
-  if (me === 'green')  return { x: (y / H) * W, y: (1 - x / W) * H };
-  if (me === 'blue')   return { x: (1 - y / H) * W, y: (x / W) * H };
+  if (me === 'green') return { x: (y / H) * W, y: (1 - x / W) * H };
+  if (me === 'blue') return { x: (1 - y / H) * W, y: (x / W) * H };
   return { x, y };
 }
-
 function getStepPixelCoord(color, step, tokenIndex) {
   const { cw, ch } = getCellMetrics();
-  let rawX = 0;
-  let rawY = 0;
-  let key = '';
-
+  let rawX = 0, rawY = 0, key = '';
   if (step === -1) {
     const [sr, sc] = LUDO_BASE_SOCKETS[color][tokenIndex];
-    rawX = (sc + 0.5) * cw;
-    rawY = (sr + 0.5) * ch;
-    key = `base_${color}_${tokenIndex}`;
+    rawX = (sc + 0.5) * cw; rawY = (sr + 0.5) * ch; key = `base_${color}_${tokenIndex}`;
   } else if (step >= 56) {
     const homeOffsets = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
     const [ox, oy] = homeOffsets[tokenIndex % 4];
-    const centerTargets = {
-      red:    [8.15, 7.5],
-      green:  [7.5,  6.85],
-      yellow: [6.85, 7.5],
-      blue:   [7.5,  8.15]
-    };
+    const centerTargets = { red: [8.15, 7.5], green: [7.5, 6.85], yellow: [6.85, 7.5], blue: [7.5, 8.15] };
     const [cr, cc] = centerTargets[color] || [7.5, 7.5];
-    rawX = (cc + ox) * cw;
-    rawY = (cr + oy) * ch;
-    key = `home_${color}_${tokenIndex}`;
+    rawX = (cc + ox) * cw; rawY = (cr + oy) * ch; key = `home_${color}_${tokenIndex}`;
   } else if (step >= 51) {
     const hIdx = step - 51;
     const [hr, hc] = LUDO_HOME_PATHS[color][hIdx];
-    rawX = (hc + 0.5) * cw;
-    rawY = (hr + 0.5) * ch;
-    key = `h_${color}_${hIdx}`;
+    rawX = (hc + 0.5) * cw; rawY = (hr + 0.5) * ch; key = `h_${color}_${hIdx}`;
   } else {
     const globalIdx = getGlobalTrackIndex(color, step);
     const [r, c] = LUDO_MAIN_PATH[globalIdx];
-    rawX = (c + 0.5) * cw;
-    rawY = (r + 0.5) * ch;
-    key = `m_${globalIdx}`;
+    rawX = (c + 0.5) * cw; rawY = (r + 0.5) * ch; key = `m_${globalIdx}`;
   }
-
   const pt = applyPerspectivePoint(rawX, rawY);
   return { x: pt.x, y: pt.y, key };
 }
+// ماڵی هەر ڕەنگێک دوای سووڕانی تەختە کەوتووەتە کام گۆشەی شاشە
+function ludoBaseScreenCenter(col) {
+  const [cx, cy] = LUDO_BASE_CENTER[col];
+  const W = ludoS || 1500;
+  return applyPerspectivePoint(cx * W / 15, cy * W / 15);
+}
+function ludoCornerOf(col) {
+  const p = ludoBaseScreenCenter(col);
+  const W = ludoS || 1500;
+  return (p.y < W / 2 ? 't' : 'b') + (p.x < W / 2 ? 'l' : 'r');
+}
 
-function getActiveSelectedDieValue() {
-  if (ludoState.diceQueue.length === 0) return null;
-  if (ludoState.selectedQueueIdx < 0 || ludoState.selectedQueueIdx >= ludoState.diceQueue.length) {
-    ludoState.selectedQueueIdx = 0;
+// ---------- کێشانی داش، سێبەر، زاری ٦ و ساروخ ----------
+const ludoLift = () => ludoCs * 0.26;
+function ludoShadow(g, x, y, s, a) {
+  g.save(); g.globalAlpha = Math.max(0, a);
+  g.beginPath(); g.ellipse(x, y, ludoCs * 0.4 * s, ludoCs * 0.15 * s, 0, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(20,10,60,.42)'; g.fill(); g.restore();
+}
+function ludoDrawPin(g, col, x, footY, s, rot) {
+  const p = ludoPins[col];
+  if (!p) return;
+  const w = p.w * s, h = p.h * s;
+  if (rot) {
+    g.save(); g.translate(x, footY - h * 0.45); g.rotate(rot);
+    g.drawImage(p.img, -w / 2, -h * 0.55, w, h); g.restore();
+    return;
   }
-  return ludoState.diceQueue[ludoState.selectedQueueIdx];
+  g.drawImage(p.img, x - w / 2, footY - p.foot * s, w, h);
+}
+function ludoDrawSixTile(g, x, y, t) {
+  const cs = ludoCs, s = cs * 0.62, bob = Math.sin(t / 380) * cs * 0.05;
+  g.save(); g.translate(x, y - cs * 0.06 + bob); g.rotate(-0.18);
+  g.shadowColor = '#f6c343'; g.shadowBlur = cs * 0.35;
+  drawRoundedRectPath(g, -s / 2, -s / 2, s, s, s * 0.22); g.fillStyle = '#ffffff'; g.fill();
+  g.shadowBlur = 0; g.lineWidth = cs * 0.05; g.strokeStyle = '#f6c343'; g.stroke();
+  g.fillStyle = '#e11d48';
+  [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]].forEach(([a, b]) => { g.beginPath(); g.arc(a * s * 0.22, b * s * 0.26, s * 0.085, 0, Math.PI * 2); g.fill(); });
+  g.restore();
+}
+function ludoDrawRocket(g, x, y, size, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  const L = size, W = size * 0.42;
+  g.fillStyle = '#ef4444';
+  g.beginPath(); g.moveTo(-W * 0.5, L * 0.12); g.lineTo(-W * 0.95, L * 0.42); g.lineTo(-W * 0.45, L * 0.34); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(W * 0.5, L * 0.12); g.lineTo(W * 0.95, L * 0.42); g.lineTo(W * 0.45, L * 0.34); g.closePath(); g.fill();
+  const bg = g.createLinearGradient(-W / 2, 0, W / 2, 0);
+  bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.6, '#e2e8f0'); bg.addColorStop(1, '#94a3b8');
+  g.beginPath(); g.moveTo(0, -L * 0.5);
+  g.bezierCurveTo(W * 0.62, -L * 0.3, W * 0.55, L * 0.2, W * 0.42, L * 0.36); g.lineTo(-W * 0.42, L * 0.36);
+  g.bezierCurveTo(-W * 0.55, L * 0.2, -W * 0.62, -L * 0.3, 0, -L * 0.5); g.closePath();
+  g.fillStyle = bg; g.fill(); g.lineWidth = size * 0.03; g.strokeStyle = '#475569'; g.stroke();
+  g.beginPath(); g.moveTo(0, -L * 0.5);
+  g.bezierCurveTo(W * 0.4, -L * 0.38, W * 0.45, -L * 0.28, W * 0.46, -L * 0.22); g.lineTo(-W * 0.46, -L * 0.22);
+  g.bezierCurveTo(-W * 0.45, -L * 0.28, -W * 0.4, -L * 0.38, 0, -L * 0.5); g.fillStyle = '#ef4444'; g.fill();
+  g.beginPath(); g.arc(0, -L * 0.04, W * 0.2, 0, Math.PI * 2); g.fillStyle = '#38bdf8'; g.fill();
+  g.lineWidth = size * 0.035; g.strokeStyle = '#334155'; g.stroke();
+  g.beginPath(); g.moveTo(-W * 0.26, L * 0.36); g.lineTo(0, L * 0.56); g.lineTo(W * 0.26, L * 0.36); g.fillStyle = '#f97316'; g.fill();
+  g.restore();
 }
 
-function clearDieChoiceBubble() {
-  if (dieChoiceContainer && !dieChoiceContainer.destroyed) {
-    dieChoiceContainer.destroy({ children: true });
-  }
-  dieChoiceContainer = null;
-}
-
-function showTokenDieChoiceBubble(tx, ty, color, tokenIdx, uniqueDice) {
-  clearDieChoiceBubble();
-  if (!ludoPixiApp || !uiLayer) return;
-
-  dieChoiceContainer = new PIXI.Container();
-  const btnW = 44;
-  const btnH = 32;
-  const gap = 6;
-  const totalW = uniqueDice.length * btnW + (uniqueDice.length - 1) * gap;
-  const padX = 8;
-  const boxW = totalW + padX * 2;
-  const boxH = btnH + 10;
-
-  const startX = Math.max(10, Math.min(ludoPixiApp.screen.width - boxW - 10, tx - boxW / 2));
-  const posY = ty < 64 ? ty + 28 : ty - boxH - 22;
-
-  const panel = new PIXI.Graphics();
-  panel.beginFill(0x071a4a, 0.96);
-  panel.lineStyle(2, 0xfacc15, 1);
-  panel.drawRoundedRect(startX, posY, boxW, boxH, 12);
-  panel.endFill();
-  dieChoiceContainer.addChild(panel);
-
-  uniqueDice.forEach((dVal, i) => {
-    const bx = startX + padX + i * (btnW + gap);
-    const by = posY + 5;
-
-    const btn = new PIXI.Container();
-    btn.position.set(bx, by);
-    btn.eventMode = 'static';
-    btn.cursor = 'pointer';
-
-    const bg = new PIXI.Graphics();
-    bg.beginFill(0xfacc15, 1);
-    bg.lineStyle(1.5, 0xffffff, 0.95);
-    bg.drawRoundedRect(0, 0, btnW, btnH, 8);
-    bg.endFill();
-
-    const lbl = new PIXI.Text(`+${dVal}`, {
-      fontFamily: 'Vazirmatn, sans-serif',
-      fontSize: 14,
-      fontWeight: '900',
-      fill: '#451a03'
-    });
-    lbl.anchor.set(0.5);
-    lbl.position.set(btnW / 2, btnH / 2);
-
-    btn.addChild(bg, lbl);
-    btn.on('pointertap', (e) => {
-      e.stopPropagation();
-      clearDieChoiceBubble();
-      executeLudoTokenMove(color, tokenIdx, dVal);
-    });
-
-    dieChoiceContainer.addChild(btn);
-  });
-
-  uiLayer.addChild(dieChoiceContainer);
-}
-
+// ---------- داشەکان بە شێوەی کۆمەڵە (هەمان یاسای کۆکردنەوەی پێشوو) ----------
 function getAllMovableTokenIndicesForQueue(color) {
   const movableSet = new Set();
-  ludoState.diceQueue.forEach(dVal => {
-    getValidLudoTokenIndices(color, dVal).forEach(tIdx => movableSet.add(tIdx));
+  ludoState.diceQueue.forEach((dVal) => {
+    getValidLudoTokenIndices(color, dVal).forEach((tIdx) => movableSet.add(tIdx));
   });
   return [...movableSet];
 }
-
-function renderLudoTokens(hideTokenKey = null) {
-  if (!ludoPixiApp) return;
-  clearDieChoiceBubble();
-  ringLayer.removeChildren();
-  shadowLayer.removeChildren();
-  tokenLayer.removeChildren();
-
-  const skipKey = hideTokenKey || window.activeAnimatingTokenKey;
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
-
-  const isMyTurnToMove = (
-    !ludoState.isAnimating &&
-    !isProcessingOnlineQueue &&
-    !ludoState.winner &&
-    ludoState.phase === 'MOVING' &&
-    ludoState.turn === ludoState.myColor &&
-    ludoState.diceQueue.length > 0
-  );
-
-  const validMoves = isMyTurnToMove
-    ? getAllMovableTokenIndicesForQueue(ludoState.myColor)
-    : [];
-
-  const cellGroups = {};
-  ludoState.activeColors.forEach(col => {
-    ludoState.tokens[col].forEach((step, idx) => {
-      if (skipKey === `${col}_${idx}`) return;
+function ludoHiddenKeys() {
+  const set = new Set();
+  if (window.activeAnimatingTokenKey) set.add(window.activeAnimatingTokenKey);
+  ludoAnims.forEach((a) => { if (a.hide) set.add(a.hide); });
+  return set;
+}
+function ludoIsMyTurnToMove() {
+  return !ludoState.isAnimating && !isProcessingOnlineQueue && !ludoState.winner &&
+    ludoState.phase === 'MOVING' && ludoState.turn === ludoState.myColor && ludoState.diceQueue.length > 0;
+}
+function ludoLayoutTokens() {
+  const hidden = ludoHiddenKeys();
+  const cs = ludoCs;
+  const groups = {};
+  ludoState.activeColors.forEach((col) => {
+    (ludoState.tokens[col] || []).forEach((step, idx) => {
+      if (hidden.has(`${col}_${idx}`)) return;
+      if (typeof step !== 'number' || step < -1) return;
       const pos = getStepPixelCoord(col, step, idx);
-      if (!cellGroups[pos.key]) cellGroups[pos.key] = [];
-      cellGroups[pos.key].push({ col, idx, step, x: pos.x, y: pos.y });
+      (groups[pos.key] = groups[pos.key] || []).push({ col, idx, step, x: pos.x, y: pos.y });
     });
   });
-
   const stackOffsets = {
     1: [[0, 0]],
     2: [[-0.17, -0.1], [0.17, 0.1]],
     3: [[-0.19, -0.14], [0.19, -0.14], [0, 0.19]],
     4: [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]
   };
-
-  Object.values(cellGroups).forEach(group => {
+  const out = [];
+  const badges = [];
+  Object.values(groups).forEach((group) => {
     const count = group.length;
-    const scale = count > 1 ? 0.82 : 1;
+    const done = group[0].step >= 56;
     const offs = stackOffsets[Math.min(count, 4)];
-    const tokSize = cs * 1.04 * scale;
-
-    const sameColorStack = count >= 2 && group.every(g => g.col === group[0].col) && group[0].step >= 0 && group[0].step <= 50;
-
-    group.forEach((item, gIdx) => {
-      const [ox, oy] = offs[gIdx % 4];
-      const tx = item.x + ox * cw;
-      const ty = item.y + oy * ch;
-      const isMovable = (item.col === ludoState.myColor && validMoves.includes(item.idx));
-
-      const inBase = (item.step === -1);
-      const drawW = inBase ? cw * 1.24 : tokSize;
-      const drawH = inBase ? ch * 1.24 : tokSize;
-
-      if (isMovable) {
-        const ring = new PIXI.Graphics();
-        const ringR = inBase ? Math.max(cw, ch) * 0.64 : tokSize * 0.56;
-        ring.lineStyle(3, 0xffffff, 0.95);
-        ring.drawCircle(0, 0, ringR);
-        ring.lineStyle(2.5, 0xfacc15, 0.92);
-        ring.drawCircle(0, 0, ringR + 4);
-        ring.position.set(tx, ty);
-        ringLayer.addChild(ring);
-      }
-
-      const sh = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
-      sh.anchor.set(0.5);
-      sh.width = drawW * 0.96;
-      sh.height = drawH * 0.96;
-      sh.position.set(tx + 1.5, ty + 3.5);
-      shadowLayer.addChild(sh);
-
-      const sp = new PIXI.Sprite(ludoTextureCache.get(`token_${item.col}`));
-      sp.anchor.set(0.5);
-      sp.width = drawW;
-      sp.height = drawH;
-      sp.position.set(tx, ty);
-
-      if (isMovable) {
-        sp.eventMode = 'static';
-        sp.cursor = 'pointer';
-        // مەودای فراوانی دەستلێدان بۆ مۆبایل (تەواوی قەبارەی داشەکە + لێوار)
-        sp.hitArea = new PIXI.Circle(0, 0, 175);
-        sp.on('pointertap', (e) => {
-          e.stopPropagation();
-          const usableDice = ludoState.diceQueue.filter(v =>
-            getValidLudoTokenIndices(item.col, v).includes(item.idx)
-          );
-          const uniqueDice = [...new Set(usableDice)];
-
-          if (uniqueDice.length > 1) {
-            showTokenDieChoiceBubble(tx, ty, item.col, item.idx, uniqueDice);
-            updateLudoHUD(`هەڵبژێرە بە کام زار (${uniqueDice.join(' یان ')}) بجووڵێت`);
-          } else if (uniqueDice.length === 1) {
-            clearDieChoiceBubble();
-            executeLudoTokenMove(item.col, item.idx, uniqueDice[0]);
-          }
-        });
-      }
-
-      tokenLayer.addChild(sp);
+    const scale = done ? 0.62 : (count > 1 ? 0.82 : 1);
+    group.forEach((it, gi) => {
+      const [ox, oy] = done ? [0, 0] : offs[gi % 4];
+      out.push({ ...it, x: it.x + ox * cs, y: it.y + oy * cs, s: it.step === -1 ? 1.08 : scale });
     });
-
     if (count > 1 && group[0].step >= 0 && group[0].step < 56) {
-      const badge = new PIXI.Container();
-      badge.position.set(group[0].x + cw * 0.28, group[0].y - ch * 0.28);
-      const bg = new PIXI.Graphics();
-      bg.beginFill(sameColorStack ? 0x15803d : 0x0f172a, 0.94);
-      bg.lineStyle(1.5, 0xfacc15, 1);
-      bg.drawRoundedRect(-14, -8, 28, 16, 8);
-      bg.endFill();
-      const txt = new PIXI.Text(sameColorStack ? `🛡️${count}` : `×${count}`, {
-        fontFamily: 'Vazirmatn, sans-serif',
-        fontSize: 9.5,
-        fontWeight: '900',
-        fill: '#fde047'
-      });
-      txt.anchor.set(0.5);
-      badge.addChild(bg, txt);
-      tokenLayer.addChild(badge);
+      const same = group.every((g) => g.col === group[0].col) && group[0].step <= 50;
+      badges.push({ x: group[0].x + cs * 0.3, y: group[0].y - cs * 0.95, text: same ? `🛡${count}` : `×${count}`, same });
     }
+  });
+  out.sort((a, b) => a.y - b.y);
+  return { list: out, badges };
+}
+
+// ---------- چوارچێوەی وێنەکێشان ----------
+function ludoFrame(now) {
+  requestAnimationFrame(ludoFrame);
+  const dt = ludoLastFrame ? Math.min(60, now - ludoLastFrame) : 16.7;
+  ludoLastFrame = now;
+  updateLudo120FPSTicker(dt);
+  if (typeof ludoHudTick === 'function') ludoHudTick(now);
+  if (!ludoCtx || !ludoS) return;
+  if (document.hidden) return;
+  const sel = document.getElementById('ludoVisualModeScreen');
+  if (sel && !sel.classList.contains('hidden-screen') && !ludoAnims.length) return;
+  if (!ludoBoardImg) refreshBoardOverlay();
+  if (!ludoPins.red) bakeTokenTextures();
+  const g = ludoCtx, cs = ludoCs, S = ludoS;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, S, S + ludoE);
+  g.setTransform(1, 0, 0, 1, 0, ludoE);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.save(); g.translate(S / 2, S / 2); g.rotate(getPerspectiveRotationRad()); g.drawImage(ludoBoardImg, -S / 2, -S / 2); g.restore();
+
+  // ڕووناککردنەوەی ماڵی ئەو کەسەی نۆرەی ئەوە
+  const pulse = (Math.sin(now / 260) + 1) / 2;
+  if (!ludoState.winner && ludoState.activeColors.includes(ludoState.turn)) {
+    const c = ludoBaseScreenCenter(ludoState.turn);
+    g.save(); drawRoundedRectPath(g, c.x - cs * 2.88, c.y - cs * 2.88, cs * 5.76, cs * 5.76, cs * 0.5);
+    g.lineWidth = cs * (0.1 + pulse * 0.06); g.strokeStyle = `rgba(255,255,255,${0.55 + pulse * 0.4})`; g.stroke(); g.restore();
+  }
+  // زاری ٦ و ساروخی سەر تەختە (مۆدی تیر)
+  if (ludoState.style === 'arrow' && ludoState.dynamicTiles) {
+    const d6 = ludoState.dynamicTiles.diceSixIdx, rk = ludoState.dynamicTiles.rocketIdx;
+    if (d6 !== null && d6 !== undefined && LUDO_MAIN_PATH[d6]) {
+      const [r, c] = LUDO_MAIN_PATH[d6]; const p = applyPerspectivePoint((c + 0.5) * cs, (r + 0.5) * cs);
+      ludoDrawSixTile(g, p.x, p.y, now);
+    }
+    if (rk !== null && rk !== undefined && LUDO_MAIN_PATH[rk]) {
+      const [r, c] = LUDO_MAIN_PATH[rk]; const p = applyPerspectivePoint((c + 0.5) * cs, (r + 0.5) * cs);
+      ludoShadow(g, p.x, p.y + cs * 0.3, 0.9, 0.7);
+      ludoDrawRocket(g, p.x, p.y + Math.sin(now / 300) * cs * 0.04, cs * 0.95, Math.PI / 6);
+    }
+  }
+  // داشەکان
+  const { list, badges } = ludoLayoutTokens();
+  const movable = ludoIsMyTurnToMove() ? getAllMovableTokenIndicesForQueue(ludoState.myColor) : [];
+  const lift = ludoLift();
+  list.forEach((t) => ludoShadow(g, t.x + 1.5 * ludoDpr, t.y + lift + 2 * ludoDpr, t.s, 1));
+  list.forEach((t) => {
+    if (t.col === ludoState.myColor && movable.includes(t.idx)) {
+      g.save(); g.beginPath();
+      g.ellipse(t.x, t.y + lift, cs * (0.5 + pulse * 0.08) * t.s, cs * (0.21 + pulse * 0.03) * t.s, 0, 0, Math.PI * 2);
+      g.lineWidth = cs * 0.08; g.strokeStyle = '#ffffff'; g.stroke();
+      g.lineWidth = cs * 0.05; g.strokeStyle = '#f6c343'; g.stroke(); g.restore();
+    }
+  });
+  list.forEach((t) => {
+    const bob = (t.col === ludoState.myColor && movable.includes(t.idx)) ? -Math.abs(Math.sin(now / 220)) * cs * 0.12 : 0;
+    ludoDrawPin(g, t.col, t.x, t.y + lift + bob, t.s);
+  });
+  badges.forEach((b) => {
+    g.save(); g.font = `900 ${Math.round(cs * 0.3)}px Vazirmatn, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = Math.max(cs * 0.62, g.measureText(b.text).width + cs * 0.24), h = cs * 0.36;
+    drawRoundedRectPath(g, b.x - w / 2, b.y - h / 2, w, h, h / 2);
+    g.fillStyle = b.same ? '#15803d' : '#0f172a'; g.fill(); g.lineWidth = cs * 0.03; g.strokeStyle = '#facc15'; g.stroke();
+    g.fillStyle = '#fde047'; g.fillText(b.text, b.x, b.y + cs * 0.01); g.restore();
+  });
+  // ئەنیمەیشنە چالاکەکان
+  for (let i = 0; i < ludoAnims.length; i++) {
+    const a = ludoAnims[i];
+    a.t += dt;
+    const finished = ludoStepAnim(g, a);
+    if (finished) {
+      ludoAnims.splice(i, 1); i--;
+      if (a.done) a.done();
+    }
+  }
+  // پریشکەکان
+  ludoFx = ludoFx.filter((p) => {
+    p.t += dt;
+    const k = p.t / p.life;
+    if (k >= 1) return false;
+    g.save(); g.globalAlpha = 1 - k;
+    if (p.ring) {
+      g.beginPath(); g.ellipse(p.x, p.y, cs * (0.3 + k * 0.75), cs * (0.12 + k * 0.3), 0, 0, Math.PI * 2);
+      g.lineWidth = cs * 0.1 * (1 - k) + 1; g.strokeStyle = p.c; g.stroke();
+    } else if (p.gem) {
+      g.translate(p.x + p.vx * k, p.y + p.vy * k); g.rotate(k * 5); g.fillStyle = p.c;
+      g.beginPath(); g.moveTo(0, -p.r); g.lineTo(p.r * 0.8, 0); g.lineTo(0, p.r); g.lineTo(-p.r * 0.8, 0); g.closePath(); g.fill();
+    } else {
+      g.fillStyle = p.c; g.beginPath();
+      g.arc(p.x + p.vx * k, p.y + p.vy * k + k * k * cs * 0.8 * (p.g === undefined ? 1 : p.g), p.r * (1 - k * 0.5), 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    return true;
   });
 }
 
-// ============================================================================
-// ٥. ئەنیمەیشنەکان: بازدان، فڕینی ساروخی 3D، خلیسکانی تیر و کوشتن
-// ============================================================================
-function animateTokenHopPath(color, tokenIdx, fromStep, toStep, onDone, fastMode = false) {
-  if (!ludoPixiApp) {
-    if (onDone) onDone();
-    return;
+// هەنگاوێکی ئەنیمەیشن؛ true واتە تەواو بوو
+function ludoStepAnim(g, a) {
+  const cs = ludoCs, lift = ludoLift();
+  if (a.kind === 'hop') {
+    // بازدانی خانە بە خانە: ڕێک وەک پێشوو (هێڵی ڕاست لە زەویدا + کەوانەی sin، گەورەبوونی ٢٥٪، سێبەری بچووک و کاڵ)
+    while (a.i < a.pts.length && a.t >= a.dur) {
+      a.t -= a.dur;
+      a.cx = a.pts[a.i].x; a.cy = a.pts[a.i].y; a.i++;
+      if (a.exit) { a.exit = false; ludoRipple(a.cx, a.cy + lift, a.color); }
+      if (a.i < a.pts.length) playLudoSfx('hop');
+    }
+    if (a.i >= a.pts.length) return true;
+    const nx = a.pts[a.i], raw = Math.min(1, a.t / a.dur), arc = Math.sin(raw * Math.PI);
+    const gx = a.cx + (nx.x - a.cx) * raw, gy = a.cy + (nx.y - a.cy) * raw;
+    ludoShadow(g, gx + arc * 5 * ludoDpr, gy + lift + 4 * ludoDpr + arc * 5 * ludoDpr, 1 - arc * 0.35, 1 - arc * 0.45);
+    ludoDrawPin(g, a.color, gx, gy + lift - arc * a.jump, 1 + arc * 0.25);
+    return false;
   }
+  if (a.kind === 'kill') {
+    const raw = Math.min(1, a.t / 330), e = 1 - Math.pow(1 - raw, 2), arc = Math.sin(raw * Math.PI);
+    ludoDrawPin(g, a.color, a.a.x + (a.b.x - a.a.x) * e, a.a.y + (a.b.y - a.a.y) * e - arc * cs * 1.6 + lift, 1, e * Math.PI * 4);
+    return raw >= 1;
+  }
+  if (a.kind === 'slide') {
+    const raw = Math.min(1, a.t / 280), e = 1 - Math.pow(1 - raw, 3), arc = Math.sin(raw * Math.PI);
+    const gx = a.a.x + (a.b.x - a.a.x) * e, gy = a.a.y + (a.b.y - a.a.y) * e;
+    ludoShadow(g, gx, gy + lift + 4 * ludoDpr, 1, 1);
+    ludoDrawPin(g, a.color, gx, gy + lift - arc * cs * 0.55, 1 + arc * 0.22);
+    if (raw >= 1) { spawnGoldBurst(a.b.x, a.b.y); return true; }
+    return false;
+  }
+  if (a.kind === 'rocket') {
+    const raw = Math.min(1, a.t / a.dur);
+    const e = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+    const segs = a.pts.length - 1, ex = e * segs, si = Math.min(segs - 1, Math.floor(ex)), lt = ex - si;
+    const A = a.pts[si], B = a.pts[si + 1];
+    const gx = A.x + (B.x - A.x) * lt, gy = A.y + (B.y - A.y) * lt;
+    const alt = Math.sin(raw * Math.PI) * cs * 1.35, ang = Math.atan2(B.y - A.y, B.x - A.x), pop = 1 + Math.sin(raw * Math.PI) * 0.28;
+    ludoShadow(g, gx + alt * 0.25, gy + cs * 0.28, 1.1, 0.55 - Math.sin(raw * Math.PI) * 0.28);
+    a.spark = (a.spark || 0) + 1;
+    if (a.spark % 2 === 0) spawnExhaustSpark(gx - Math.cos(ang) * cs * 0.55, gy - alt - Math.sin(ang) * cs * 0.55);
+    ludoDrawRocket(g, gx, gy - alt, cs * 1.5 * pop, ang + Math.PI / 2);
+    ludoDrawPin(g, a.color, gx, gy - alt - cs * 0.05, 0.6 * pop);
+    if (raw >= 1) { const end = a.pts[segs]; spawnGoldBurst(end.x, end.y); return true; }
+    return false;
+  }
+  if (a.kind === 'gem') {
+    const raw = Math.min(1, a.t / 560), e = 1 - Math.pow(1 - raw, 3);
+    const y = a.y0 + (a.y1 - a.y0) * e, s = cs * 0.55 * (1 + raw * 0.65);
+    g.save(); g.translate(a.x, y); g.scale(Math.cos(raw * Math.PI * 3), 1);
+    g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.9, -s * 0.15); g.lineTo(0, s); g.lineTo(-s * 0.9, -s * 0.15); g.closePath();
+    g.fillStyle = '#38bdf8'; g.fill(); g.lineWidth = cs * 0.06; g.strokeStyle = '#ffffff'; g.stroke();
+    g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.4, -s * 0.15); g.lineTo(0, s * 0.15); g.lineTo(-s * 0.4, -s * 0.15); g.closePath();
+    g.fillStyle = 'rgba(224,242,254,.85)'; g.fill(); g.restore();
+    if (raw >= 1) {
+      for (let i = 0; i < 24; i++) {
+        const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.2, dist = cs * (0.9 + Math.random() * 1.6);
+        ludoFx.push({ gem: true, x: a.x, y: a.y1, vx: Math.cos(ang) * dist, vy: Math.sin(ang) * dist, r: cs * 0.12, c: i % 2 ? '#fef08a' : '#38bdf8', t: 0, life: 520 });
+      }
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
 
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
-  const baseSize = cs * 1.04;
+// ---------- ئەنیمەیشنەکان (هەمان ناو و هەمان کات) ----------
+function animateTokenHopPath(color, tokenIdx, fromStep, toStep, onDone, fastMode = false) {
+  if (!ludoS) { if (onDone) onDone(); return; }
   const hideKey = `${color}_${tokenIdx}`;
   window.activeAnimatingTokenKey = hideKey;
-  renderLudoTokens(hideKey);
-
+  clearDieChoiceBubble();
   const waypoints = [];
   if (fromStep === -1 && toStep === 0) {
     waypoints.push(getStepPixelCoord(color, 0, tokenIdx));
   } else if (toStep > fromStep) {
-    for (let s = fromStep + 1; s <= toStep; s++) {
-      waypoints.push(getStepPixelCoord(color, s, tokenIdx));
-    }
+    for (let s = fromStep + 1; s <= toStep; s++) waypoints.push(getStepPixelCoord(color, s, tokenIdx));
   } else {
     waypoints.push(getStepPixelCoord(color, toStep, tokenIdx));
   }
-
   const startPt = getStepPixelCoord(color, fromStep, tokenIdx);
-
-  const flyShadow = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
-  flyShadow.anchor.set(0.5);
-  flyShadow.width = baseSize;
-  flyShadow.height = baseSize;
-  flyShadow.position.set(startPt.x + 1.5, startPt.y + 3.5);
-  fxLayer.addChild(flyShadow);
-
-  const flyToken = new PIXI.Sprite(ludoTextureCache.get(`token_${color}`));
-  flyToken.anchor.set(0.5);
-  flyToken.width = baseSize;
-  flyToken.height = baseSize;
-  flyToken.position.set(startPt.x, startPt.y);
-  fxLayer.addChild(flyToken);
-
-  let curX = startPt.x;
-  let curY = startPt.y;
-
-  const hopStep = (wIdx) => {
-    if (wIdx >= waypoints.length) {
-      if (!flyShadow.destroyed) flyShadow.destroy();
-      if (!flyToken.destroyed) flyToken.destroy();
-      if (onDone) onDone();
-      return;
-    }
-
-    const nextPt = waypoints[wIdx];
-    const startX = curX;
-    const startY = curY;
-    const jumpHeight = fromStep === -1 ? cs * 0.95 : (fastMode ? cs * 0.48 : cs * 0.62);
-    const duration = fromStep === -1 ? 180 : (fastMode ? 75 : 115);
-
-    playLudoSfx('hop');
-
-    const driver = { t: 0 };
-    addLudoTween({
-      target: driver,
-      from: { t: 0 },
-      to: { t: 1 },
-      duration: duration,
-      ease: t => t,
-      onUpdate: (raw) => {
-        if (flyToken.destroyed || flyShadow.destroyed) return;
-        const arc = Math.sin(raw * Math.PI);
-        const groundX = startX + (nextPt.x - startX) * raw;
-        const groundY = startY + (nextPt.y - startY) * raw;
-
-        flyToken.position.set(groundX, groundY - arc * jumpHeight);
-        const scalePop = 1 + arc * 0.25;
-        flyToken.width = baseSize * scalePop;
-        flyToken.height = baseSize * scalePop;
-
-        flyShadow.position.set(groundX + arc * 5, groundY + 4 + arc * 5);
-        const shScale = 1 - arc * 0.35;
-        flyShadow.width = baseSize * shScale;
-        flyShadow.height = baseSize * shScale;
-        flyShadow.alpha = 1 - arc * 0.45;
-      },
-      onComplete: () => {
-        curX = nextPt.x;
-        curY = nextPt.y;
-        hopStep(wIdx + 1);
-      }
-    });
-  };
-
-  hopStep(0);
-}
-
-function spawnExhaustSpark(x, y) {
-  if (!fxLayer) return;
-  const p = new PIXI.Graphics();
-  const colors = [0xfef08a, 0xf97316, 0xef4444, 0x38bdf8];
-  p.beginFill(colors[Math.floor(Math.random() * colors.length)], 0.95);
-  p.drawCircle(0, 0, 2.5 + Math.random() * 2.5);
-  p.endFill();
-  p.position.set(x + (Math.random() - 0.5) * 8, y + (Math.random() - 0.5) * 8);
-  fxLayer.addChild(p);
-  addLudoTween({
-    target: p,
-    from: { alpha: 0.95, x: p.x, y: p.y },
-    to: { alpha: 0, x: p.x + (Math.random() - 0.5) * 18, y: p.y + (Math.random() - 0.5) * 18 },
-    duration: 240,
-    onComplete: () => { if (!p.destroyed) p.destroy(); }
+  const cs = ludoCs;
+  ludoAnims.push({
+    kind: 'hop', color, idx: tokenIdx, hide: hideKey, pts: waypoints, i: 0, t: 0,
+    cx: startPt.x, cy: startPt.y,
+    jump: fromStep === -1 ? cs * 0.95 : (fastMode ? cs * 0.48 : cs * 0.62),
+    dur: fromStep === -1 ? 180 : (fastMode ? 75 : 115),
+    exit: fromStep === -1,
+    done: onDone
   });
+  playLudoSfx('hop');
 }
-
-// فڕینی ساروخی 3D بە داشەکەوە لە ناویدا (هەنگاو نانێت، ڕاستەوخۆ دەفڕێت!)
 function animateRocketFlight(color, tokenIdx, fromStep, toStep, onDone) {
-  if (!ludoPixiApp) {
-    if (onDone) onDone();
-    return;
-  }
-
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
+  if (!ludoS) { if (onDone) onDone(); return; }
   const hideKey = `${color}_${tokenIdx}`;
   window.activeAnimatingTokenKey = hideKey;
-  renderLudoTokens(hideKey);
-
-  const pathPts = [];
-  for (let s = fromStep; s <= toStep; s++) {
-    pathPts.push(getStepPixelCoord(color, s, tokenIdx));
-  }
-  if (pathPts.length < 2) {
-    if (onDone) onDone();
-    return;
-  }
-
+  const pts = [];
+  for (let s = fromStep; s <= toStep; s++) pts.push(getStepPixelCoord(color, s, tokenIdx));
+  if (pts.length < 2) { if (onDone) onDone(); return; }
   playLudoSfx('rocket');
-
-  const shipShadow = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
-  shipShadow.anchor.set(0.5);
-  shipShadow.width = cs * 1.25;
-  shipShadow.height = cs * 0.7;
-  shipShadow.alpha = 0.5;
-  fxLayer.addChild(shipShadow);
-
-  const ship = new PIXI.Container();
-  const rocketSp = new PIXI.Sprite(ludoTextureCache.get('tile_rocket'));
-  rocketSp.anchor.set(0.5);
-  rocketSp.width = cs * 1.9;
-  rocketSp.height = cs * 1.9;
-
-  const riderToken = new PIXI.Sprite(ludoTextureCache.get(`token_${color}`));
-  riderToken.anchor.set(0.5);
-  riderToken.width = cs * 0.62;
-  riderToken.height = cs * 0.62;
-  riderToken.position.set(0, -cs * 0.08);
-
-  ship.addChild(rocketSp, riderToken);
-  ship.position.set(pathPts[0].x, pathPts[0].y);
-  fxLayer.addChild(ship);
-
-  const totalSegs = pathPts.length - 1;
-  const totalDuration = Math.max(420, Math.min(900, totalSegs * 110));
-  let sparkTick = 0;
-
-  const driver = { t: 0 };
-  addLudoTween({
-    target: driver,
-    from: { t: 0 },
-    to: { t: 1 },
-    duration: totalDuration,
-    ease: t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
-    onUpdate: (raw, eased) => {
-      if (ship.destroyed || shipShadow.destroyed) return;
-      const exactIdx = eased * totalSegs;
-      const segIdx = Math.min(totalSegs - 1, Math.floor(exactIdx));
-      const localT = exactIdx - segIdx;
-
-      const pA = pathPts[segIdx];
-      const pB = pathPts[segIdx + 1];
-
-      const gx = pA.x + (pB.x - pA.x) * localT;
-      const gy = pA.y + (pB.y - pA.y) * localT;
-      const altitude = Math.sin(raw * Math.PI) * cs * 1.35;
-
-      ship.position.set(gx, gy - altitude);
-      const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
-      ship.rotation = ang + Math.PI / 2;
-
-      const scalePop = 1 + Math.sin(raw * Math.PI) * 0.28;
-      ship.scale.set(scalePop);
-
-      shipShadow.position.set(gx + altitude * 0.25, gy + cs * 0.28);
-      shipShadow.alpha = 0.55 - Math.sin(raw * Math.PI) * 0.28;
-
-      sparkTick++;
-      if (sparkTick % 2 === 0) {
-        const tailX = gx - Math.cos(ang) * cs * 0.55;
-        const tailY = (gy - altitude) - Math.sin(ang) * cs * 0.55;
-        spawnExhaustSpark(tailX, tailY);
-      }
-    },
-    onComplete: () => {
-      const endPt = pathPts[pathPts.length - 1];
-      spawnGoldBurst(endPt.x, endPt.y);
-      if (!ship.destroyed) ship.destroy({ children: true });
-      if (!shipShadow.destroyed) shipShadow.destroy();
-      if (onDone) onDone();
-    }
-  });
+  ludoAnims.push({ kind: 'rocket', color, idx: tokenIdx, hide: hideKey, pts, t: 0, dur: Math.max(420, Math.min(900, (pts.length - 1) * 110)), done: onDone });
 }
-
-// خلیسکان بەسەر تیردا تا ڕێک لە نوکی تیرەکە دەوەستێت
 function animateArrowSlide(color, tokenIdx, fromStep, toStep, onDone) {
-  if (!ludoPixiApp) {
-    if (onDone) onDone();
-    return;
-  }
-
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
-  const baseSize = cs * 1.04;
+  if (!ludoS) { if (onDone) onDone(); return; }
   const hideKey = `${color}_${tokenIdx}`;
   window.activeAnimatingTokenKey = hideKey;
-  renderLudoTokens(hideKey);
-
-  const startPt = getStepPixelCoord(color, fromStep, tokenIdx);
-  const endPt = getStepPixelCoord(color, toStep, tokenIdx);
-
   playLudoSfx('arrow');
-
-  const flyShadow = new PIXI.Sprite(ludoTextureCache.get('token_shadow'));
-  flyShadow.anchor.set(0.5);
-  flyShadow.width = baseSize;
-  flyShadow.height = baseSize;
-  flyShadow.position.set(startPt.x, startPt.y + 4);
-  fxLayer.addChild(flyShadow);
-
-  const flyToken = new PIXI.Sprite(ludoTextureCache.get(`token_${color}`));
-  flyToken.anchor.set(0.5);
-  flyToken.width = baseSize;
-  flyToken.height = baseSize;
-  flyToken.position.set(startPt.x, startPt.y);
-  fxLayer.addChild(flyToken);
-
-  const driver = { t: 0 };
-  addLudoTween({
-    target: driver,
-    from: { t: 0 },
-    to: { t: 1 },
-    duration: 280,
-    ease: t => 1 - Math.pow(1 - t, 3),
-    onUpdate: (raw, eased) => {
-      if (flyToken.destroyed || flyShadow.destroyed) return;
-      const arc = Math.sin(raw * Math.PI) * cs * 0.55;
-      const gx = startPt.x + (endPt.x - startPt.x) * eased;
-      const gy = startPt.y + (endPt.y - startPt.y) * eased;
-      flyToken.position.set(gx, gy - arc);
-      const pop = 1 + Math.sin(raw * Math.PI) * 0.22;
-      flyToken.width = baseSize * pop;
-      flyToken.height = baseSize * pop;
-      flyShadow.position.set(gx, gy + 4);
-    },
-    onComplete: () => {
-      spawnGoldBurst(endPt.x, endPt.y);
-      if (!flyShadow.destroyed) flyShadow.destroy();
-      if (!flyToken.destroyed) flyToken.destroy();
-      if (onDone) onDone();
-    }
-  });
+  ludoAnims.push({ kind: 'slide', color, idx: tokenIdx, hide: hideKey, a: getStepPixelCoord(color, fromStep, tokenIdx), b: getStepPixelCoord(color, toStep, tokenIdx), t: 0, done: onDone });
 }
-
 function animateCapturedTokenFlight(color, tokenIdx, fromStep, onDone) {
-  if (!ludoPixiApp) {
-    if (onDone) onDone();
-    return;
+  if (!ludoS) { if (onDone) onDone(); return; }
+  ludoAnims.push({ kind: 'kill', color, idx: tokenIdx, hide: `${color}_${tokenIdx}`, a: getStepPixelCoord(color, fromStep, tokenIdx), b: getStepPixelCoord(color, -1, tokenIdx), t: 0, done: onDone });
+}
+function spawnExhaustSpark(x, y) {
+  const colors = ['#fef08a', '#f97316', '#ef4444', '#38bdf8'];
+  ludoFx.push({ x: x + (Math.random() - 0.5) * ludoCs * 0.3, y: y + (Math.random() - 0.5) * ludoCs * 0.3, vx: (Math.random() - 0.5) * ludoCs * 0.6, vy: (Math.random() - 0.5) * ludoCs * 0.6, r: ludoCs * 0.07, c: colors[Math.floor(Math.random() * colors.length)], t: 0, life: 240, g: 0 });
+}
+function spawnGoldBurst(x, y) {
+  for (let i = 0; i < 20; i++) {
+    const ang = (Math.PI * 2 * i) / 20 + Math.random() * 0.25, v = ludoCs * (0.6 + Math.random() * 1.1);
+    ludoFx.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - ludoCs * 0.5, r: ludoCs * (0.05 + Math.random() * 0.07), c: ['#facc15', '#fff2b0', '#38bdf8'][i % 3], t: 0, life: 520 + Math.random() * 260 });
   }
-  const { cw, ch } = getCellMetrics();
-  const cs = Math.min(cw, ch);
-  const baseSize = cs * 1.04;
-  const startPt = getStepPixelCoord(color, fromStep, tokenIdx);
-  const endPt = getStepPixelCoord(color, -1, tokenIdx);
-
-  const flyToken = new PIXI.Sprite(ludoTextureCache.get(`token_${color}`));
-  flyToken.anchor.set(0.5);
-  flyToken.width = baseSize;
-  flyToken.height = baseSize;
-  flyToken.position.set(startPt.x, startPt.y);
-  fxLayer.addChild(flyToken);
-
-  const driver = { t: 0 };
-  addLudoTween({
-    target: driver,
-    from: { t: 0 },
-    to: { t: 1 },
-    duration: 330,
-    ease: t => 1 - Math.pow(1 - t, 2),
-    onUpdate: (raw) => {
-      if (flyToken.destroyed) return;
-      const arc = Math.sin(raw * Math.PI);
-      const gx = startPt.x + (endPt.x - startPt.x) * raw;
-      const gy = startPt.y + (endPt.y - startPt.y) * raw - arc * cs * 1.6;
-      flyToken.position.set(gx, gy);
-      flyToken.rotation = raw * Math.PI * 4;
-    },
-    onComplete: () => {
-      if (!flyToken.destroyed) flyToken.destroy();
-      if (onDone) onDone();
-    }
-  });
+}
+function ludoRipple(x, y, col) { // دەرچوونی داش لە ماڵ
+  ludoFx.push({ ring: true, x, y, c: LUDO_PAL[col].main, t: 0, life: 560 });
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    ludoFx.push({ x, y, vx: Math.cos(a) * ludoCs * 0.9, vy: Math.sin(a) * ludoCs * 0.4 - ludoCs * 0.4, r: ludoCs * 0.05, c: k % 2 ? '#f6c343' : '#ffffff', t: 0, life: 480, g: 0.4 });
+  }
+}
+function spawn3DDiamondCanvasBurst(isFromMe) {
+  if (!ludoS) return;
+  ludoAnims.push({ kind: 'gem', x: ludoS / 2, y0: isFromMe ? ludoS * 0.85 : ludoS * 0.15, y1: ludoS * 0.44, t: 0 });
+}
+function flushAllPendingTweens() {
+  ludoTweens.length = 0;
+  ludoAnims.length = 0;
+  ludoFx = [];
 }
 
-function spawnGoldBurst(x, y) {
-  if (!ludoPixiApp || !fxLayer) return;
-  for (let i = 0; i < 18; i++) {
-    const p = new PIXI.Graphics();
-    p.beginFill(i % 2 === 0 ? 0xfacc15 : 0x38bdf8, 1);
-    p.drawCircle(0, 0, 3.5);
-    p.endFill();
-    p.position.set(x, y);
-    fxLayer.addChild(p);
-
-    const ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
-    const dist = 24 + Math.random() * 38;
-    addLudoTween({
-      target: p,
-      from: { x: x, y: y, alpha: 1 },
-      to: { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist, alpha: 0 },
-      duration: 420,
-      onComplete: () => { if (!p.destroyed) p.destroy(); }
-    });
+// ---------- دەستلێدان و هەڵبژاردنی زار ----------
+function onLudoBoardTap(e) {
+  if (!ludoIsMyTurnToMove()) { clearDieChoiceBubble(); return; }
+  const r = ludoCv.getBoundingClientRect();
+  const k = ludoS / r.width;
+  const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k - ludoE;
+  const movable = getAllMovableTokenIndicesForQueue(ludoState.myColor);
+  const lift = ludoLift();
+  let best = null, bd = ludoCs * 0.95;
+  ludoLayoutTokens().list.forEach((t) => {
+    if (t.col !== ludoState.myColor || !movable.includes(t.idx)) return;
+    const d = Math.hypot(x - t.x, y - (t.y + lift - ludoCs * 0.45));
+    if (d < bd) { bd = d; best = t; }
+  });
+  if (!best) { clearDieChoiceBubble(); return; }
+  const usableDice = ludoState.diceQueue.filter((v) => getValidLudoTokenIndices(best.col, v).includes(best.idx));
+  const uniqueDice = [...new Set(usableDice)];
+  if (uniqueDice.length > 1) {
+    const sel = getActiveSelectedDieValue();
+    const ordered = sel && uniqueDice.includes(sel) ? [sel, ...uniqueDice.filter((d) => d !== sel)] : uniqueDice;
+    showTokenDieChoiceBubble(best.x, best.y, best.col, best.idx, ordered);
+  } else if (uniqueDice.length === 1) {
+    clearDieChoiceBubble();
+    executeLudoTokenMove(best.col, best.idx, uniqueDice[0]);
   }
+}
+function getActiveSelectedDieValue() {
+  if (ludoState.diceQueue.length === 0) return null;
+  if (ludoState.selectedQueueIdx < 0 || ludoState.selectedQueueIdx >= ludoState.diceQueue.length) ludoState.selectedQueueIdx = 0;
+  return ludoState.diceQueue[ludoState.selectedQueueIdx];
+}
+function clearDieChoiceBubble() {
+  const box = document.getElementById('ludoChoose');
+  if (box) box.classList.add('hidden');
+  dieChoiceOpen = null;
+}
+function showTokenDieChoiceBubble(tx, ty, color, tokenIdx, uniqueDice) {
+  const box = document.getElementById('ludoChoose');
+  const stage = document.getElementById('ludoStage');
+  if (!box || !stage || !ludoCv) return;
+  const sr = stage.getBoundingClientRect(), cr = ludoCv.getBoundingClientRect();
+  const k = cr.width / ludoS;
+  box.innerHTML = uniqueDice.map((d) => `<button type="button" data-d="${d}">+${d}</button>`).join('');
+  const x = cr.left - sr.left + tx * k;
+  const y = cr.top - sr.top + (ty + ludoE) * k - ludoCs * 0.9 * k;
+  box.style.left = `${Math.max(60, Math.min(sr.width - 60, x))}px`;
+  box.style.top = `${Math.max(48, y)}px`;
+  box.classList.remove('hidden');
+  document.getElementById('ludoToast')?.classList.remove('show');
+  dieChoiceOpen = { color, tokenIdx };
+  box.onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b || !dieChoiceOpen) return;
+    const pick = dieChoiceOpen;
+    clearDieChoiceBubble();
+    executeLudoTokenMove(pick.color, pick.tokenIdx, Number(b.dataset.d));
+  };
 }
 
 // ============================================================================
@@ -1760,29 +1132,20 @@ function startLudoTurnTimer() {
           autoPlayNextQueuedDie(ludoState.myColor);
         }
       }
-    } else if (isLudoOnline && ludoState.turnTimerSec <= -3) {
-      // گەر ڕکابەر بۆ ٣ چرکەی زیادەش نەجووڵا، نۆرەکە بە دڵنیایی دەگوازرێتەوە
-      ludoState.isAnimating = false;
-      isProcessingOnlineQueue = false;
-      passLudoTurn();
+    } else if (isLudoOnline) {
+      // یاریزانی ڕۆیشتوو دوای ٢ چرکە و یاریزانی وەستاو دوای ١٨ چرکە نۆرەکەی دەپەڕێنرێت؛
+      // تەنها یەک کەس (بچووکترین کورسی ئامادە) ئەم کارە دەکات تا دوو جار نەپەڕێنرێت
+      const gone = !!(typeof ludoGone !== 'undefined' && ludoGone[ludoState.turn]);
+      if ((gone && ludoState.turnTimerSec <= 13) || ludoState.turnTimerSec <= -3) {
+        if (ludoIsTurnKeeper()) {
+          ludoState.isAnimating = false;
+          isProcessingOnlineQueue = false;
+          passLudoTurn();
+        }
+      }
     }
   }, 1000);
 }
-function updateTimerPills() {
-  const myT = document.getElementById('ludoMyTimer');
-  const oppT = document.getElementById('ludoOppTimer');
-  const isMyTurn = (ludoState.turn === ludoState.myColor);
-  const shownSec = Math.max(0, ludoState.turnTimerSec);
-  if (myT) {
-    myT.textContent = isMyTurn ? `${shownSec}s` : '--';
-    myT.style.opacity = isMyTurn ? '1' : '0.45';
-  }
-  if (oppT) {
-    oppT.textContent = !isMyTurn ? `${shownSec}s` : '--';
-    oppT.style.opacity = !isMyTurn ? '1' : '0.45';
-  }
-}
-
 const ARROW_TILE_INDICES = [4, 5, 17, 18, 30, 31, 43, 44, 48, 9, 22, 35];
 
 function isMultiTokenAllowedTile(globalIdx) {
@@ -1845,45 +1208,6 @@ function hasAnyValidMoveForQueue(color) {
   return false;
 }
 
-function selectQueuedDieChip(qIdx) {
-  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'MOVING' || ludoState.isAnimating || isProcessingOnlineQueue) return;
-  if (qIdx >= 0 && qIdx < ludoState.diceQueue.length) {
-    ludoState.selectedQueueIdx = qIdx;
-    renderDiceQueueTrays();
-    renderLudoTokens();
-    const val = ludoState.diceQueue[qIdx];
-    updateLudoHUD(`زاری (${val}) دیاریکرا — کلیک لە داشێک بکە`);
-  }
-}
-
-function renderDiceQueueTrays() {
-  const myTray = document.getElementById('ludoMyQueueTray');
-  const oppTray = document.getElementById('ludoOppQueueTray');
-  const isMyTurn = (ludoState.turn === ludoState.myColor);
-
-  if (myTray) {
-    if (!isMyTurn || ludoState.diceQueue.length === 0) {
-      myTray.innerHTML = '';
-    } else {
-      myTray.innerHTML = ludoState.diceQueue.map((val, idx) => {
-        const isActive = (ludoState.phase === 'MOVING' && idx === ludoState.selectedQueueIdx);
-        return `<button class="queued-die-chip ${isActive ? 'active-die' : ''}" onclick="selectQueuedDieChip(${idx})">${val}</button>`;
-      }).join('');
-    }
-  }
-
-  if (oppTray) {
-    if (isMyTurn || ludoState.diceQueue.length === 0) {
-      oppTray.innerHTML = '';
-    } else {
-      oppTray.innerHTML = ludoState.diceQueue.map((val, idx) => {
-        const isActive = (idx === ludoState.selectedQueueIdx);
-        return `<span class="queued-die-chip ${isActive ? 'active-die' : ''}">${val}</span>`;
-      }).join('');
-    }
-  }
-}
-
 function rollLudoDice() {
   if (ludoState.isAnimating || ludoState.winner === 'paused' || isProcessingOnlineQueue) return;
   if (ludoState.turn !== ludoState.myColor) return;
@@ -1892,28 +1216,13 @@ function rollLudoDice() {
   performLocalDiceRoll(ludoState.myColor, null);
 }
 
-function useMagicDiceNumber(chosenNum) {
-  document.getElementById('magicDicePicker')?.classList.add('hidden');
-  if (ludoState.isAnimating || ludoState.winner === 'paused' || isProcessingOnlineQueue) return;
-  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'ROLLING') return;
-
-  const val = Math.max(1, Math.min(6, Number(chosenNum) || 6));
-  performLocalDiceRoll(ludoState.myColor, val);
-}
-
 function playRemoteRollAnimation(oppColor, val, syncedQueue, onDone) {
   playLudoSfx('dice');
-  const diceBox = document.getElementById('ludoOppDiceBox');
-  if (diceBox) {
-    diceBox.classList.add('dice-rolling');
-    setTimeout(() => diceBox.classList.remove('dice-rolling'), 320);
-  }
+  ludoDieSpin(oppColor);
   setTimeout(() => {
     ludoState.diceValue = val;
-    if (window.Yari4D) Yari4D.roll3DDice(val, true);
-    if (Array.isArray(syncedQueue)) {
-      ludoState.diceQueue = [...syncedQueue];
-    }
+    ludoDieSet(oppColor, val);
+    if (Array.isArray(syncedQueue)) ludoState.diceQueue = [...syncedQueue];
     if (val === 6) playLudoSfx('six');
     renderDiceQueueTrays();
     updateLudoHUD(`${getDisplayNameForColor(oppColor)} زاری هەڵدا: (${val})`);
@@ -1921,16 +1230,12 @@ function playRemoteRollAnimation(oppColor, val, syncedQueue, onDone) {
   }, 320);
 }
 
-function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
+function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0, kind = '') {
   clearDieChoiceBubble();
   ludoState.isAnimating = true;
   playLudoSfx('dice');
 
-  const diceBox = document.getElementById('ludoDiceBox');
-  if (diceBox) {
-    diceBox.classList.add('dice-rolling');
-    setTimeout(() => diceBox.classList.remove('dice-rolling'), 320);
-  }
+  ludoDieSpin(color);
 
   setTimeout(() => {
     let val = forcedVal;
@@ -1947,7 +1252,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
 
     ludoState.diceValue = val;
     ludoState.diceQueue.push(val);
-    if (window.Yari4D) Yari4D.roll3DDice(val, false);
+    ludoDieSet(color, val, kind === 'magic');
     ludoState.isAnimating = false;
 
     const mySenderName = (window.YariOnline && typeof YariOnline.getPlayer === 'function')
@@ -1964,8 +1269,12 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
         updateRerollButtonUI();
         ludoState.phase = 'BURN_DECISION';
         ludoState.turnTimerSec = 12;
-        document.getElementById('threeSixBurnBanner')?.classList.remove('hidden');
-        document.getElementById('ludoRerollBtn')?.classList.add('burn-alert');
+        updateTimerPills();
+        // بۆت پارە نادات: خولەکەی بۆت زارەکانی دەسووتێنێت؛ تەنها خۆت دەتوانیت بە ئەڵماس هەڵیبدەیتەوە
+        if (color === ludoState.myColor) {
+          document.getElementById('threeSixBurnBanner')?.classList.remove('hidden');
+          document.getElementById('ludoRerollBtn')?.classList.add('burn-alert');
+        }
         renderDiceQueueTrays();
         updateLudoHUD(`🔥 ٣ شەش هات! دوگمەی (${getCurrentRerollDiamondCost()} 💎) دابگرە`);
 
@@ -2003,6 +1312,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
             val,
             queue: [...ludoState.diceQueue],
             diamondCost: diamondCost || 0,
+            kind: kind || '',
             playerName: mySenderName
           }
         });
@@ -2048,7 +1358,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
         startLudoTurnTimer();
         renderDiceQueueTrays();
         renderLudoTokens();
-        updateLudoHUD(`نۆرەی ${getDisplayNameForColor(nextTurn)}ـە...`);
+        updateLudoHUD(nextTurn === ludoState.myColor ? 'نۆرەی تۆیە — زارەکە هەڵبدە' : `نۆرەی ${getDisplayNameForColor(nextTurn)}ـە...`);
 
         if (isLudoOnline && ludoRoomRef) {
           const aid = makeOnlineActionId();
@@ -2067,6 +1377,7 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
               color,
               val,
               diamondCost: diamondCost || 0,
+            kind: kind || '',
               playerName: mySenderName
             }
           });
@@ -2094,168 +1405,35 @@ function performLocalDiceRoll(color, forcedVal = null, diamondCost = 0) {
           val,
           queue: [...ludoState.diceQueue],
           diamondCost: diamondCost || 0,
+            kind: kind || '',
           playerName: mySenderName
         }
       });
     }
 
     const qText = ludoState.diceQueue.join(' + ');
-    updateLudoHUD(`زارەکانت (${qText}) ئامادەن — داشێک بجووڵێنە`);
-    checkAutoMoveForHuman(color);
+    updateLudoHUD(ludoState.diceQueue.length > 1 ? `زارەکانت (${qText}) ئامادەن` : '');
+    if (color === ludoState.myColor) checkAutoMoveForHuman(color);
   }, 320);
-}
-function deductPlayerDiamonds(amount) {
-  let curDia = Number(
-    localStorage.getItem('yk_wallet_diamonds') ||
-    localStorage.getItem('yk_diamonds') ||
-    localStorage.getItem('yk_player_diamonds') ||
-    0
-  );
-  if (window.YariWallet) {
-    if (typeof YariWallet.getBalance === 'function' && YariWallet.getBalance().diamonds !== undefined) {
-      curDia = Number(YariWallet.getBalance().diamonds);
-    } else if (YariWallet.diamonds !== undefined) {
-      curDia = Number(YariWallet.diamonds);
-    }
-  }
-
-  if (curDia < amount) return false;
-
-  const nextDia = curDia - amount;
-  localStorage.setItem('yk_wallet_diamonds', String(nextDia));
-  localStorage.setItem('yk_diamonds', String(nextDia));
-  localStorage.setItem('yk_player_diamonds', String(nextDia));
-
-  if (window.YariWallet) {
-    if (typeof YariWallet.spendDiamonds === 'function') {
-      YariWallet.spendDiamonds(amount);
-    } else if (typeof YariWallet.addDiamonds === 'function') {
-      YariWallet.addDiamonds(-amount);
-    } else {
-      YariWallet.diamonds = nextDia;
-    }
-  }
-
-  const uid = localStorage.getItem('yk_player_uid');
-  const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
-  if (db && uid) {
-    db.ref(`players/${uid}/diamonds`).set(nextDia);
-  }
-  return true;
-}
-
-function deductMatchBetGold(betAmount) {
-  const amount = Number(betAmount) || 0;
-  if (amount <= 0) return;
-  let curGold = Number(
-    localStorage.getItem('yk_wallet_gold') ||
-    localStorage.getItem('yk_gold') ||
-    localStorage.getItem('yk_player_gold') ||
-    0
-  );
-  if (window.YariWallet) {
-    if (typeof YariWallet.getBalance === 'function' && YariWallet.getBalance().gold !== undefined) {
-      curGold = Number(YariWallet.getBalance().gold);
-    } else if (YariWallet.gold !== undefined) {
-      curGold = Number(YariWallet.gold);
-    }
-  }
-  const nextGold = Math.max(0, curGold - amount);
-  localStorage.setItem('yk_wallet_gold', String(nextGold));
-  localStorage.setItem('yk_gold', String(nextGold));
-  localStorage.setItem('yk_player_gold', String(nextGold));
-
-  if (window.YariWallet) {
-    if (typeof YariWallet.spendGold === 'function') {
-      YariWallet.spendGold(amount);
-    } else if (typeof YariWallet.addGold === 'function') {
-      YariWallet.addGold(-amount);
-    } else {
-      YariWallet.gold = nextGold;
-    }
-  }
-
-  const uid = localStorage.getItem('yk_player_uid');
-  const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
-  if (db && uid) {
-    db.ref(`players/${uid}/gold`).set(nextGold);
-  }
 }
 function getCurrentRerollDiamondCost() {
   return 2 * Math.pow(2, ludoState.rerollCount || 0);
 }
 
-function updateRerollButtonUI() {
-  const cost = getCurrentRerollDiamondCost();
-  const btnSpan = document.querySelector('#ludoRerollBtn span');
-  if (btnSpan) btnSpan.textContent = `🔄 ${cost}`;
-  const burnSpan = document.querySelector('#threeSixBurnBanner span');
-  if (burnSpan) burnSpan.textContent = `🔥 ٣ شەش هات! دوگمەی (${cost} 💎) دابگرە`;
-}
-
-function spawn3DDiamondCanvasBurst(isFromMe) {
-  if (!ludoPixiApp || !fxLayer) return;
-  const cx = ludoPixiApp.screen.width / 2;
-  const startY = isFromMe ? ludoPixiApp.screen.height * 0.85 : ludoPixiApp.screen.height * 0.15;
-  const targetY = ludoPixiApp.screen.height * 0.44;
-
-  const gem = new PIXI.Graphics();
-  gem.beginFill(0x38bdf8, 0.96);
-  gem.lineStyle(3, 0xffffff, 1);
-  gem.drawPolygon([0, -24, 22, -4, 0, 26, -22, -4]);
-  gem.endFill();
-  gem.beginFill(0xe0f2fe, 0.85);
-  gem.drawPolygon([0, -24, 10, -4, 0, 4, -10, -4]);
-  gem.endFill();
-  gem.position.set(cx, startY);
-  fxLayer.addChild(gem);
-
-  const driver = { t: 0 };
-  addLudoTween({
-    target: driver,
-    from: { t: 0 },
-    to: { t: 1 },
-    duration: 560,
-    ease: t => 1 - Math.pow(1 - t, 3),
-    onUpdate: (raw, eased) => {
-      if (gem.destroyed) return;
-      gem.position.set(cx, startY + (targetY - startY) * eased);
-      gem.scale.set(Math.cos(raw * Math.PI * 3) * (1 + raw * 0.65), 1 + raw * 0.65);
-    },
-    onComplete: () => {
-      if (!gem.destroyed) gem.destroy();
-      for (let i = 0; i < 24; i++) {
-        const shard = new PIXI.Graphics();
-        shard.beginFill(i % 2 === 0 ? 0x38bdf8 : 0xfef08a, 1);
-        shard.drawPolygon([0, -5, 4, 0, 0, 5, -4, 0]);
-        shard.endFill();
-        shard.position.set(cx, targetY);
-        fxLayer.addChild(shard);
-        const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.2;
-        const dist = 36 + Math.random() * 68;
-        addLudoTween({
-          target: shard,
-          from: { x: cx, y: targetY, alpha: 1, rotation: 0 },
-          to: { x: cx + Math.cos(ang) * dist, y: targetY + Math.sin(ang) * dist, alpha: 0, rotation: 5 },
-          duration: 520,
-          onComplete: () => { if (!shard.destroyed) shard.destroy(); }
-        });
-      }
-    }
-  });
-}
-
-function show3DDiamondRerollAlert(playerName, cost, isMe) {
+function show3DDiamondRerollAlert(playerName, cost, isMe, kind = '') {
   playLudoSfx('diamond');
   spawn3DDiamondCanvasBurst(isMe);
 
   const box = document.getElementById('diamond3DAlertOverlay');
   if (!box) return;
 
-  const titleTxt = isMe ? '💎 دووبارە هەڵدانەوەی شاهانە!' : `💎 ${playerName} ئەڵماسی بەکارهێنا!`;
-  const subTxt = isMe
-    ? `بڕی (${cost}) ئەڵماست دا — زارەکەت هەڵدەدرێتەوە`
-    : `بڕی (${cost}) ئەڵماسی دا بۆ دووبارە هەڵدانەوەی زارەکەی!`;
+  const magic = kind === 'magic';
+  const titleTxt = magic
+    ? (isMe ? '✨ زاری جادوویی!' : `✨ ${playerName} زاری جادوویی بەکارهێنا!`)
+    : (isMe ? '💎 دووبارە هەڵدانەوەی شاهانە!' : `💎 ${playerName} ئەڵماسی بەکارهێنا!`);
+  const subTxt = magic
+    ? (isMe ? `بڕی (${cost}) ئەڵماست دا — ژمارەکەت خۆت هەڵبژارد` : `بڕی (${cost}) ئەڵماسی دا و ژمارەی زارەکەی هەڵبژارد`)
+    : (isMe ? `بڕی (${cost}) ئەڵماست دا — زارەکەت هەڵدەدرێتەوە` : `بڕی (${cost}) ئەڵماسی دا بۆ دووبارە هەڵدانەوەی زارەکەی!`);
 
   box.innerHTML = `
     <div class="diamond-3d-card">
@@ -2344,6 +1522,8 @@ function useTwoDiamondsReroll() {
   }
 }
 function skipBurnedThreeSixes() {
+  if (ludoState.phase !== 'BURN_DECISION') return;
+  ludoState.phase = 'PASSING';
   clearTimeout(burnDecisionTimeout);
   document.getElementById('threeSixBurnBanner')?.classList.add('hidden');
   document.getElementById('ludoRerollBtn')?.classList.remove('burn-alert');
@@ -2457,7 +1637,9 @@ function autoPlayNextQueuedDie(color) {
 
 function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
   if (ludoState.isAnimating || isProcessingOnlineQueue || ludoState.phase !== 'MOVING' || ludoState.winner === 'paused') return;
-  if (color !== ludoState.myColor || ludoState.turn !== color) return;
+  if (ludoState.turn !== color) return;
+  // بۆتەکان لە یاری ڕاهێناندا هەمان یاسا بەکاردەهێنن (کوشتن، زاری زیادە، تیر، سووتان)
+  if (color !== ludoState.myColor && !(ludoState.mode === 'bot' && !isLudoOnline)) return;
 
   clearDieChoiceBubble();
 
@@ -2542,12 +1724,32 @@ function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
           clearInterval(ludoTurnInterval);
           renderDynamicSpecialTiles();
           renderLudoTokens();
-          updateLudoHUD('🏆 پیرۆزە پاڵەوان! یارییەکەت بردەوە!');
+          const iWon = color === ludoState.myColor;
+          updateLudoHUD(iWon ? '🏆 پیرۆزە پاڵەوان! یارییەکەت بردەوە!' : `🏆 ${getDisplayNameForColor(color)} بردیەوە`);
 
           if (isLudoOnline) {
             pushOnlineLudoMoveState(color, tokenIdx, animSteps, capturedInfo);
           }
-          showLudoWinModal(true);
+          showLudoWinModal(iWon);
+          return;
+        }
+
+        // تیر وەک ٦: ڕاستەوخۆ زار هەڵدەدرێتەوە، زارە ماوەکان لە سەبەتەدا دەمێننەوە
+        if (ludoState.arrowReroll) {
+          ludoState.arrowReroll = false;
+          ludoState.phase = 'ROLLING';
+          ludoState.diceRolled = false;
+          ludoState.diceValue = null;
+          ludoState.selectedQueueIdx = 0;
+          startLudoTurnTimer();
+          renderDiceQueueTrays();
+          renderLudoTokens();
+          updateLudoHUD(ludoState.diceQueue.length
+            ? `🏹 تیر! زار هەڵبدە (${ludoState.diceQueue.join(' + ')} ماوە)`
+            : '🏹 تیر! ڕاستەوخۆ زار هەڵبدە');
+          if (isLudoOnline) {
+            pushOnlineLudoMoveState(color, tokenIdx, animSteps, capturedInfo);
+          }
           return;
         }
 
@@ -2609,7 +1811,7 @@ function executeLudoTokenMove(color, tokenIdx, forcedDieVal = null) {
         renderDynamicSpecialTiles();
         renderDiceQueueTrays();
         renderLudoTokens();
-        updateLudoHUD(`نۆرەی ${getDisplayNameForColor(nextTurn)}ـە...`);
+        updateLudoHUD(nextTurn === ludoState.myColor ? 'نۆرەی تۆیە — زارەکە هەڵبدە' : `نۆرەی ${getDisplayNameForColor(nextTurn)}ـە...`);
 
         if (isLudoOnline) {
           pushOnlineLudoMoveState(color, tokenIdx, animSteps, capturedInfo);
@@ -2691,9 +1893,9 @@ function checkSpecialTilesAfterLanding(color, tokenIdx, currentStep, animSteps, 
     a => a.globalIdx === gIdx && a.owner === color && currentStep === a.fromStep
   );
   if (coloredArrow) {
-    ludoState.bonusRolls++;
+    ludoState.arrowReroll = true;
     animSteps.push({ kind: 'arrow', from: currentStep, to: coloredArrow.tipStep });
-    updateLudoHUD(`🏹 تیری ${getColorKurdishName(color)}! ڕێک چوویتە نوکی تیرەکە + نۆرەی زار!`);
+    updateLudoHUD(`🏹 تیری ${getColorKurdishName(color)}! ڕاستەوخۆ زار هەڵبدە`);
     animateArrowSlide(color, tokenIdx, currentStep, coloredArrow.tipStep, () => {
       callback(coloredArrow.tipStep);
     });
@@ -2706,9 +1908,9 @@ function checkSpecialTilesAfterLanding(color, tokenIdx, currentStep, animSteps, 
     const nextStep = Math.min(50, currentStep + tipJump);
     const blocked = isCellProtectedByOpponentStack(color, getGlobalTrackIndex(color, nextStep));
     if (nextStep > currentStep && !blocked) {
-      ludoState.bonusRolls++;
+      ludoState.arrowReroll = true;
       animSteps.push({ kind: 'arrow', from: currentStep, to: nextStep });
-      updateLudoHUD('🏹 تیر! ڕێک چوویتە نوکی تیرەکە + نۆرەی زار!');
+      updateLudoHUD('🏹 تیر! ڕاستەوخۆ زار هەڵبدە');
       animateArrowSlide(color, tokenIdx, currentStep, nextStep, () => {
         callback(nextStep);
       });
@@ -2720,6 +1922,7 @@ function checkSpecialTilesAfterLanding(color, tokenIdx, currentStep, animSteps, 
 }
 
 function passLudoTurn() {
+  ludoState.arrowReroll = false;
   clearTimeout(burnDecisionTimeout);
   clearDieChoiceBubble();
   document.getElementById('threeSixBurnBanner')?.classList.add('hidden');
@@ -2771,176 +1974,384 @@ function getColorKurdishName(col) {
 }
 
 // ============================================================================
-// ٧. ڕووکاری زاری ٣ ڕەهەندی، پانێڵەکان، ئیمۆجی و خەڵاتی گۆڵد
+// ٧. کورسییەکانی یاریزان، زار، کاتژمێری بازنەیی، ئیمۆجی، زاری جادوویی و خەڵات
 // ============================================================================
-function get3DDicePipHTML(val, isTurnArrow = false) {
-  const pipPositions = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8]
+const LUDO_MAGIC_COST = 500;     // نرخی هەر جارێک زاری جادوویی
+const LUDO_MAGIC_MAX = 3;        // زۆرترین جار لە هەر یارییەکدا، دواتر قوفڵ دەبێت
+const LUDO_DIE_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const ludoSeatOf = {};           // ڕەنگ ← توخمی کورسی
+const ludoDieSpinTimers = {};
+let ludoTimerTickAt = 0;
+let ludoToastTimer = null;
+
+function ludoEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function ludoSafeImg(url) {
+  const u = String(url || '');
+  return /^(https?:\/\/|images\.png\/|data:image\/)/.test(u) ? u : '';
+}
+// وێنەی ئامادەی یاریزان (بۆ بۆت یان کەسێک کە وێنەی نییە)
+function ludoAvatarSVG(col, seed) {
+  const skins = ['#e9b896', '#f3cfb3', '#d9a47e', '#c98e66'];
+  const hairs = ['#2b1d14', '#5a3423', '#1a1a1a', '#3b2a1e'];
+  const n = Math.abs(String(seed || col).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 4;
+  const p = LUDO_PAL[col] || LUDO_PAL.red, skin = skins[n], hair = hairs[(n + 1) % 4];
+  const hairPath = [
+    `<path d="M18 27c0-10 6-15 14-15s14 5 14 15c-3-5-8-7-14-7s-11 2-14 7z" fill="${hair}"/>`,
+    `<path d="M15 50c-2-14 0-34 17-36 17 2 19 22 17 36-3-4-5-9-5-16-4-2-9-6-12-10-3 4-8 8-12 10 0 7-2 12-5 16z" fill="${hair}"/>`,
+    `<path d="M19 26c0-9 5-14 13-14s13 5 13 14c-2-2-4-3-6-3l-2-4c-3 3-8 4-12 4-3 0-5 1-6 3z" fill="${hair}"/><path d="M24 40c2 4 5 6 8 6s6-2 8-6c-1 6-4 9-8 9s-7-3-8-9z" fill="${hair}"/>`,
+    `<path d="M18 28c-1-11 5-17 14-17 10 0 15 6 14 17-1-3-3-6-6-7-5 2-11 2-16 0-3 1-5 4-6 7z" fill="${hair}"/>`
+  ][n];
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${p.light}"/><path d="M0 64c2-13 15-20 32-20s30 7 32 20z" fill="${p.deep}"/><path d="M26 42h12v8a6 6 0 01-12 0z" fill="${skin}"/><ellipse cx="32" cy="30" rx="12" ry="14" fill="${skin}"/>${hairPath}<circle cx="27.5" cy="31" r="1.6" fill="#2a1b12"/><circle cx="36.5" cy="31" r="1.6" fill="#2a1b12"/><path d="M28.5 37.5q3.5 2.5 7 0" stroke="#9a4a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+}
+function ludoMyProfile() {
+  const p = (window.YariOnline && typeof YariOnline.getPlayer === 'function') ? YariOnline.getPlayer() : {};
+  return {
+    name: p.name || localStorage.getItem('yk_player_name') || 'تۆ',
+    avatar: p.avatar || localStorage.getItem('yk_player_avatar') || ''
   };
-  const active = pipPositions[val] || [];
-  let gridHTML = '<div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:36px;height:36px;padding:3px;gap:2px;">';
-  for (let i = 0; i < 9; i++) {
-    if (active.includes(i)) {
-      const col = (val === 1 || val === 6) ? '#dc2626' : '#0f172a';
-      const sz = val === 1 ? '10px' : '7.5px';
-      gridHTML += `<span style="width:${sz};height:${sz};border-radius:999px;background:${col};margin:auto;box-shadow:inset 0 1px 1px rgba(255,255,255,0.4);"></span>`;
-    } else {
-      gridHTML += '<span></span>';
-    }
+}
+function ludoPlayerOf(col) {
+  if (col === ludoState.myColor) {
+    const me = ludoMyProfile();
+    return { name: me.name, avatar: me.avatar, me: true };
   }
-  gridHTML += '</div>';
+  const p = ludoPlayersByColor[col] || {};
+  return { name: p.name || getColorKurdishName(col), avatar: p.avatar || '', bot: !!p.bot };
+}
 
-  const arrowHTML = isTurnArrow
-    ? `<span style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:17px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.85));">⬇️</span>`
-    : '';
+// ---------- دروستکردنی کورسییەکان (هەمیشە تۆ لە خوارەوەی چەپیت) ----------
+function renderLudoSeats() {
+  ['tl', 'tr', 'bl', 'br'].forEach((corner) => {
+    const el = document.getElementById(`ludoSeat_${corner}`);
+    if (el) { el.innerHTML = ''; el.className = `lx-seat ${corner[1] === 'r' ? 'r' : ''} gone`; delete el.dataset.color; }
+  });
+  Object.keys(ludoSeatOf).forEach((k) => delete ludoSeatOf[k]);
+  ludoState.activeColors.forEach((col) => {
+    const corner = ludoCornerOf(col);
+    const el = document.getElementById(`ludoSeat_${corner}`);
+    if (!el) return;
+    const pl = ludoPlayerOf(col);
+    const mine = col === ludoState.myColor;
+    const img = ludoSafeImg(pl.avatar);
+    el.dataset.color = col;
+    el.className = `lx-seat ${corner[1] === 'r' ? 'r' : ''} ${mine ? 'mine' : ''}`;
+    el.style.setProperty('--c', LUDO_PAL[col].main);
+    el.innerHTML = `
+      <div class="lx-ava">
+        <div class="lx-face">${img ? `<img src="${ludoEsc(img)}" alt="" loading="lazy">` : ludoAvatarSVG(col, pl.name)}</div>
+        <svg class="lx-ring" viewBox="0 0 64 64" aria-hidden="true"><rect class="tr" x="2.5" y="2.5" width="59" height="59" rx="16" pathLength="100"/><rect class="tm" x="2.5" y="2.5" width="59" height="59" rx="16" pathLength="100"/></svg>
+        <span class="lx-crowns">0/4 ♛</span>
+        <span class="lx-away" hidden>ڕۆیشت</span>
+      </div>
+      <button type="button" class="lx-die" ${mine ? 'id="ludoDiceBox" onclick="rollLudoDice()" aria-label="هەڵدانی زار"' : 'tabindex="-1" aria-hidden="true"'}>${'<i></i>'.repeat(9)}</button>
+      ${mine ? `<button type="button" class="lx-rr" id="ludoRerollBtn" onclick="useTwoDiamondsReroll()" hidden aria-label="هەڵدانەوە بە ئەڵماس"><svg viewBox="0 0 24 24" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span id="ludoRerollCost">2</span><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#38bdf8"/></svg></button>` : ''}
+      <div class="lx-nm"></div>
+      <div class="lx-q" ${mine ? 'id="ludoMyQueueTray"' : ''}></div>
+      <div class="lx-bubble"></div>`;
+    el.querySelector('.lx-nm').textContent = mine ? 'تۆ' : pl.name;
+    const im = el.querySelector('.lx-face img');
+    if (im) im.onerror = () => { im.parentNode.innerHTML = ludoAvatarSVG(col, pl.name); };
+    ludoSetDieFace(el.querySelector('.lx-die'), 6);
+    ludoSeatOf[col] = el;
+  });
+  ludoUpdateWalletPills();
+  ludoUpdateMagicBadge();
+  updateLudoHUD();
+}
+function ludoSetDieFace(die, v) {
+  if (!die) return;
+  const val = LUDO_DIE_PIPS[v] ? v : 6;
+  die.classList.toggle('one', val === 1);
+  [...die.children].forEach((p, k) => p.classList.toggle('v', LUDO_DIE_PIPS[val].includes(k)));
+}
+function ludoDieSpin(col) {
+  const el = ludoSeatOf[col];
+  const die = el && el.querySelector('.lx-die');
+  if (!die) return;
+  die.classList.remove('roll'); void die.offsetWidth; die.classList.add('roll');
+  clearInterval(ludoDieSpinTimers[col]);
+  ludoDieSpinTimers[col] = setInterval(() => ludoSetDieFace(die, 1 + Math.floor(Math.random() * 6)), 70);
+  if (window.Yari4D && typeof Yari4D.haptic === 'function') { try { Yari4D.haptic('dice'); } catch (e) {} }
+}
+function ludoDieSet(col, val, magic) {
+  clearInterval(ludoDieSpinTimers[col]);
+  const el = ludoSeatOf[col];
+  const die = el && el.querySelector('.lx-die');
+  if (!die) return;
+  ludoSetDieFace(die, val);
+  die.classList.toggle('magic', !!magic);
+}
 
-  return `<div style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;">${arrowHTML}${gridHTML}</div>`;
+// ---------- پەیامی ناوەڕاستی تەختە ----------
+function ludoToast(msg) {
+  const t = document.getElementById('ludoToast');
+  if (!t || !msg) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(ludoToastTimer);
+  ludoToastTimer = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
 function updateLudoHUD(statusMsg) {
-  const isMyTurn = (ludoState.turn === ludoState.myColor);
-  const myCol = ludoState.myColor;
-  const oppCol = isMyTurn ? (ludoState.activeColors.find(c => c !== myCol) || 'yellow') : ludoState.turn;
+  const isMyTurn = ludoState.turn === ludoState.myColor;
   const targetCrowns = ludoState.style === 'quick' ? 1 : 4;
-
-  const turnBadge = document.getElementById('ludoTurnBadge');
-  if (turnBadge) {
-    const colLabel = getColorKurdishName(ludoState.turn);
-    turnBadge.textContent = isMyTurn
-      ? `نۆرەی تۆیە (${colLabel})`
-      : `نۆرەی ${getDisplayNameForColor(ludoState.turn)} (${colLabel})`;
+  ludoState.activeColors.forEach((col) => {
+    const el = ludoSeatOf[col];
+    if (!el) return;
+    const on = !ludoState.winner && ludoState.turn === col;
+    el.classList.toggle('on', on);
+    el.classList.toggle('idle', !on);
+    el.classList.toggle('ready', on && col === ludoState.myColor && ludoState.phase === 'ROLLING' && !ludoState.isAnimating && !isProcessingOnlineQueue);
+    const home = (ludoState.tokens[col] || []).filter((s) => s === 56).length;
+    const cr = el.querySelector('.lx-crowns');
+    if (cr) cr.textContent = `${home}/${targetCrowns} ♛`;
+    const away = el.querySelector('.lx-away');
+    if (away) away.hidden = !(typeof ludoGone !== 'undefined' && ludoGone[col]);
+  });
+  renderDiceQueueTrays();
+  updateRerollButtonUI();
+  if (statusMsg) {
+    // ڕاگەیاندنە گرنگەکان لە ناوەڕاستی تەختە؛ نۆرەی یاریزانانی تر لە ڕووناکبوونی کورسییەکەیان دیارە
+    const quiet = !isMyTurn && (/^نۆرەی /.test(statusMsg) || /زاری هەڵدا/.test(statusMsg));
+    if (!quiet) ludoToast(statusMsg);
   }
-
-  const stText = document.getElementById('ludoStatusText');
-  if (stText && statusMsg) stText.textContent = statusMsg;
-
-  const oppNameEl = document.getElementById('ludoOppName');
-  if (oppNameEl && ludoPlayersByColor[oppCol]) {
-    oppNameEl.textContent = ludoPlayersByColor[oppCol].name;
+}
+function updateTimerPills() {
+  ludoTimerTickAt = performance.now();
+}
+// کاتژمێری بازنەیی بە دەوری وێنەی ئەو کەسەی نۆرەی ئەوە
+function ludoHudTick(now) {
+  const col = ludoState.turn;
+  const total = ludoState.phase === 'BURN_DECISION' ? 12 : 15;
+  ludoState.activeColors.forEach((c) => {
+    const el = ludoSeatOf[c];
+    const tm = el && el.querySelector('.tm');
+    if (!tm) return;
+    if (c !== col || ludoState.winner) { tm.style.strokeDashoffset = '100'; return; }
+    const paused = ludoState.isAnimating || isProcessingOnlineQueue;
+    const frac = paused ? 0 : Math.min(1, (now - ludoTimerTickAt) / 1000);
+    const left = Math.max(0, Math.min(total, ludoState.turnTimerSec - frac));
+    tm.style.strokeDashoffset = (100 * (1 - left / total)).toFixed(2);
+    tm.style.stroke = left > total * 0.53 ? '#4ade80' : left > total * 0.27 ? '#f6c343' : '#f43f5e';
+  });
+}
+function renderDiceQueueTrays() {
+  ludoState.activeColors.forEach((col) => {
+    const el = ludoSeatOf[col];
+    const q = el && el.querySelector('.lx-q');
+    if (!q) return;
+    const on = ludoState.turn === col && !ludoState.winner;
+    if (!on || !ludoState.diceQueue.length) { q.innerHTML = ''; return; }
+    const mine = col === ludoState.myColor;
+    q.innerHTML = ludoState.diceQueue.map((val, idx) => {
+      const sel = mine && ludoState.phase === 'MOVING' && idx === ludoState.selectedQueueIdx;
+      return mine
+        ? `<button type="button" class="lx-chip ${val === 6 ? 'six' : ''} ${sel ? 'sel' : ''}" onclick="selectQueuedDieChip(${idx})">${val}</button>`
+        : `<span class="lx-chip ${val === 6 ? 'six' : ''}">${val}</span>`;
+    }).join('');
+  });
+}
+function selectQueuedDieChip(qIdx) {
+  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'MOVING' || ludoState.isAnimating || isProcessingOnlineQueue) return;
+  if (qIdx >= 0 && qIdx < ludoState.diceQueue.length) {
+    ludoState.selectedQueueIdx = qIdx;
+    renderDiceQueueTrays();
+    updateLudoHUD(`زاری (${ludoState.diceQueue[qIdx]}) دیاریکرا — داشێک هەڵبژێرە`);
   }
-
-  const myHome = ludoState.tokens[myCol].filter(s => s === 56).length;
-  const oppHome = ludoState.tokens[oppCol].filter(s => s === 56).length;
-  const myCrownsEl = document.getElementById('ludoMyCrowns');
-  const oppCrownsEl = document.getElementById('ludoOppCrowns');
-  if (myCrownsEl) myCrownsEl.textContent = `${myHome}/${targetCrowns} 👑`;
-  if (oppCrownsEl) oppCrownsEl.textContent = `تاج: ${oppHome}/${targetCrowns} 👑`;
-
-  const panelMe = document.getElementById('ludoPanelMe');
-  const panelOpp = document.getElementById('ludoPanelOpp');
-  if (panelMe) panelMe.classList.toggle('panel-active-turn', isMyTurn);
-  if (panelOpp) panelOpp.classList.toggle('panel-active-turn', !isMyTurn);
-
-  const myDiceBox = document.getElementById('ludoDiceBox');
-  const oppDiceBox = document.getElementById('ludoOppDiceBox');
-
-  if (myDiceBox) {
-    const canRollNow = (isMyTurn && ludoState.phase === 'ROLLING' && !ludoState.isAnimating && !isProcessingOnlineQueue);
-    const displayVal = isMyTurn && ludoState.diceValue ? ludoState.diceValue : 6;
-    myDiceBox.innerHTML = get3DDicePipHTML(displayVal, canRollNow);
-    myDiceBox.style.opacity = isMyTurn ? '1' : '0.5';
-    myDiceBox.classList.toggle('dice-ready-glow', canRollNow);
+}
+function updateRerollButtonUI() {
+  const cost = getCurrentRerollDiamondCost();
+  const c = document.getElementById('ludoRerollCost');
+  if (c) c.textContent = String(cost);
+  const pay = document.getElementById('ludoBurnPay');
+  if (pay) pay.textContent = `هەڵدانەوە ${cost} 💎`;
+  const btn = document.getElementById('ludoRerollBtn');
+  if (btn) {
+    const mine = ludoState.turn === ludoState.myColor && !ludoState.winner && !ludoState.isAnimating && !isProcessingOnlineQueue;
+    btn.hidden = !(mine && ludoState.phase === 'MOVING' && ludoState.diceQueue.length > 0);
   }
+}
 
-  if (oppDiceBox) {
-    if (!isMyTurn && ludoState.diceValue) {
-      oppDiceBox.innerHTML = get3DDicePipHTML(ludoState.diceValue, false);
-    } else {
-      oppDiceBox.innerHTML = '🎲';
+// ---------- ئەڵماس و خەڵات ----------
+function ludoDiamondBalance() {
+  if (window.YariWallet) {
+    try { return Number(YariWallet.getBalance().diamonds) || 0; } catch (e) {}
+  }
+  return Number(localStorage.getItem('yk_wallet_diamonds') || 0) || 0;
+}
+function ludoUpdateWalletPills() {
+  const tag = document.getElementById('ludoPotTag');
+  if (tag) tag.textContent = ludoState.mode === 'bot' ? '' : 'خەڵات';
+  const pot = document.getElementById('ludoPotLbl');
+  if (pot) {
+    pot.textContent = ludoState.mode === 'bot'
+      ? 'ڕاهێنان'
+      : ((Number(ludoState.betAmount) || 0) * ludoState.activeColors.length).toLocaleString('en-US');
+  }
+  const dia = document.getElementById('ludoDiaLbl');
+  if (dia) dia.textContent = ludoDiamondBalance().toLocaleString('en-US');
+}
+// پێشتر ئەڵماس و زێڕ دوو جار کەم دەکرانەوە (جارێک لە localStorage و جارێکیش لە ناو YariWallet)
+function deductPlayerDiamonds(amount) {
+  const cost = Number(amount) || 0;
+  let ok = false;
+  if (window.YariWallet && typeof YariWallet.spendDiamonds === 'function') {
+    ok = YariWallet.spendDiamonds(cost);
+  } else {
+    const cur = Number(localStorage.getItem('yk_wallet_diamonds') || 0);
+    if (cur >= cost) { localStorage.setItem('yk_wallet_diamonds', String(cur - cost)); ok = true; }
+  }
+  ludoUpdateWalletPills();
+  if (ok) ludoFloatDiamonds(cost);
+  return ok;
+}
+function deductMatchBetGold(betAmount) {
+  const amount = Number(betAmount) || 0;
+  if (amount <= 0) return;
+  if (window.YariWallet && typeof YariWallet.spendGold === 'function') {
+    YariWallet.spendGold(amount);
+  } else {
+    const cur = Number(localStorage.getItem('yk_wallet_gold') || 0);
+    localStorage.setItem('yk_wallet_gold', String(Math.max(0, cur - amount)));
+  }
+}
+function awardMatchGoldPrize(iWon) {
+  // یاری دژی بۆت ڕاهێنانە: پێشتر بە هەڵە ٥٠٠ زێڕی بە براوە دەدا
+  if (!iWon || ludoState.mode === 'bot' || !isLudoOnline) return 0;
+  const bet = Number(ludoState.betAmount) || 0;
+  const prize = bet * ludoState.activeColors.length;
+  if (prize <= 0) return 0;
+  if (window.YariWallet && typeof YariWallet.addGold === 'function') {
+    YariWallet.addGold(prize);
+  } else {
+    const cur = Number(localStorage.getItem('yk_wallet_gold') || 0);
+    localStorage.setItem('yk_wallet_gold', String(cur + prize));
+  }
+  return prize;
+}
+function ludoFloatDiamonds(n) {
+  const src = document.getElementById('ludoDiaLbl');
+  if (!src || !n) return;
+  const r = src.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'lx-float';
+  f.textContent = `−${Number(n).toLocaleString('en-US')} 💎`;
+  f.style.left = `${r.left}px`;
+  f.style.top = `${r.bottom + 4}px`;
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 1200);
+}
+
+// ---------- زاری جادوویی: ٥٠٠ ئەڵماس، تەنها ٣ جار لە هەر یارییەکدا ----------
+function ludoMagicLeft() {
+  return LUDO_MAGIC_MAX - (Number(ludoState.magicUsed) || 0);
+}
+function ludoUpdateMagicBadge() {
+  const left = ludoMagicLeft();
+  const enabled = ludoState.magicDiceEnabled !== false;
+  const btn = document.getElementById('ludoMagicBtn');
+  const badge = document.getElementById('ludoMagicLeft');
+  if (btn) btn.classList.toggle('locked', !enabled || left <= 0);
+  if (badge) {
+    badge.innerHTML = enabled && left > 0
+      ? String(left)
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#fff" stroke="none"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+  }
+  const cap = document.getElementById('ludoMagicCap');
+  if (cap) cap.innerHTML = `ژمارەی زارەکەت هەڵبژێرە: هەر جارێک <b>${LUDO_MAGIC_COST} 💎</b>، ${Math.max(0, left)} جاری ماوە`;
+}
+function toggleMagicDicePickerPopup() {
+  const picker = document.getElementById('magicDicePicker');
+  document.getElementById('iceReactionsPopup')?.classList.add('hidden');
+  if (ludoState.magicDiceEnabled === false) {
+    picker?.classList.add('hidden');
+    ludoToast('زاری جادوویی لەم یارییەدا چالاک نەکراوە');
+    return;
+  }
+  if (ludoMagicLeft() <= 0) {
+    picker?.classList.add('hidden');
+    ludoToast('زاری جادوویی قوفڵە: ٣ جار بەکارت هێنا');
+    return;
+  }
+  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'ROLLING' || ludoState.isAnimating || isProcessingOnlineQueue) {
+    picker?.classList.add('hidden');
+    ludoToast('زاری جادوویی تەنها کاتی هەڵدانی زارەکەی خۆت');
+    return;
+  }
+  ludoUpdateMagicBadge();
+  picker?.classList.toggle('hidden');
+}
+function useMagicDiceNumber(chosenNum) {
+  document.getElementById('magicDicePicker')?.classList.add('hidden');
+  if (ludoState.isAnimating || ludoState.winner || isProcessingOnlineQueue) return;
+  if (ludoState.turn !== ludoState.myColor || ludoState.phase !== 'ROLLING') return;
+  if (ludoState.magicDiceEnabled === false || ludoMagicLeft() <= 0) { ludoUpdateMagicBadge(); return; }
+  if (!deductPlayerDiamonds(LUDO_MAGIC_COST)) {
+    if (typeof openLudoInfoModal === 'function') {
+      openLudoInfoModal('💎 ئەڵماست بەش ناکات', `بۆ زاری جادوویی پێویستت بە ${LUDO_MAGIC_COST} ئەڵماس هەیە.`);
     }
-    oppDiceBox.style.opacity = !isMyTurn ? '1' : '0.55';
+    return;
   }
+  ludoState.magicUsed = (Number(ludoState.magicUsed) || 0) + 1;
+  ludoUpdateMagicBadge();
+  if (ludoMagicLeft() <= 0) setTimeout(() => ludoToast('زاری جادوویی قوفڵ کرا'), 1900);
+  const val = Math.max(1, Math.min(6, Number(chosenNum) || 6));
+  performLocalDiceRoll(ludoState.myColor, val, LUDO_MAGIC_COST, 'magic');
 }
 
+// ---------- ئیمۆجی و پەیام ----------
+function ludoSeatBubble(col, text) {
+  const el = ludoSeatOf[col];
+  const b = el && el.querySelector('.lx-bubble');
+  if (!b) return;
+  b.textContent = String(text || '').slice(0, 40);
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.remove('show'), 2400);
+}
 function showSpeechBubble(targetId, text) {
-  const el = document.getElementById(targetId);
-  if (!el) return;
-  el.textContent = text;
-  el.classList.add('show');
-  clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  if (targetId === 'ludoMyBubble') ludoSeatBubble(ludoState.myColor, text);
+  else ludoSeatBubble(ludoState.activeColors.find((c) => c !== ludoState.myColor) || ludoState.turn, text);
 }
-
 function sendLudoQuickReaction(txt) {
-  showSpeechBubble('ludoMyBubble', txt);
+  ludoSeatBubble(ludoState.myColor, txt);
   playLudoSfx('hop');
   if (isLudoOnline && ludoRoomRef) {
     const aid = makeOnlineActionId();
     lastProcessedActionId = aid;
-    ludoRoomRef.update({
-      lastAction: { id: aid, type: 'reaction', by: ludoMySeat, text: txt }
-    });
+    ludoRoomRef.update({ lastAction: { id: aid, type: 'reaction', by: ludoMySeat, text: String(txt).slice(0, 40) } });
+  } else if (ludoState.mode === 'bot' && Math.random() < 0.6) {
+    const bots = ludoState.activeColors.filter((c) => c !== ludoState.myColor);
+    setTimeout(() => ludoSeatBubble(bots[Math.floor(Math.random() * bots.length)], ['😂', '👍', '🔥', '😎'][Math.floor(Math.random() * 4)]), 1300);
   }
 }
 
-function awardMatchGoldPrize(iWon) {
-  const bet = Number(ludoState.betAmount) || 500;
-  if (!iWon) return 0;
-
-  const prize = bet * ludoState.activeColors.length;
-  let curGold = Number(
-    localStorage.getItem('yk_wallet_gold') ||
-    localStorage.getItem('yk_gold') ||
-    localStorage.getItem('yk_player_gold') ||
-    0
-  );
-  if (window.YariWallet && YariWallet.gold !== undefined) {
-    curGold = Number(YariWallet.gold);
-  }
-  const nextGold = curGold + prize;
-  localStorage.setItem('yk_wallet_gold', String(nextGold));
-  localStorage.setItem('yk_gold', String(nextGold));
-  localStorage.setItem('yk_player_gold', String(nextGold));
-
-  if (window.YariWallet) {
-    if (typeof YariWallet.addGold === 'function') {
-      YariWallet.addGold(prize);
-    } else {
-      YariWallet.gold = nextGold;
-    }
-  }
-
-  const uid = localStorage.getItem('yk_player_uid');
-  const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
-  if (db && uid) {
-    db.ref(`players/${uid}/gold`).set(nextGold);
-  }
-  return prize;
-}
-
+// ---------- کۆتایی یاری ----------
 function showLudoWinModal(iWon) {
   const modal = document.getElementById('ludoWinModal');
   const icon = document.getElementById('ludoWinIcon');
   const title = document.getElementById('ludoWinTitle');
   const desc = document.getElementById('ludoWinDesc');
-  if (!modal) return;
-
+  if (!modal || !modal.classList.contains('hidden')) return;
   playLudoSfx('home');
   const prize = awardMatchGoldPrize(iWon);
-
+  ludoUpdateWalletPills();
   if (icon) icon.textContent = iWon ? '🏆' : '⚔️';
   if (title) title.textContent = iWon ? 'پیرۆزە پاڵەوان!' : 'کۆتایی یاری';
   if (desc) {
+    const winner = ludoState.winner && ludoState.winner !== ludoState.myColor ? getDisplayNameForColor(ludoState.winner) : 'ڕکابەر';
     desc.textContent = iWon
-      ? `یارییەکەت بردەوە و بڕی +${prize.toLocaleString('en-US')} گۆڵدت وەرگرت! 🪙`
-      : `ڕکابەر یارییەکەی بردەوە. هەوڵ بدەرەوە لە دەستی داهاتوودا!`;
+      ? (prize > 0 ? `یارییەکەت بردەوە و +${prize.toLocaleString('en-US')} زێڕت وەرگرت!` : 'هەر چوار داشەکەت گەیشتنە ماڵەوە!')
+      : `${winner} یارییەکەی بردەوە. لە دەستی داهاتوودا هەوڵ بدەرەوە!`;
   }
   modal.classList.remove('hidden');
 }
-
 function closeLudoWinModal() {
   document.getElementById('ludoWinModal')?.classList.add('hidden');
-  if (isLudoOnline && window.YariOnline) {
-    YariOnline.leaveRoom();
-  }
-  if (typeof backToLudoLobby === 'function') {
-    backToLudoLobby();
-  }
+  if (isLudoOnline && window.YariOnline) YariOnline.leaveRoom();
+  if (typeof backToLudoLobby === 'function') backToLudoLobby();
 }
 
 function loadSavedMatchConfig() {
@@ -2974,177 +2385,207 @@ function createInitialTokensMap() {
   };
 }
 
-let poolMatchNameTimer = null;
+// ============================================================================
+// ٨. ئۆنڵاین: گەڕانی خێرا، ژووری تایبەت بە کۆد و ئامادەبوونی یاریزانان
+// ============================================================================
+let ludoGone = {};       // ڕەنگی ئەو یاریزانانەی ڕۆیشتوون یان پەیوەندییان پچڕاوە
+let ludoPres = null;
+let ludoRoomBase = '';
+let ludoPriv = null;
 
-function showPoolMatchmakingScreen() {
-  const overlay = document.getElementById('ludoMatchmakingOverlay');
-  if (!overlay) return;
-
-  const me = (window.YariOnline && typeof YariOnline.getPlayer === 'function')
-    ? YariOnline.getPlayer()
-    : {
-        name: localStorage.getItem('yk_player_name') || 'تۆ',
-        avatar: localStorage.getItem('yk_player_avatar') || 'images.png/controller.png'
-      };
-
-  const myAv = document.getElementById('poolMyAvatar');
-  const myNm = document.getElementById('poolMyName');
-  const prizeEl = document.getElementById('poolMatchPrizeTxt');
-  const reel = document.getElementById('poolOppReel');
-  const oppNm = document.getElementById('poolOppName');
-  const statusEl = document.getElementById('poolMatchStatusTxt');
-
-  const bet = Number(ludoState.betAmount) || 500;
-  const playersCount = (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2;
-  if (prizeEl) prizeEl.textContent = (bet * playersCount).toLocaleString('en-US');
-  if (myAv) myAv.src = me.avatar || 'images.png/controller.png';
-  if (myNm) myNm.textContent = me.name || 'تۆ';
-  if (statusEl) statusEl.textContent = '🔍 بەدوای ڕکابەرێکدا دەگەڕێت...';
-
-  const fakeIcons = ['👑', '🦁', '🦅', '🔥', '🎯', '👑', '🦁', '🦅'];
-  const fakeNames = ['کوردۆ', 'شێرکۆ', 'ئاریان', 'ژیار', 'ڕێبین', 'کاروان', 'سۆران', 'هەڵۆ'];
-
-  if (reel) {
-    reel.classList.add('spinning');
-    reel.innerHTML = fakeIcons.map(ic => `<div class="pool-opp-reel-item">${ic}</div>`).join('');
-  }
-
-  clearInterval(poolMatchNameTimer);
-  let nameIdx = 0;
-  poolMatchNameTimer = setInterval(() => {
-    if (oppNm) oppNm.textContent = fakeNames[nameIdx % fakeNames.length];
-    nameIdx++;
-  }, 110);
-
-  overlay.classList.remove('hidden');
+function ludoDb() {
+  return window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
+}
+function ludoColorOfSeat(seat) {
+  if (ludoState.activeColors.length === 4) return ['red', 'green', 'yellow', 'blue'][Number(seat) % 4];
+  return Number(seat) === 0 ? 'red' : 'yellow';
+}
+function ludoBetLevels() {
+  return (typeof LUDO_BET_LEVELS !== 'undefined' && Array.isArray(LUDO_BET_LEVELS)) ? LUDO_BET_LEVELS : [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+}
+function ludoValidCfg(c, fallback) {
+  const f = fallback || {};
+  const style = c && c.style === 'classic' ? 'classic' : (c && c.style === 'arrow' ? 'arrow' : (f.style || 'arrow'));
+  const n = c && Number(c.n) === 4 ? 4 : (c && Number(c.n) === 2 ? 2 : (f.n || 2));
+  const bet = c && ludoBetLevels().includes(Number(c.bet)) ? Number(c.bet) : (f.bet || 500);
+  return { style, n, bet };
+}
+function ludoQuickKey(style, n) {
+  return `ludo_${style === 'classic' ? 'classic' : 'arrow'}_${n === 4 ? 4 : 2}p`;
 }
 
-function cancelPoolMatchmaking() {
-  clearInterval(poolMatchNameTimer);
-  document.getElementById('ludoMatchmakingOverlay')?.classList.add('hidden');
-
-  if (window.YariOnline) {
-    if (typeof YariOnline.leaveRoom === 'function') YariOnline.leaveRoom();
-    if (typeof YariOnline.closeLobby === 'function') YariOnline.closeLobby();
-  }
-
-  // داخستنی هەر پەنجەرەیەکی شاراوەی لۆبی
-  document.querySelectorAll('button').forEach(b => {
-    if (b.textContent.trim() === '✕' || b.textContent.trim() === '×') {
-      const parentTxt = b.parentElement ? b.parentElement.textContent : '';
-      if (parentTxt.includes('یاری ئۆنڵاین')) b.click();
-    }
-  });
-
-  document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden-screen');
-}
-
+// گەڕانی خێرا: هەموو ئەوانەی هەمان شێواز و ژمارەی یاریزانیان هەیە پێکەوە دەگەڕێن؛
+// ئەگەر گرەوی ژوورێک لە هی تۆ کەمتر بێت دەچیتە ناوی و بە گرەوی ئەو ژوورە یاری دەکەیت
 function openLudoOnlineLobby(autoQuickMatch = false) {
   if (!window.YariOnline) {
-    if (typeof openLudoInfoModal === 'function') {
-      openLudoInfoModal('🌍 یاری ئۆنڵاین', 'سێرڤەری ئۆنڵاین ئامادەیە؛ تکایە پەڕەکە نوێ بکەرەوە.');
-    }
+    if (typeof openLudoInfoModal === 'function') openLudoInfoModal('🌍 یاری ئۆنڵاین', 'سێرڤەری ئۆنڵاین ئامادە نییە؛ تکایە پەڕەکە نوێ بکەرەوە.');
     return;
   }
-
+  if (!autoQuickMatch) { openLudoPrivateSheet(); return; }
   loadSavedMatchConfig();
-  if (autoQuickMatch) {
-    showPoolMatchmakingScreen();
-  }
-
-  const pCount = (window.ludoMatchConfig && window.ludoMatchConfig.players) || 2;
-  const roomCategory = autoQuickMatch
-    ? `ludo_${ludoState.style}_${ludoState.playerCount}p_${ludoState.betAmount}`
-    : `ludo_priv_${ludoState.betAmount}`;
-
+  const n = ludoState.playerCount === 4 ? 4 : 2;
+  const style = ludoState.style === 'classic' ? 'classic' : 'arrow';
+  const myBet = ludoBetLevels().includes(Number(ludoState.betAmount)) ? Number(ludoState.betAmount) : 500;
+  const key = ludoQuickKey(style, n);
+  let started = false;
   YariOnline.openLobby({
-    gameType: roomCategory,
+    gameType: key,
     gameTitle: 'لودۆی شاهانە',
-    maxPlayers: pCount,
-    initialState: { started: false },
-    onGameStart: ({ roomCode, isHost, mySeat, players }) => {
-      clearInterval(poolMatchNameTimer);
-      const overlay = document.getElementById('ludoMatchmakingOverlay');
-
-      if (overlay && !overlay.classList.contains('hidden')) {
-        const opp = (Array.isArray(players) ? players : []).find(p => p.seat !== mySeat) || { name: 'ڕکابەر', avatar: '' };
-        const reel = document.getElementById('poolOppReel');
-        const oppNm = document.getElementById('poolOppName');
-        const statusEl = document.getElementById('poolMatchStatusTxt');
-
-        if (reel) {
-          reel.classList.remove('spinning');
-          reel.innerHTML = opp.avatar
-            ? `<div class="pool-opp-reel-item"><img src="${opp.avatar}" onerror="this.src='images.png/controller.png'" alt=""></div>`
-            : `<div class="pool-opp-reel-item">👑</div>`;
-        }
-        if (oppNm) oppNm.textContent = opp.name || 'ڕکابەر';
-        if (statusEl) statusEl.textContent = '🔥 ڕکابەر دۆزرایەوە! یاری دەستپێدەکات...';
-        playLudoSfx('six');
-
-        setTimeout(() => {
-          overlay.classList.add('hidden');
-          startLudoOnlineSession(roomCode, isHost, mySeat, players, roomCategory);
-        }, 850);
-      } else {
-        startLudoOnlineSession(roomCode, isHost, mySeat, players, roomCategory);
-      }
+    maxPlayers: n,
+    initialState: { started: false, cfg: { style, n, bet: myBet } },
+    accept: (room) => {
+      const c = room && room.state && room.state.cfg;
+      return !!c && Number(c.n) === n && c.style === style && Number(c.bet) > 0 && Number(c.bet) <= myBet;
     },
-    onOpponentLeft: (opp) => {
-      if (isLudoOnline && !ludoState.winner) {
-        ludoState.winner = ludoState.myColor;
-        clearInterval(ludoTurnInterval);
-        updateLudoHUD(`🏆 ${opp?.name || 'ڕکابەر'} لە یارییەکە دەرچوو — تۆ بردتەوە!`);
-        showLudoWinModal(true);
-      }
+    botAfter: 25,
+    botLabel: 'یاری لەگەڵ بۆت',
+    onBot: () => { if (!started && typeof startLudoOfflineBotSession === 'function') startLudoOfflineBotSession(); },
+    onGameStart: (info) => {
+      started = true;
+      const cfg = ludoValidCfg(info && info.state && info.state.cfg, { style, n, bet: myBet });
+      startLudoOnlineSession(info.roomCode, info.isHost, info.mySeat, info.players, key, cfg);
+      if (cfg.bet !== myBet) setTimeout(() => ludoToast(`مێزی یاری: گرەو ${cfg.bet.toLocaleString('en-US')}`), 1400);
+    },
+    onCancel: () => {
+      if (!started) document.getElementById('ludoVisualModeScreen')?.classList.remove('hidden-screen');
+    },
+    onOpponentLeft: () => {}
+  });
+}
+
+// ---------- ژووری تایبەت بە کۆدی ٦ ژمارەیی ----------
+function ludoPrivUI(mode, code, status) {
+  const home = document.getElementById('ludoPrivHome');
+  const wait = document.getElementById('ludoPrivWait');
+  if (home) home.classList.toggle('hidden', mode !== 'home');
+  if (wait) wait.classList.toggle('hidden', mode !== 'wait');
+  if (code !== undefined) { const c = document.getElementById('ludoPrivCode'); if (c) c.textContent = code; }
+  if (status !== undefined) { const s = document.getElementById('ludoPrivStatus'); if (s) s.textContent = status; }
+}
+function openLudoPrivateSheet() {
+  const cfg = window.ludoMatchConfig || {};
+  const info = document.getElementById('ludoPrivInfo');
+  if (info) {
+    const bet = cfg.betAmount || 500;
+    info.textContent = `${cfg.style === 'classic' ? 'کلاسیک' : 'تیر'} • ${cfg.players === 4 ? '٤' : '٢'} یاریزان • گرەو ${Number(bet).toLocaleString('en-US')}`;
+  }
+  const inp = document.getElementById('ludoPrivInput');
+  if (inp) inp.value = '';
+  const names = document.getElementById('ludoPrivNames');
+  if (names) names.textContent = '';
+  ludoPrivUI('home');
+  document.getElementById('ludoPrivSheet')?.classList.remove('hidden');
+}
+function ludoHasGold(amount) {
+  let gold = 0;
+  try { gold = window.YariWallet ? Number(YariWallet.getBalance().gold) : Number(localStorage.getItem('yk_wallet_gold') || 0); } catch (e) {}
+  if (gold >= amount) return true;
+  if (typeof openLudoInfoModal === 'function') openLudoInfoModal('زێڕت بەش ناکات', `بۆ ئەم مێزە پێویستت بە ${Number(amount).toLocaleString('en-US')} زێڕ هەیە.`);
+  return false;
+}
+async function ludoCreatePrivate() {
+  if (!window.YariOnline || !ludoDb() || ludoPriv) return;
+  const mc = window.ludoMatchConfig || {};
+  const cfg = ludoValidCfg({ style: mc.style, n: mc.players, bet: mc.betAmount });
+  if (!ludoHasGold(cfg.bet)) return;
+  ludoPriv = { cfg };
+  ludoPrivUI('wait', '······', 'دروستکردنی ژوور...');
+  try {
+    const res = await YariOnline.createRoom('ludo_private', cfg.n, { started: false, cfg });
+    if (!ludoPriv) return;
+    ludoPriv.code = res.code;
+    ludoPrivUI('wait', res.code, cfg.n === 4 ? 'کۆدەکە بنێرە بۆ ٣ هاوڕێکەت' : 'کۆدەکە بنێرە بۆ هاوڕێکەت');
+    ludoWatchPrivate(res.code, true);
+  } catch (e) {
+    ludoPriv = null;
+    ludoPrivUI('home');
+    ludoToast('دروستکردنی ژوور سەرکەوتوو نەبوو');
+  }
+}
+async function ludoJoinPrivate() {
+  if (!window.YariOnline || !ludoDb() || ludoPriv) return;
+  const code = String(document.getElementById('ludoPrivInput')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { ludoToast('کۆدەکە ٦ ژمارەیە'); return; }
+  try {
+    const snap = await ludoDb().ref(`rooms/ludo_private/${code}`).once('value');
+    const room = snap.val();
+    if (!room || room.status !== 'waiting') { ludoToast('ئەم ژوورە نەدۆزرایەوە یان دەستی پێکردووە'); return; }
+    const cfg = ludoValidCfg(room.state && room.state.cfg);
+    if (!ludoHasGold(cfg.bet)) return;
+    ludoPriv = { code, cfg };
+    await YariOnline.joinRoom('ludo_private', code);
+    ludoPrivUI('wait', code, 'چاوەڕێی هاوڕێکانت...');
+    ludoWatchPrivate(code, false);
+  } catch (e) {
+    ludoPriv = null;
+    ludoToast((e && e.message) || 'چوونە ژوورەوە سەرکەوتوو نەبوو');
+  }
+}
+function ludoWatchPrivate(code, isHost) {
+  const ref = ludoDb().ref(`rooms/ludo_private/${code}`);
+  const p = ludoPriv;
+  p.ref = ref;
+  p.cb = ref.on('value', (snap) => {
+    if (ludoPriv !== p || p.started) return;
+    const room = snap.val();
+    if (!room) { ludoPrivUI('wait', code, 'ژوورەکە داخرا'); return; }
+    const cfg = ludoValidCfg(room.state && room.state.cfg, p.cfg);
+    const list = Object.values(room.players || {}).filter((x) => x && typeof x.seat === 'number').sort((a, b) => a.seat - b.seat);
+    if (isHost && room.status === 'waiting' && list.length >= cfg.n) YariOnline.startMatch();
+    const names = document.getElementById('ludoPrivNames');
+    if (names) {
+      names.textContent = '';
+      list.forEach((x) => { const s = document.createElement('span'); s.textContent = x.name || 'یاریزان'; names.appendChild(s); });
+    }
+    if (room.status === 'playing') {
+      p.started = true;
+      ref.off('value', p.cb);
+      document.getElementById('ludoPrivSheet')?.classList.add('hidden');
+      const me = YariOnline.getPlayer();
+      const mine = list.find((x) => x.uid === me.uid) || { seat: isHost ? 0 : 1 };
+      ludoPriv = null;
+      startLudoOnlineSession(code, isHost, mine.seat, list, 'ludo_private', cfg);
+    } else {
+      ludoPrivUI('wait', code, `${list.length} لە ${cfg.n} یاریزان ئامادەن`);
     }
   });
-
-  if (autoQuickMatch) {
-    let tries = 0;
-    const autoClickQuick = () => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const quickBtn = btns.find(b =>
-        b.offsetParent !== null &&
-        (b.textContent.includes('Quick Match') || b.textContent.includes('یاری خێرا'))
-      );
-      if (quickBtn) {
-        quickBtn.click();
-      } else if (tries < 20) {
-        tries++;
-        setTimeout(autoClickQuick, 30);
-      }
-    };
-    requestAnimationFrame(autoClickQuick);
-  }
 }
+function ludoCancelPrivate() {
+  if (ludoPriv && !ludoPriv.started) {
+    if (ludoPriv.ref && ludoPriv.cb) ludoPriv.ref.off('value', ludoPriv.cb);
+    if (window.YariOnline) YariOnline.leaveRoom();
+  }
+  ludoPriv = null;
+  document.getElementById('ludoPrivSheet')?.classList.add('hidden');
+}
+function ludoCopyCode() {
+  const code = document.getElementById('ludoPrivCode')?.textContent || '';
+  if (navigator.clipboard && /^\d{6}$/.test(code)) navigator.clipboard.writeText(code).then(() => ludoToast('کۆدەکە کۆپی کرا')).catch(() => {});
+}
+
 function assignSeatsAndColors(playerCount, mySeat, playersList) {
-  if (playerCount === 4) {
-    ludoState.activeColors = ['red', 'green', 'yellow', 'blue'];
-    const seatMap = ['red', 'green', 'yellow', 'blue'];
-    ludoState.myColor = seatMap[mySeat % 4];
-    ludoPlayersByColor = {};
-    (playersList || []).forEach(p => {
-      const col = seatMap[p.seat % 4];
-      ludoPlayersByColor[col] = { name: p.name || 'یاریزان', avatar: p.avatar || '', seat: p.seat };
-    });
-  } else {
-    ludoState.activeColors = ['red', 'yellow'];
-    ludoState.myColor = (mySeat === 0) ? 'red' : 'yellow';
-    ludoPlayersByColor = {};
-    (playersList || []).forEach(p => {
-      const col = (p.seat === 0) ? 'red' : 'yellow';
-      ludoPlayersByColor[col] = { name: p.name || 'هاوڕێ', avatar: p.avatar || '', seat: p.seat };
-    });
-  }
+  const four = playerCount === 4;
+  ludoState.activeColors = four ? ['red', 'green', 'yellow', 'blue'] : ['red', 'yellow'];
+  ludoState.myColor = ludoColorOfSeat(mySeat);
+  ludoPlayersByColor = {};
+  (playersList || []).forEach((p) => {
+    if (!p || typeof p.seat !== 'number') return;
+    ludoPlayersByColor[ludoColorOfSeat(p.seat)] = { name: p.name || 'یاریزان', avatar: p.avatar || '', seat: p.seat };
+  });
 }
 
-function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
+function startLudoOnlineSession(roomCode, isHost, mySeat, players, category, cfg) {
   loadSavedMatchConfig();
+  if (cfg) {
+    ludoState.style = cfg.style;
+    ludoState.playerCount = cfg.n;
+    ludoState.betAmount = cfg.bet;
+  }
+  ludoRoomBase = `rooms/${category || 'ludo'}/${roomCode}`;
 
-  if (deductedRoomCode !== roomCode) {
+  if (deductedRoomCode !== ludoRoomBase) {
     deductMatchBetGold(ludoState.betAmount);
-    deductedRoomCode = roomCode;
+    deductedRoomCode = ludoRoomBase;
   }
 
   window.isLudoOnline = true;
@@ -3159,18 +2600,17 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   clearTimeout(queueWatchdogTimer);
   clearTimeout(animUnlockWatchdog);
   window.activeAnimatingTokenKey = null;
+  flushAllPendingTweens();
 
-  const totalPlayers = (Array.isArray(players) && players.length > 2) ? 4 : ludoState.playerCount;
+  const list = Array.isArray(players) ? players : [];
+  const totalPlayers = cfg ? cfg.n : (list.length > 2 ? 4 : ludoState.playerCount);
   ludoState.playerCount = totalPlayers;
-  assignSeatsAndColors(totalPlayers, mySeat, Array.isArray(players) ? players : []);
-
-  const me = YariOnline.getPlayer();
-  const opp = (Array.isArray(players) ? players : []).find(p => p.seat !== mySeat) || { name: 'هاوڕێ', avatar: '' };
+  assignSeatsAndColors(totalPlayers, mySeat, list);
+  const opp = list.find((p) => p.seat !== mySeat) || { name: 'هاوڕێ' };
   ludoOppDisplayName = opp.name || 'هاوڕێ';
 
   const d6Start = pickRandomDynamicTileIndex();
   const rkStart = pickRandomDynamicTileIndex([d6Start]);
-
   ludoState.mode = 'online';
   ludoState.turn = 'red';
   ludoState.phase = 'ROLLING';
@@ -3180,7 +2620,8 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   ludoState.consecutiveSixes = 0;
   ludoState.bonusRolls = 0;
   ludoState.rerollCount = 0;
-  updateRerollButtonUI();
+  ludoState.magicUsed = 0;
+  ludoState.arrowReroll = false;
   ludoState.diceRolled = false;
   ludoState.isAnimating = false;
   ludoState.dynamicTiles = { diceSixIdx: d6Start, rocketIdx: rkStart };
@@ -3188,33 +2629,19 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
   ludoState.tokens = createInitialTokensMap();
   ludoState.hasCaptured = { red: false, green: false, yellow: false, blue: false };
   ludoState.winner = null;
+  ludoGone = {};
 
   document.getElementById('ludoVisualModeScreen')?.classList.add('hidden-screen');
-
-  const myNameEl = document.getElementById('ludoMyName');
-  const oppNameEl = document.getElementById('ludoOppName');
-  const myPanelAv = document.getElementById('ludoPanelMe');
-  const oppPanelAv = document.getElementById('ludoPanelOpp');
-
-  if (myNameEl) myNameEl.textContent = `${me.name} (${getColorKurdishName(ludoState.myColor)})`;
-  if (oppNameEl) oppNameEl.textContent = `${ludoOppDisplayName}`;
-  if (myPanelAv) myPanelAv.innerHTML = me.avatar ? `<img src="${me.avatar}" alt="">` : '🔥';
-  if (oppPanelAv) oppPanelAv.innerHTML = opp.avatar ? `<img src="${opp.avatar}" alt="">` : '👑';
-
   initLudoPixi();
   refreshBoardOverlay();
-  renderDynamicSpecialTiles();
-  renderDiceQueueTrays();
-  renderLudoTokens();
+  renderLudoSeats();
   startLudoTurnTimer();
-  updateLudoHUD(ludoState.turn === ludoState.myColor ? 'نۆرەی تۆیە — زارەکە هەڵبدە 🎲' : `نۆرەی ${getDisplayNameForColor(ludoState.turn)}ـە...`);
+  updateLudoHUD(ludoState.turn === ludoState.myColor ? 'نۆرەی تۆیە — زارەکە هەڵبدە' : '');
 
-  if (ludoRoomRef && ludoRoomListener) {
-    ludoRoomRef.off('value', ludoRoomListener);
-  }
-  const db = window.ykDB || (window.firebase && firebase.apps && firebase.apps.length ? firebase.database() : null);
+  if (ludoRoomRef && ludoRoomListener) ludoRoomRef.off('value', ludoRoomListener);
+  const db = ludoDb();
   if (!db) return;
-  ludoRoomRef = db.ref(`rooms/ludo/${roomCode}/state`);
+  ludoRoomRef = db.ref(`${ludoRoomBase}/state`);
 
   if (isHost) {
     const startAid = makeOnlineActionId();
@@ -3238,32 +2665,90 @@ function startLudoOnlineSession(roomCode, isHost, mySeat, players) {
     });
   }
 
-  ludoRoomListener = ludoRoomRef.on('value', snap => {
+  ludoRoomListener = ludoRoomRef.on('value', (snap) => {
     const st = snap.val();
     if (!st || !st.tokens) return;
-
     if (!isHost) {
-      let needBoardRedraw = false;
-      if (st.style && st.style !== ludoState.style) {
-        ludoState.style = st.style;
-        needBoardRedraw = true;
-      }
-      if (st.betAmount !== undefined) {
-        ludoState.betAmount = Number(st.betAmount) || 500;
-      }
-      if (st.playerCount && st.playerCount !== ludoState.activeColors.length) {
+      let redraw = false;
+      if (st.style && st.style !== ludoState.style) { ludoState.style = st.style === 'classic' ? 'classic' : 'arrow'; redraw = true; }
+      if (st.betAmount !== undefined) ludoState.betAmount = Number(st.betAmount) || ludoState.betAmount;
+      if (st.playerCount && Number(st.playerCount) !== ludoState.activeColors.length) {
         ludoState.playerCount = Number(st.playerCount) === 4 ? 4 : 2;
-        assignSeatsAndColors(ludoState.playerCount, ludoMySeat, Array.isArray(players) ? players : []);
-        needBoardRedraw = true;
+        assignSeatsAndColors(ludoState.playerCount, ludoMySeat, list);
+        redraw = true;
       }
-      if (needBoardRedraw) {
-        refreshBoardOverlay();
-        renderDynamicSpecialTiles();
-      }
+      if (redraw) { refreshBoardOverlay(); renderLudoSeats(); }
     }
-
     applyOnlineLudoSnapshot(st);
   });
+  ludoPresenceStart();
+}
+
+// ---------- ئامادەبوون: کێ لە یارییەکەدایە و کێ ڕۆیشتووە ----------
+function ludoPresenceStop() {
+  if (ludoPres) clearInterval(ludoPres.timer);
+  ludoPres = null;
+}
+function ludoPresenceStart() {
+  ludoPresenceStop();
+  const db = ludoDb();
+  if (!db || !window.YariOnline) return;
+  if (YariOnline.stopHeartbeatLoops) YariOnline.stopHeartbeatLoops();
+  const me = YariOnline.getPlayer();
+  const pref = db.ref(`${ludoRoomBase}/players/${me.uid}`);
+  pref.update({ online: true, lastSeen: Date.now() }).catch(() => {});
+  try { pref.child('online').onDisconnect().set(false); } catch (e) {}
+  ludoPres = { base: ludoRoomBase, uid: me.uid, seen: {}, alone: false, timer: null };
+  ludoPres.timer = setInterval(ludoPresenceTick, 4000);
+  ludoPresenceTick();
+}
+function ludoPresenceTick() {
+  const o = ludoPres;
+  const db = ludoDb();
+  if (!o || !db || !isLudoOnline) return;
+  db.ref(`${o.base}/players/${o.uid}`).update({ online: true, lastSeen: Date.now() }).catch(() => {});
+  db.ref(`${o.base}/players`).once('value').then((snap) => {
+    if (ludoPres !== o || !isLudoOnline) return;
+    const ps = Object.values(snap.val() || {});
+    const now = Date.now();
+    const gone = {};
+    ps.forEach((p) => {
+      if (!p || p.uid === o.uid || typeof p.seat !== 'number') return;
+      const col = ludoColorOfSeat(p.seat);
+      const rec = o.seen[p.uid] || (o.seen[p.uid] = { v: p.lastSeen, at: now });
+      if (rec.v !== p.lastSeen) { rec.v = p.lastSeen; rec.at = now; }
+      if (p.online === false || now - rec.at > 20000) gone[col] = true;
+    });
+    ludoState.activeColors.forEach((c) => {
+      if (c !== ludoState.myColor && !ps.some((p) => p && typeof p.seat === 'number' && ludoColorOfSeat(p.seat) === c)) gone[c] = true;
+    });
+    const changed = JSON.stringify(gone) !== JSON.stringify(ludoGone);
+    ludoGone = gone;
+    const others = ludoState.activeColors.filter((c) => c !== ludoState.myColor);
+    const alone = others.length > 0 && others.every((c) => gone[c]);
+    if (alone !== o.alone) {
+      o.alone = alone;
+      const root = db.ref(o.base);
+      try {
+        if (alone) root.onDisconnect().remove();
+        else { root.onDisconnect().cancel(); db.ref(`${o.base}/players/${o.uid}/online`).onDisconnect().set(false); }
+      } catch (e) {}
+    }
+    if (changed) updateLudoHUD();
+    if (alone && !ludoState.winner) {
+      ludoState.winner = ludoState.myColor;
+      clearInterval(ludoTurnInterval);
+      updateLudoHUD('🏆 ڕکابەرەکان ڕۆیشتن — تۆ بردتەوە!');
+      showLudoWinModal(true);
+    }
+  }).catch(() => {});
+}
+// تەنها یەک کەس نۆرەی کەسی ڕۆیشتوو یان وەستاو دەپەڕێنێت: بچووکترین کورسی لە نێوان ئامادەکاندا
+function ludoIsTurnKeeper() {
+  const seatOf = (c) => (c === ludoState.myColor ? ludoMySeat : (ludoPlayersByColor[c] && typeof ludoPlayersByColor[c].seat === 'number' ? ludoPlayersByColor[c].seat : 99));
+  const present = ludoState.activeColors.filter((c) => c !== ludoState.turn && (c === ludoState.myColor || !ludoGone[c]));
+  present.sort((a, b) => seatOf(a) - seatOf(b));
+  return present[0] === ludoState.myColor;
 }
 
 function applyOnlineLudoSnapshot(st) {
@@ -3280,7 +2765,7 @@ function applyOnlineLudoSnapshot(st) {
   const fromOpp = (act.by !== undefined && act.by !== -1 && act.by !== ludoMySeat);
 
   if (fromOpp && act.type === 'reaction') {
-    showSpeechBubble('ludoOppBubble', act.text);
+    ludoSeatBubble(ludoColorOfSeat(act.by), act.text);
     playLudoSfx('hop');
     return;
   }
@@ -3349,15 +2834,6 @@ function playOnlineAnimStepsSequentially(color, tokenIdx, steps, idx, onAllDone)
   }
 }
 
-function flushAllPendingTweens() {
-  while (ludoTweens.length > 0) {
-    ludoTweens.shift();
-  }
-  if (fxLayer) {
-    fxLayer.removeChildren().forEach(c => { if (!c.destroyed) c.destroy({ children: true }); });
-  }
-}
-
 function processNextOnlineQueueEvent() {
   clearTimeout(queueWatchdogTimer);
 
@@ -3388,7 +2864,7 @@ function processNextOnlineQueueEvent() {
   if (act.type === 'roll' || act.type === 'roll_no_move') {
     const oppColor = act.color || ludoState.activeColors.find(c => c !== ludoState.myColor);
     if (act.diamondCost && Number(act.diamondCost) > 0) {
-      show3DDiamondRerollAlert(act.playerName || getDisplayNameForColor(oppColor), Number(act.diamondCost), false);
+      show3DDiamondRerollAlert(act.playerName || getDisplayNameForColor(oppColor), Number(act.diamondCost), false, act.kind || '');
     }
     const waitMs = act.type === 'roll_no_move' ? 520 : 120;
     playRemoteRollAnimation(oppColor, act.val, act.queue || st.diceQueue, () => {
@@ -3492,8 +2968,6 @@ function applySyncedBoardData(st) {
   }
 }
 
-
-
 // چاککردنەوەی خێرای دۆخی ئۆنڵاین کاتێک یاریزان شاشەی مۆبایل دادەخات و دەیگەڕێنێتەوە
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && isLudoOnline && ludoRoomRef) {
@@ -3510,6 +2984,7 @@ document.addEventListener('visibilitychange', () => {
         applySyncedBoardData(st);
       }
     });
+    if (typeof ludoPresenceTick === 'function') ludoPresenceTick();
   }
 });
 
@@ -3521,9 +2996,7 @@ window.addEventListener('DOMContentLoaded', () => {
     magicDice: true,
     betIndex: 2
   };
-  setTimeout(() => {
-    initLudoPixi();
-  }, 150);
+  setTimeout(() => { initLudoPixi(); }, 150);
 });
 
 window.addEventListener('beforeunload', () => {
