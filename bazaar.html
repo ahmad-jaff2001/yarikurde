@@ -2,863 +2,788 @@
 <html lang="ku" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>مۆڵی شاهانە و خەڵاتی ڕۆژانە | یاری کوردی</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#050815">
+    <title>بازاڕی شاهانە | یاری کوردی</title>
     <link rel="icon" href="images.png/controller.png">
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preload" as="image" href="images.png/covers/akre.svg">
 
     <style>
         :root {
-            --bg-dark: #040717;
-            --gold: #ffb800;
-            --gold-bright: #ffe680;
-            --gold-grad: linear-gradient(180deg, #fff4a3 0%, #ffb800 55%, #b45309 100%);
-            --blue-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 58%, #1e3a8a 100%);
-            --emerald-grad: linear-gradient(180deg, #34d399 0%, #059669 60%, #064e3b 100%);
-            --card-surface: linear-gradient(160deg, rgba(22, 34, 88, 0.92) 0%, rgba(8, 13, 38, 0.97) 100%);
+            --ink: #050815;
+            --deep: #0a1030;
+            --surf: #10183f;
+            --surf2: #172058;
+            --line: rgba(255, 219, 140, 0.14);
+            --line2: rgba(255, 219, 140, 0.3);
+            --gold: #ffc542;
+            --gold-hi: #fff0b8;
+            --gold-lo: #a85a08;
+            --dia: #4cc9ff;
+            --text: #f4f6ff;
+            --mute: #a3acd4;
+            --dim: #6f7aa8;
+            --ok: #34d399;
+            --bad: #fb5a78;
+            --gold-fill: linear-gradient(180deg, #fff2b0 0%, #ffc542 45%, #e08a12 100%);
+            --tc: #ffc542;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { background: var(--ink); }
         body {
-            background-color: var(--bg-dark);
-            background-image:
-                radial-gradient(circle at 50% 0%, rgba(255, 184, 0, 0.2) 0%, transparent 50%),
-                linear-gradient(180deg, rgba(4, 7, 23, 0.52) 0%, rgba(4, 7, 23, 0.95) 100%),
-                url('background.png'),
-                url('images.png/background.png');
-            background-position: center top;
-            background-size: cover;
-            background-attachment: fixed;
-            color: #ffffff;
+            font-family: 'Vazirmatn', 'Segoe UI', system-ui, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(120% 60% at 50% -10%, rgba(255, 176, 46, 0.16) 0%, transparent 60%),
+                linear-gradient(180deg, rgba(5, 8, 21, 0.55) 0%, rgba(5, 8, 21, 0.97) 42%),
+                url('images.png/background.png') center top / cover no-repeat fixed,
+                var(--ink);
             min-height: 100dvh;
-            display: flex;
-            justify-content: center;
-            padding-bottom: 105px;
             -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
         }
+        input, select, textarea { user-select: text; -webkit-user-select: text; }
+        button, input, select, textarea { font-family: inherit; color: inherit; }
+        button { cursor: pointer; border: 0; background: none; }
+        :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        img { display: block; max-width: 100%; }
+        .hidden { display: none !important; }
 
-        .mall-container {
+        .wrap {
             width: 100%;
             max-width: 480px;
-            padding: 14px 15px 35px;
+            margin: 0 auto;
+            padding: 0 14px calc(40px + env(safe-area-inset-bottom));
             display: flex;
             flex-direction: column;
             gap: 14px;
         }
 
-        /* ١. شریتی سەرەوەی مۆڵ */
-        .mall-header {
+        /* ===== سەرەوە ===== */
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            margin: 0 -14px;
+            padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
             gap: 8px;
+            background: linear-gradient(180deg, rgba(5, 8, 21, 0.96) 0%, rgba(5, 8, 21, 0.86) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line);
         }
-
-        .icon-btn-3d {
-            width: 42px;
-            height: 42px;
-            border-radius: 14px;
-            background: linear-gradient(180deg, rgba(26, 40, 98, 0.92) 0%, rgba(10, 16, 44, 0.97) 100%);
-            border: 1.5px solid rgba(255, 208, 0, 0.55);
-            border-bottom: 3.5px solid #92400e;
-            color: #ffd000;
-            display: flex;
+        .ib {
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 13px;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            cursor: pointer;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+            color: var(--gold);
+            font-size: 15px;
+            background: linear-gradient(180deg, #19225a 0%, #0c1236 100%);
+            border: 1px solid var(--line2);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
             transition: transform 0.12s ease;
         }
-        .icon-btn-3d:active { transform: translateY(2px) scale(0.95); }
-
-        .mall-brand-title {
+        .ib:active { transform: scale(0.93); }
+        .ib.on { background: var(--gold-fill); color: #2a1500; border-color: var(--gold-hi); }
+        .brand {
+            flex: 1;
+            min-width: 0;
             font-size: 20px;
             font-weight: 900;
-            background: linear-gradient(180deg, #ffffff 0%, #ffe680 55%, #f59e0b 100%);
+            line-height: 1.2;
+            background: linear-gradient(180deg, #ffffff 0%, #ffe08a 60%, #f2a30f 100%);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 2px 10px rgba(255, 184, 0, 0.4));
-            letter-spacing: -0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-
-        .wallet-bar {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .wallet-chip {
-            display: flex;
+        .wallet { display: flex; gap: 6px; min-width: 0; }
+        .chip-w {
+            display: inline-flex;
             align-items: center;
             gap: 5px;
-            background: rgba(11, 18, 50, 0.92);
-            border: 1.5px solid rgba(255, 208, 0, 0.5);
-            border-bottom: 3px solid #78350f;
-            padding: 5px 11px;
+            min-width: 0;
+            height: 34px;
+            padding: 0 10px 0 6px;
             border-radius: 999px;
-            font-size: 12px;
-            font-weight: 900;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-        }
-
-        /* ٢. سویچی سەرەکی: مۆڵی کڕین یان چاڵێنج و گۆڵدی ڕۆژانە */
-        .main-mode-switcher {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            background: rgba(7, 12, 34, 0.85);
-            border: 1.5px solid rgba(255, 214, 92, 0.35);
-            border-radius: 20px;
-            padding: 5px;
-            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7);
-        }
-
-        .mode-switch-btn {
-            position: relative;
-            padding: 11px 8px;
-            border-radius: 15px;
-            border: 1.5px solid transparent;
-            background: transparent;
-            color: #cbd5e1;
+            background: rgba(10, 16, 48, 0.92);
+            border: 1px solid var(--line2);
             font-size: 13px;
             font-weight: 900;
-            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+        }
+        .chip-w.dia { border-color: rgba(76, 201, 255, 0.4); }
+        .chip-w .num { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64px; }
+        .chip-w .plus {
+            width: 18px; height: 18px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 10px; color: #2a1500; background: var(--gold-fill);
+        }
+        .chip-w.dia .plus { background: linear-gradient(180deg, #a5e8ff, #1d8fe0); color: #04203a; }
+        .cur { width: 17px; height: 17px; flex: 0 0 auto; display: inline-block; vertical-align: -3px; }
+
+        /* ===== سویچی سەرەکی ===== */
+        .seg {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 16px;
+            background: rgba(8, 12, 36, 0.85);
+            border: 1px solid var(--line);
+        }
+        .seg button {
+            position: relative;
+            min-width: 0;
+            height: 40px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--mute);
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 7px;
-            transition: all 0.2s ease;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+        .seg button.on {
+            color: #2a1500;
+            font-weight: 900;
+            background: var(--gold-fill);
+            box-shadow: 0 4px 14px rgba(255, 170, 40, 0.35), inset 0 -2px 0 rgba(120, 60, 0, 0.35);
+        }
+        .seg .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--ok);
+            box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
         }
 
-        .mode-switch-btn.active {
-            background: var(--gold-grad);
-            color: #1c0c00;
-            border-color: #fffbeb;
-            border-bottom: 3.5px solid #78350f;
-            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
-        }
-
-        .free-gold-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #22c55e;
-            box-shadow: 0 0 8px #22c55e;
-            animation: dotBlink 1.2s infinite;
-        }
-        @keyframes dotBlink {
-            50% { transform: scale(1.4); opacity: 0.5; }
-        }
-
-        /* ٣. ستۆدیۆی نمایشی زیندووی کاڵاکان (3D Live Showroom) */
-        .showroom-hero {
+        /* ===== شانۆی تاقیکردنەوە ===== */
+        .stage {
             position: relative;
-            background:
-                radial-gradient(circle at 50% 42%, rgba(255, 196, 0, 0.26) 0%, rgba(56, 189, 248, 0.14) 48%, transparent 74%),
-                linear-gradient(160deg, rgba(26, 42, 108, 0.94) 0%, rgba(8, 13, 38, 0.98) 100%);
-            border: 2px solid rgba(255, 214, 92, 0.75);
-            border-bottom: 5px solid #92400e;
-            border-radius: 26px;
-            padding: 16px 16px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            overflow: hidden;
-            box-shadow:
-                0 18px 42px rgba(0, 0, 0, 0.82),
-                0 0 30px rgba(255, 184, 0, 0.18),
-                inset 0 2px 10px rgba(255, 255, 255, 0.22);
-        }
-
-        .showroom-pedestal {
-            position: relative;
-            width: 96px;
-            height: 96px;
+            scroll-margin-top: 72px;
             border-radius: 24px;
-            background: radial-gradient(circle, rgba(255, 230, 128, 0.22) 0%, rgba(8, 14, 40, 0.9) 75%);
-            border: 2px solid #ffd866;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 20px rgba(255, 184, 0, 0.35);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
             overflow: hidden;
+            background: linear-gradient(180deg, #131c4d 0%, #0a0f2c 100%);
+            border: 1px solid var(--line2);
+            box-shadow: 0 22px 46px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
         }
-
-        .showroom-pedestal img {
-            width: 86%;
-            height: 86%;
+        .stage::after {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--tc), transparent);
+            opacity: 0.9;
+        }
+        .st-art {
+            position: relative;
+            aspect-ratio: 5 / 2;
+            overflow: hidden;
+            background: radial-gradient(70% 120% at 50% 100%, color-mix(in srgb, var(--tc) 30%, transparent) 0%, transparent 70%), #0b1033;
+        }
+        .st-art .cov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .st-art .shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 52%, rgba(10, 15, 44, 0.85) 100%); pointer-events: none; }
+        .st-art .burst { position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -46%); color: var(--tc); opacity: 0.32; pointer-events: none; }
+        .st-art .cat-ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 38px; color: var(--gold); filter: drop-shadow(0 4px 14px rgba(255, 180, 40, 0.5)); }
+        .st-art .item {
+            position: absolute;
+            left: 50%;
+            bottom: 8%;
+            height: 84%;
+            width: auto;
+            max-width: 60%;
             object-fit: contain;
-            border-radius: 16px;
-            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.65));
-            transition: transform 0.25s ease;
+            transform: translateX(-50%);
+            filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
         }
+        .st-art .plinth {
+            position: absolute;
+            left: 50%;
+            bottom: 4%;
+            width: 46%;
+            height: 12%;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 55%, transparent), transparent);
+        }
+        .sweep {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 214, 0.38) 50%, transparent 62%);
+            transform: translateX(110%);
+        }
+        .sweep.go { animation: sweep 1s cubic-bezier(.3, .7, .3, 1) both; }
+        @keyframes sweep { from { transform: translateX(110%); } to { transform: translateX(-110%); } }
+        .st-art .reveal-in { animation: artIn 0.5s ease-out both; }
+        @keyframes artIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+        .st-art .item.reveal-in { animation-name: itemIn; }
+        @keyframes itemIn { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.94); } to { opacity: 1; transform: translateX(-50%); } }
 
-        .showroom-meta {
+        .tier {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--tc);
+            background: rgba(6, 10, 30, 0.8);
+            background: color-mix(in srgb, var(--tc) 14%, rgba(6, 10, 30, 0.8));
+            border: 1px solid var(--tc);
+            border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+            white-space: nowrap;
+        }
+        .tier::before { content: ''; width: 6px; height: 6px; border-radius: 2px; transform: rotate(45deg); background: var(--tc); }
+        .st-art .tier { position: absolute; top: 10px; inset-inline-start: 10px; backdrop-filter: blur(6px); }
+
+        .st-av {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 74px;
+            height: 74px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            padding: 3px;
+            background: var(--gold-fill);
+            box-shadow: 0 0 0 4px rgba(10, 15, 44, 0.9), 0 0 22px rgba(255, 184, 0, 0.45);
+        }
+        .st-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0f172a; }
+        .st-body { position: relative; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+        .stage.cover-mode .st-body { padding-top: 46px; }
+        .st-who { text-align: center; font-size: 12px; color: var(--mute); margin-top: -6px; }
+        .st-who b { color: var(--text); font-weight: 800; }
+        .st-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .st-head h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 900; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .st-sub { font-size: 12.5px; color: var(--mute); line-height: 1.65; min-height: 1.65em; }
+        .st-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+        .btn {
             flex: 1;
             min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .showroom-cat-tag {
-            align-self: flex-start;
-            font-size: 10px;
-            font-weight: 900;
-            padding: 2.5px 10px;
-            border-radius: 999px;
-            background: rgba(255, 184, 0, 0.2);
-            border: 1px solid rgba(255, 214, 92, 0.55);
-            color: #fde047;
-        }
-
-        .showroom-item-title {
-            font-size: 16px;
-            font-weight: 900;
-            color: #ffffff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .showroom-item-desc {
-            font-size: 11.5px;
-            color: #cbd5e1;
-            line-height: 1.45;
-        }
-
-        /* شریتی ئەدمین بۆ زیادکردنی کاڵا بۆ هەموو بەشەکان */
-        .admin-mall-bar {
-            display: none;
-            background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), rgba(37, 99, 235, 0.28));
-            border: 1.5px dashed #ffd000;
-            border-radius: 20px;
-            padding: 11px 14px;
+            height: 50px;
+            border-radius: 15px;
+            display: inline-flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
             gap: 10px;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
-        }
-        .admin-mall-bar.show { display: flex; }
-
-        .admin-action-btn {
-            background: var(--gold-grad);
-            color: #1c0c00;
-            border: 1px solid #fffbeb;
-            border-bottom: 3.5px solid #78350f;
-            border-radius: 13px;
-            padding: 8px 14px;
-            font-size: 12px;
+            font-size: 15px;
             font-weight: 900;
-            cursor: pointer;
-            white-space: nowrap;
-            box-shadow: 0 5px 15px rgba(245, 158, 11, 0.35);
+            text-decoration: none;
+            transition: transform 0.12s ease, filter 0.12s ease;
         }
-
-        /* ٤. شریتی هاوپۆلی هەموو یارییەکان و ژوورەکان */
-        .departments-scroller {
-            display: flex;
+        .btn:active { transform: translateY(2px); }
+        .btn.gold {
+            color: #2a1500;
+            background: var(--gold-fill);
+            box-shadow: 0 8px 22px rgba(255, 160, 30, 0.35), inset 0 -3px 0 rgba(120, 60, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .btn.ok { color: #032016; background: linear-gradient(180deg, #a7f3d0 0%, #34d399 55%, #059669 100%); box-shadow: inset 0 -3px 0 rgba(0, 60, 40, 0.35); }
+        .btn.ghost { flex: 0 0 auto; padding: 0 16px; color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); font-weight: 800; font-size: 13.5px; }
+        .btn.dan { color: #fff; background: rgba(251, 90, 120, 0.16); border: 1px solid rgba(251, 90, 120, 0.5); font-size: 13.5px; }
+        .btn.sm { height: 42px; font-size: 13.5px; border-radius: 13px; }
+        .btn .pz {
+            display: inline-flex;
             align-items: center;
+            gap: 5px;
+            height: 30px;
+            padding: 0 10px;
+            border-radius: 10px;
+            background: rgba(42, 21, 0, 0.14);
+            font-variant-numeric: tabular-nums;
+        }
+        .btn .pz .cur { width: 19px; height: 19px; }
+        .btn[disabled] { opacity: 0.55; pointer-events: none; }
+
+        /* ===== بەشەکان ===== */
+        .rail {
+            display: flex;
             gap: 7px;
             overflow-x: auto;
-            padding-bottom: 4px;
+            margin: 0 -14px;
+            padding: 2px 14px 4px;
+            scrollbar-width: none;
+            scroll-snap-type: x proximity;
         }
-        .departments-scroller::-webkit-scrollbar { display: none; }
-
-        .dept-pill {
-            background: rgba(13, 21, 56, 0.9);
-            border: 1.5px solid rgba(255, 255, 255, 0.14);
-            border-bottom: 3.5px solid rgba(0, 0, 0, 0.7);
-            color: #cbd5e1;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 8px 14px;
-            border-radius: 15px;
-            white-space: nowrap;
-            cursor: pointer;
+        .rail::-webkit-scrollbar { display: none; }
+        .rail button {
+            flex: 0 0 auto;
+            scroll-snap-align: start;
+            height: 38px;
+            padding: 0 13px;
+            border-radius: 12px;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            transition: all 0.16s ease;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--mute);
+            background: rgba(14, 21, 58, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            white-space: nowrap;
         }
+        .rail button i { font-size: 13px; color: var(--dim); }
+        .rail button.on { color: #2a1500; background: var(--gold-fill); border-color: var(--gold-hi); font-weight: 900; }
+        .rail button.on i { color: #6b3a00; }
+        .rail .cnt { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.1); }
+        .rail button.on .cnt { background: rgba(42, 21, 0, 0.18); }
 
-        .dept-pill.active {
-            background: var(--gold-grad);
-            color: #1c0c00;
-            border-color: #fffbeb;
-            border-bottom-color: #78350f;
-            font-weight: 900;
-            box-shadow: 0 5px 15px rgba(255, 184, 0, 0.4);
-            transform: translateY(-1px);
-        }
+        .sec-h { display: flex; align-items: baseline; gap: 10px; padding: 0 2px; }
+        .sec-h h3 { font-size: 15px; font-weight: 900; }
+        .sec-h span { font-size: 12px; color: var(--dim); font-weight: 700; }
 
-        /* ٥. تۆڕی کارتی کاڵاکان */
-        .mall-items-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 13px;
-        }
-
-        .mall-item-card {
-            position: relative;
-            background: var(--card-surface);
-            border: 1.5px solid rgba(96, 165, 250, 0.35);
-            border-top: 1.5px solid rgba(255, 238, 170, 0.62);
-            border-bottom: 4.5px solid #05091a;
-            border-radius: 22px;
-            padding: 14px 11px 12px;
+        .manage-bar {
             display: flex;
-            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            cursor: pointer;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 16px;
+            background: linear-gradient(90deg, rgba(255, 197, 66, 0.14), rgba(76, 201, 255, 0.1));
+            border: 1px dashed rgba(255, 197, 66, 0.6);
+        }
+        .manage-bar .tx { flex: 1; min-width: 0; font-size: 12px; color: var(--mute); line-height: 1.6; }
+        .manage-bar .tx b { display: block; color: var(--gold); font-size: 13px; }
+
+        /* ===== تۆڕی کاڵاکان ===== */
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .card {
+            --tc: #ffc542;
+            position: relative;
+            min-width: 0;
+            border-radius: 18px;
             overflow: hidden;
-            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7), inset 0 1.5px 3px rgba(255, 255, 255, 0.18);
-            transition: transform 0.16s ease, border-color 0.16s ease;
+            cursor: pointer;
+            background: linear-gradient(180deg, #121a48 0%, #0b1035 100%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid color-mix(in srgb, var(--tc) 32%, transparent);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+            text-align: start;
         }
-
-        .mall-item-card.active-preview {
-            border-color: #ffd000;
-            border-bottom-color: #92400e;
-            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.85), 0 0 22px rgba(255, 184, 0, 0.45);
-        }
-
-        .mall-item-card:active { transform: translateY(2px) scale(0.98); }
-
-        .item-badge-top {
-            position: absolute;
-            top: 9px;
-            right: 9px;
-            font-size: 9px;
+        .card:active { transform: scale(0.98); }
+        .card.sel { border-color: var(--tc); box-shadow: 0 0 0 2px var(--tc), 0 12px 28px rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 55%, transparent), 0 12px 28px rgba(0, 0, 0, 0.6); }
+        .card.off { opacity: 0.55; border-style: dashed; }
+        .card .art { position: relative; aspect-ratio: 1; background: radial-gradient(75% 75% at 50% 60%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 70%), #0a0f30; }
+        .card .art img { position: absolute; inset: 12%; width: 76%; height: 76%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55)); }
+        .card .meta { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .card .nm { font-size: 13.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+        .card .tier { height: 20px; padding: 0 7px; font-size: 10px; }
+        .card .tier::before { width: 5px; height: 5px; }
+        .price {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+            font-size: 13px;
             font-weight: 900;
-            padding: 2px 7px;
-            border-radius: 8px;
-            background: linear-gradient(135deg, #f59e0b, #b45309);
-            color: #fff;
-            border: 1px solid #fde047;
+            font-variant-numeric: tabular-nums;
+            color: var(--gold-hi);
+            white-space: nowrap;
         }
-
-        .admin-del-btn {
+        .price.dia { color: #bfeeff; }
+        .state { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 900; white-space: nowrap; color: var(--mute); }
+        .state.eq { color: var(--ok); }
+        .state.eq::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+        .card .pen {
             position: absolute;
             top: 8px;
-            left: 8px;
-            width: 25px;
-            height: 25px;
-            border-radius: 50%;
-            background: rgba(220, 38, 38, 0.92);
-            border: 1px solid #fca5a5;
-            color: #fff;
-            font-size: 11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 5;
-        }
-
-        .item-thumb-frame {
-            width: 88px;
-            height: 88px;
-            border-radius: 20px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(6, 10, 30, 0.8) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-top: 8px;
-            overflow: hidden;
-        }
-
-        .item-thumb-frame img {
-            width: 88%;
-            height: 88%;
-            object-fit: contain;
-            border-radius: 14px;
-        }
-
-        .item-title-txt {
-            font-size: 13.5px;
-            font-weight: 900;
-            color: #ffffff;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 100%;
-        }
-
-        .item-sub-txt {
-            font-size: 10.5px;
-            color: #cbd5e1;
-            text-align: center;
-            margin-top: -4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 100%;
-        }
-
-        .item-buy-btn {
-            width: 100%;
-            padding: 8px 10px;
-            border-radius: 13px;
-            border: 1px solid #fffbeb;
-            border-bottom: 3.5px solid #78350f;
-            background: var(--gold-grad);
-            color: #1c0c00;
-            font-size: 12px;
-            font-weight: 900;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            box-shadow: 0 5px 14px rgba(245, 158, 11, 0.35);
-        }
-
-        .item-buy-btn.owned {
-            background: var(--blue-grad);
-            border-color: #bae6fd;
-            border-bottom-color: #0c4a6e;
-            color: #ffffff;
-        }
-
-        .item-buy-btn.equipped {
-            background: var(--emerald-grad);
-            border-color: #a7f3d0;
-            border-bottom-color: #064e3b;
-            color: #ffffff;
-        }
-
-        /* کارتی شووشەیی کاتێک بەشێک هێشتا کاڵای تێدا دانەنراوە */
-        .empty-dept-showcase {
-            grid-column: 1 / -1;
-            background:
-                radial-gradient(circle at 50% 25%, rgba(255, 184, 0, 0.14) 0%, transparent 65%),
-                linear-gradient(160deg, rgba(18, 29, 76, 0.86) 0%, rgba(8, 13, 36, 0.94) 100%);
-            border: 1.5px dashed rgba(255, 214, 92, 0.5);
-            border-radius: 24px;
-            padding: 32px 18px;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
-        }
-
-        .empty-dept-icon {
-            width: 66px;
-            height: 66px;
-            border-radius: 22px;
-            background: rgba(255, 184, 0, 0.14);
-            border: 1.5px solid rgba(255, 208, 0, 0.55);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 28px;
-            color: #fde047;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-        }
-
-        /* =========================================================
-           ٦. بەشی چاڵێنج و خەڵاتی ڕۆژانە (تەنها گۆڵدی خۆڕایی 🪙)
-           ========================================================= */
-        .missions-section {
-            display: none;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .missions-section.active { display: flex; }
-
-        .streak-card {
-            background:
-                radial-gradient(circle at 50% 0%, rgba(255, 196, 0, 0.24) 0%, transparent 60%),
-                var(--card-surface);
-            border: 2px solid rgba(255, 214, 92, 0.72);
-            border-bottom: 5px solid #92400e;
-            border-radius: 24px;
-            padding: 16px 14px;
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78);
-        }
-
-        .streak-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 12px;
-        }
-
-        .streak-days-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 5px;
-            margin-bottom: 12px;
-        }
-
-        .day-box {
-            background: rgba(8, 13, 36, 0.9);
-            border: 1.5px solid rgba(255, 255, 255, 0.14);
-            border-bottom: 3px solid #040714;
-            border-radius: 13px;
-            padding: 7px 2px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            text-align: center;
-        }
-
-        .day-box.claimed {
-            background: rgba(16, 185, 129, 0.22);
-            border-color: #34d399;
-            border-bottom-color: #065f46;
-        }
-
-        .day-box.today-ready {
-            background: linear-gradient(180deg, rgba(255, 214, 92, 0.35), rgba(180, 83, 9, 0.55));
-            border-color: #fde047;
-            border-bottom-color: #78350f;
-            box-shadow: 0 0 14px rgba(255, 184, 0, 0.55);
-            transform: translateY(-2px);
-        }
-
-        .day-lbl {
-            font-size: 9px;
-            font-weight: 800;
-            color: #cbd5e1;
-        }
-
-        .day-gold-val {
-            font-size: 10px;
-            font-weight: 900;
-            color: #ffd000;
-        }
-
-        .mission-row-card {
-            background: var(--card-surface);
-            border: 1.5px solid rgba(96, 165, 250, 0.32);
-            border-top: 1.5px solid rgba(255, 238, 170, 0.55);
-            border-bottom: 4px solid #05091a;
-            border-radius: 20px;
-            padding: 13px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
-        }
-
-        .mission-ico-wrap {
-            width: 48px;
-            height: 48px;
-            border-radius: 15px;
-            background: rgba(255, 184, 0, 0.14);
-            border: 1.5px solid rgba(255, 208, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 21px;
-            color: #fde047;
-            flex-shrink: 0;
-        }
-
-        .mission-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .mission-title {
-            font-size: 13.5px;
-            font-weight: 900;
-            color: #ffffff;
-            margin-bottom: 3px;
-        }
-
-        .mission-reward-tag {
+            inset-inline-end: 8px;
+            z-index: 2;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            font-size: 11px;
-            font-weight: 900;
-            color: #ffd000;
-            background: rgba(255, 184, 0, 0.14);
-            padding: 1.5px 8px;
-            border-radius: 8px;
-            margin-bottom: 6px;
-        }
-
-        .mission-prog-bar {
-            width: 100%;
-            height: 8px;
-            background: #05091a;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 99px;
-            overflow: hidden;
-        }
-
-        .mission-prog-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #f59e0b, #fde047);
-            border-radius: 99px;
-            transition: width 0.3s ease;
-        }
-
-        .mission-claim-btn {
-            padding: 9px 14px;
-            border-radius: 13px;
-            border: 1px solid #fffbeb;
-            border-bottom: 3.5px solid #78350f;
-            background: var(--gold-grad);
-            color: #1c0c00;
-            font-size: 11.5px;
-            font-weight: 900;
-            cursor: pointer;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .mission-claim-btn.go-play {
-            background: var(--blue-grad);
-            border-color: #bae6fd;
-            border-bottom-color: #0c4a6e;
-            color: #ffffff;
-        }
-
-        .mission-claim-btn.done {
-            background: rgba(30, 41, 59, 0.9);
-            border-color: #475569;
-            border-bottom-color: #0f172a;
-            color: #6ee7b7;
-            cursor: default;
-        }
-
-        /* مۆداڵی ئەدمین بۆ زیادکردنی کاڵا بۆ هەر بەشێک */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 6, 20, 0.88);
-            backdrop-filter: blur(12px);
-            z-index: 9999;
-            display: none;
-            align-items: center;
             justify-content: center;
-            padding: 16px;
+            font-size: 12px;
+            color: #2a1500;
+            background: var(--gold-fill);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
         }
-        .modal-overlay.open { display: flex; }
+        .card .flag { position: absolute; top: 8px; inset-inline-start: 8px; z-index: 2; }
 
-        .modal-card {
-            width: 100%;
-            max-width: 415px;
-            background: linear-gradient(180deg, #16245c 0%, #09102e 100%);
-            border: 2px solid var(--gold);
-            border-bottom: 5px solid #92400e;
-            border-radius: 26px;
-            padding: 18px;
+        /* کارتی کەڤەر: پانی تەواو */
+        .card.wide { grid-column: 1 / -1; }
+        .card.wide .art { aspect-ratio: 5 / 2; background: #0a0f30; }
+        .card.wide .art img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; }
+        .card.wide .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5, 8, 24, 0.92) 100%); }
+        .card.wide .meta { position: absolute; inset: auto 0 0 0; z-index: 1; padding: 10px 12px; }
+        .card.wide .nm { font-size: 15px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
+        .card.wide .tier { position: absolute; top: 10px; inset-inline-start: 10px; backdrop-filter: blur(6px); }
+        .card.wide .row .price, .card.wide .row .state {
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 9px;
+            background: rgba(5, 8, 24, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(6px);
+        }
+
+        .card.add {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
-        }
-
-        .m-inp {
-            width: 100%;
-            background: #040818;
-            border: 1.5px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
-            padding: 9px 12px;
-            color: #fff;
-            font-size: 12.5px;
-            font-weight: 700;
-            outline: none;
-        }
-        .m-inp:focus { border-color: var(--gold); }
-
-        .gallery-pick-lbl {
-            display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            background: rgba(255, 208, 0, 0.15);
-            border: 1.5px dashed #ffd000;
-            border-radius: 13px;
-            padding: 12px;
-            cursor: pointer;
-            font-size: 12px;
+            min-height: 150px;
+            border: 1.5px dashed rgba(255, 197, 66, 0.6);
+            background: rgba(255, 197, 66, 0.06);
+            color: var(--gold);
+            font-size: 13px;
             font-weight: 900;
-            color: #fde047;
+        }
+        .card.add i { font-size: 22px; }
+
+        .empty {
+            grid-column: 1 / -1;
+            padding: 30px 18px;
+            border-radius: 20px;
+            text-align: center;
+            background: rgba(12, 18, 50, 0.7);
+            border: 1px dashed rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .empty i { font-size: 26px; color: var(--gold); opacity: 0.85; }
+        .empty b { font-size: 15px; font-weight: 900; }
+        .empty p { font-size: 12.5px; color: var(--mute); line-height: 1.7; max-width: 300px; }
+
+        /* ===== خەڵاتی ڕۆژانە ===== */
+        .daily { display: flex; flex-direction: column; gap: 12px; }
+        .streak {
+            border-radius: 22px;
+            padding: 16px 14px 14px;
+            background:
+                radial-gradient(90% 80% at 50% 0%, rgba(255, 190, 60, 0.2) 0%, transparent 65%),
+                linear-gradient(180deg, #141d50 0%, #0a0f2c 100%);
+            border: 1px solid var(--line2);
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .streak-h { display: flex; align-items: flex-start; gap: 10px; }
+        .streak-h .tx { flex: 1; min-width: 0; }
+        .streak-h b { display: block; font-size: 16px; font-weight: 900; }
+        .streak-h small { font-size: 12px; color: var(--mute); line-height: 1.6; }
+        .streak-h .tag { flex: 0 0 auto; height: 26px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 900; color: var(--gold); background: rgba(255, 197, 66, 0.12); border: 1px solid rgba(255, 197, 66, 0.45); }
+        .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+        .day {
+            min-width: 0;
+            border-radius: 12px;
+            padding: 7px 2px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: rgba(6, 10, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 9.5px;
+            font-weight: 800;
+            color: var(--dim);
+        }
+        .day .cur { width: 20px; height: 20px; }
+        .day b { font-size: 10.5px; color: var(--gold-hi); font-weight: 900; }
+        .day.done { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.5); }
+        .day.done b { color: var(--ok); }
+        .day.now { background: linear-gradient(180deg, rgba(255, 214, 92, 0.3), rgba(180, 83, 9, 0.45)); border-color: var(--gold); color: var(--gold-hi); box-shadow: 0 0 14px rgba(255, 184, 0, 0.45); }
+        .mission {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #121a48 0%, #0b1035 100%);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+        .mission .ico { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 19px; color: var(--gold); background: rgba(255, 197, 66, 0.1); border: 1px solid rgba(255, 197, 66, 0.35); }
+        .mission .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+        .mission .tx b { font-size: 13px; font-weight: 900; line-height: 1.5; }
+        .mission .rw { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 900; color: var(--gold-hi); }
+        .mission .rw .cur { width: 15px; height: 15px; }
+        .bar { height: 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+        .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #fde047); }
+        .mission .btn { flex: 0 0 auto; height: 38px; padding: 0 13px; font-size: 12px; border-radius: 12px; }
+        .btn.blue { color: #fff; background: linear-gradient(180deg, #5ab8ff 0%, #2563eb 100%); box-shadow: inset 0 -3px 0 rgba(10, 30, 90, 0.45); }
+        .btn.done { color: var(--ok); background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.35); pointer-events: none; }
+
+        /* ===== پەنجەرەی خوارەوە ===== */
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 999975;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background: rgba(2, 4, 14, 0.72);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .backdrop.open { opacity: 1; pointer-events: auto; }
+        .sheet {
+            width: 100%;
+            max-width: 480px;
+            max-height: 88dvh;
+            overflow-y: auto;
+            border-radius: 24px 24px 0 0;
+            padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #151e52 0%, #0a0f2c 100%);
+            border: 1px solid var(--line2);
+            border-bottom: 0;
+            box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.6);
+            transform: translateY(24px);
+            transition: transform 0.24s cubic-bezier(.2, .8, .2, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .backdrop.open .sheet { transform: none; }
+        .sheet .grab { width: 40px; height: 4px; border-radius: 4px; margin: 0 auto 2px; background: rgba(255, 255, 255, 0.2); }
+        .sheet h4 { font-size: 17px; font-weight: 900; }
+        .sheet .lead { font-size: 13px; color: var(--mute); line-height: 1.75; }
+        .sheet .foot { display: flex; gap: 8px; margin-top: 4px; }
+
+        .sum { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .sum .th { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: #0a0f30; }
+        .sum .th.wide { width: 110px; height: 44px; }
+        .sum .th img { width: 100%; height: 100%; object-fit: cover; }
+        .sum .th.fit img { object-fit: contain; padding: 4px; }
+        .sum .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+        .sum .tx .tier { align-self: flex-start; }
+        .sum .tx b { font-size: 14.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ledger { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+        .ledger div { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--mute); }
+        .ledger div b { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-variant-numeric: tabular-nums; }
+        .ledger .short b { color: var(--bad); }
+
+        /* فۆڕمی ئەدمین */
+        .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .fld > span { font-size: 12px; font-weight: 800; color: var(--mute); }
+        .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+        .in {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            background: #070b22;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            outline: none;
+        }
+        .in:focus { border-color: var(--gold); }
+        .in[disabled] { opacity: 0.6; }
+        .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+        .opts button {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 38px;
+            padding: 0 10px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--mute);
+            background: #070b22;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .opts button.on { color: var(--tc, var(--gold)); border-color: var(--tc, var(--gold)); background: color-mix(in srgb, var(--tc, var(--gold)) 12%, #070b22); }
+        .pic { position: relative; border-radius: 14px; overflow: hidden; background: #070b22; border: 1px solid rgba(255, 255, 255, 0.12); }
+        .pic.wide { aspect-ratio: 5 / 2; }
+        .pic.sq { width: 140px; aspect-ratio: 1; margin: 0 auto; }
+        .pic img { width: 100%; height: 100%; object-fit: cover; }
+        .pic.sq img { object-fit: contain; padding: 8px; }
+        .pic-btns { display: flex; gap: 8px; }
+        .pic-btns label, .pic-btns button { flex: 1; }
+        .note { font-size: 11.5px; color: var(--dim); line-height: 1.7; }
+
+        /* ===== دیمەنی کڕین ===== */
+        .reveal {
+            position: fixed;
+            inset: 0;
+            z-index: 999976;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px 18px;
+            text-align: center;
+            background: radial-gradient(60% 45% at 50% 42%, color-mix(in srgb, var(--tc) 26%, transparent) 0%, transparent 70%), rgba(3, 5, 16, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .reveal.open { opacity: 1; pointer-events: auto; }
+        .reveal .rays { position: absolute; left: 50%; top: 42%; width: 760px; height: 760px; transform: translate(-50%, -50%); color: var(--tc); opacity: 0.22; pointer-events: none; }
+        .reveal.open .rays { animation: spin 26s linear infinite; }
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .reveal .prize {
+            position: relative;
+            width: min(100%, 420px);
+            border-radius: 20px;
+            overflow: visible;
+        }
+        .reveal .prize .pv { border-radius: 20px; overflow: hidden; border: 1.5px solid var(--tc); box-shadow: 0 0 40px color-mix(in srgb, var(--tc) 45%, transparent), 0 20px 50px rgba(0, 0, 0, 0.7); background: #0a0f30; }
+        .reveal .prize .pv img { width: 100%; aspect-ratio: 5 / 2; object-fit: cover; }
+        .reveal .prize.sq { width: 190px; }
+        .reveal .prize.sq .pv img { aspect-ratio: 1; object-fit: contain; padding: 14px; }
+        .reveal .prize .st-av { top: 100%; width: 66px; height: 66px; }
+        .reveal.open .prize { animation: pop 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+        @keyframes pop { from { opacity: 0; transform: scale(0.6) translateY(20px); } to { opacity: 1; transform: none; } }
+        .reveal h3 { position: relative; margin-top: 30px; font-size: 24px; font-weight: 900; color: var(--gold-hi); }
+        .reveal p { position: relative; font-size: 14px; color: var(--mute); line-height: 1.7; max-width: 320px; }
+        .reveal .foot { position: relative; display: flex; gap: 8px; width: min(100%, 360px); }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(22px + env(safe-area-inset-bottom));
+            z-index: 999977;
+            max-width: calc(100% - 32px);
+            padding: 11px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1.6;
+            background: rgba(14, 20, 56, 0.96);
+            border: 1px solid var(--line2);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            transform: translate(-50%, 20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .toast.err { border-color: rgba(251, 90, 120, 0.6); }
+
+        @media (max-width: 374px) {
+            .brand { visibility: hidden; }
+            .chip-w { padding: 0 8px 0 5px; }
+            .chip-w .plus { display: none; }
+            .day .dw { display: none; }
+            .day { font-size: 11px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
 </head>
 <body>
 
-<div class="mall-container">
-    <!-- ١. شریتی سەرەوە -->
-    <div class="mall-header">
-        <button class="icon-btn-3d" onclick="window.location.href='index.html'" title="گەڕانەوە">
-            <i class="fa-solid fa-arrow-right"></i>
-        </button>
+<!-- ئایکۆنی دراوەکان -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <linearGradient id="gCoin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".45" stop-color="#ffc937"/><stop offset="1" stop-color="#d07a08"/></linearGradient>
+        <linearGradient id="gCoinIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a414"/><stop offset="1" stop-color="#ffd659"/></linearGradient>
+        <linearGradient id="gGem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f2ff"/><stop offset=".5" stop-color="#4cc9ff"/><stop offset="1" stop-color="#1764c8"/></linearGradient>
+        <symbol id="iGold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="url(#gCoin)" stroke="#8a4a05" stroke-width="1"/><circle cx="12" cy="12" r="7" fill="url(#gCoinIn)" stroke="#a85a08" stroke-width=".8"/><path d="M12 7.6l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff3b0" opacity=".9"/></symbol>
+        <symbol id="iDia" viewBox="0 0 24 24"><path d="M6.5 3.5h11l4 5.5L12 21 2.5 9z" fill="url(#gGem)" stroke="#0b4a96" stroke-width=".9" stroke-linejoin="round"/><path d="M2.5 9h19M12 21L8.6 9l2-5.5M12 21l3.4-12-2-5.5" fill="none" stroke="#e6f9ff" stroke-width=".8" opacity=".75"/></symbol>
+    </defs>
+</svg>
 
-        <div class="mall-brand-title">👑 مۆڵی شاهانە</div>
-
-        <div class="wallet-bar">
-            <div class="wallet-chip">
-                <i class="fa-solid fa-coins" style="color:#ffd000;"></i>
-                <span data-wallet="gold" style="color:#ffd000;">5,000</span>
-            </div>
-            <div class="wallet-chip" style="border-color:rgba(56,189,248,0.5); border-bottom-color:#0c4a6e;">
-                <span>💎</span>
-                <span data-wallet="diamonds" style="color:#38bdf8;">50</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- ٢. سویچی نێوان مۆڵی یارییەکان و چاڵێنجی گۆڵدی ڕۆژانە -->
-    <div class="main-mode-switcher">
-        <button class="mode-switch-btn active" id="modeBtnMall" onclick="switchMainBazaarView('mall')">
-            <i class="fa-solid fa-bag-shopping"></i>
-            <span>مۆڵی یاری و ژوور</span>
-        </button>
-        <button class="mode-switch-btn" id="modeBtnMissions" onclick="switchMainBazaarView('missions')">
-            <span class="free-gold-dot"></span>
-            <i class="fa-solid fa-coins"></i>
-            <span>گۆڵد و چاڵێنجی ڕۆژانە</span>
-        </button>
-    </div>
-
-    <!-- =========================================================
-         بەشی یەکەم: مۆڵی هەموو یارییەکان و ژوورە دەنگییەکان
-         ========================================================= -->
-    <div id="mallViewSection" style="display:flex; flex-direction:column; gap:13px;">
-
-        <!-- ستۆدیۆی نمایشی زیندووی 3D -->
-        <div class="showroom-hero">
-            <div class="showroom-pedestal" id="showroomThumbBox">
-                <img id="showroomImg" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt="">
-            </div>
-            <div class="showroom-meta">
-                <span class="showroom-cat-tag" id="showroomDeptTag">🎲 بەشی لودۆی شاهانە</span>
-                <div class="showroom-item-title" id="showroomTitle">مۆڵی فەرمیی یاری کوردی</div>
-                <div class="showroom-item-desc" id="showroomDesc">هەر کاڵایەک هەڵبژێریت لێرە بە ڕوونی دەردەکەوێت و ڕاستەوخۆ لەناو یاری و ژوورەکاندا چالاک دەبێت.</div>
-            </div>
-        </div>
-
-        <!-- شریتی تایبەتی ئەدمین بۆ زیادکردنی کاڵا بۆ هەر یارییەک یان ژوورێک -->
-        <div class="admin-mall-bar" id="adminMallBar">
-            <div>
-                <div style="font-size:12.5px; font-weight:900; color:#fde047;">👑 بەڕێوەبەری مۆڵی شاهانە</div>
-                <div style="font-size:10.5px; color:#cbd5e1;">کاڵای نوێ بۆ هەر یارییەک یان ژوورێک لە گەلەرییەوە زیاد بکە</div>
-            </div>
-            <button class="admin-action-btn" onclick="openAddBazaarItemModal()">+ زیادکردنی کاڵا</button>
-        </div>
-
-        <!-- شریتی هاوپۆلی هەموو یارییەکان و ژوورەکان -->
-        <div class="departments-scroller">
-            <button class="dept-pill active" onclick="selectDepartment('ludo', this)">🎲 لودۆ</button>
-            <button class="dept-pill" onclick="selectDepartment('billiard', this)">🎱 بڵیارد</button>
-            <button class="dept-pill" onclick="selectDepartment('domino', this)">🁣 دۆمینە</button>
-            <button class="dept-pill" onclick="selectDepartment('chess', this)">♟️ شەترەنج</button>
-            <button class="dept-pill" onclick="selectDepartment('okay', this)">👑 ئۆکەی</button>
-            <button class="dept-pill" onclick="selectDepartment('halo', this)">🦅 یاری هەڵۆ</button>
-            <button class="dept-pill" onclick="selectDepartment('rooms', this)">🎙️ ژووری دەنگ و چوارچێوە</button>
-            <button class="dept-pill" onclick="selectDepartment('vip', this)">🚀 هاتنەژوورەوە و باج</button>
-            <button class="dept-pill" onclick="selectDepartment('owned', this)">🎒 جانتاکەم</button>
-        </div>
-
-        <!-- تۆڕی کارتی کاڵاکان -->
-        <div class="mall-items-grid" id="bazaarItemsGrid"></div>
-    </div>
-
-    <!-- =========================================================
-         بەشی دووەم: چاڵێنجی ڕۆژانە و گۆڵدی خۆڕایی (تەنها گۆڵد 🪙)
-         ========================================================= -->
-    <div id="missionsViewSection" class="missions-section">
-
-        <!-- خەڵاتی چوونەژوورەوەی ٧ ڕۆژەی لەسەریەک (تەنها گۆڵد) -->
-        <div class="streak-card">
-            <div class="streak-header">
-                <div>
-                    <div style="font-size:15px; font-weight:900; color:#fde047;">🪙 گۆڵدی خۆڕایی هەموو ڕۆژێک</div>
-                    <div style="font-size:11px; color:#cbd5e1;">هەموو ڕۆژێک وەرە ژوورەوە و گۆڵدی خۆڕایی بۆ یاریکردن وەربگرە!</div>
-                </div>
-                <span id="streakCountBadge" style="font-size:11px; font-weight:900; background:rgba(255,184,0,0.2); border:1px solid #ffd000; color:#fde047; padding:3px 10px; border-radius:99px;">ڕۆژی ١</span>
-            </div>
-
-            <div class="streak-days-grid" id="streakDaysGrid"></div>
-
-            <button class="item-buy-btn" id="claimDailyStreakBtn" style="padding:11px; font-size:13px;" onclick="claimDailyLoginGold()">
-                🪙 وەرگرتنی گۆڵدی خۆڕایی ئەمڕۆ
+<div class="wrap">
+    <header class="top">
+        <button type="button" class="ib" data-act="back" aria-label="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button>
+        <div class="brand">بازاڕ</div>
+        <button type="button" class="ib hidden" id="manageBtn" data-act="manage" aria-label="بەڕێوەبردنی بازاڕ"><i class="fa-solid fa-sliders"></i></button>
+        <div class="wallet">
+            <button type="button" class="chip-w" data-act="store" data-arg="gold" aria-label="گۆڵد">
+                <svg class="cur"><use href="#iGold"/></svg><span class="num" data-wallet-x="gold">0</span><span class="plus"><i class="fa-solid fa-plus"></i></span>
+            </button>
+            <button type="button" class="chip-w dia" data-act="store" data-arg="diamonds" aria-label="ئەڵماس">
+                <svg class="cur"><use href="#iDia"/></svg><span class="num" data-wallet-x="diamonds">0</span><span class="plus"><i class="fa-solid fa-plus"></i></span>
             </button>
         </div>
+    </header>
 
-        <!-- لیستی چاڵێنجەکانی ڕۆژانەی یارییەکان (تەنها گۆڵد) -->
-        <div style="font-size:13.5px; font-weight:900; color:#fde047; padding:0 4px;">
-            🎯 چاڵێنجەکانی ئەمڕۆ (تەواوی بکە و گۆڵدی خۆڕایی ببەرەوە)
+    <nav class="seg" aria-label="بەشەکانی بازاڕ">
+        <button type="button" class="on" id="tabMall" data-act="view" data-arg="mall"><i class="fa-solid fa-store"></i>بازاڕ</button>
+        <button type="button" id="tabDaily" data-act="view" data-arg="daily"><span class="dot hidden" id="dailyDot"></span><i class="fa-solid fa-gift"></i>خەڵاتی ڕۆژانە</button>
+    </nav>
+
+    <!-- ============ بازاڕ ============ -->
+    <main id="mallView" style="display:flex; flex-direction:column; gap:14px;">
+        <section class="stage" id="stage" aria-live="polite">
+            <div class="st-art" id="stArt">
+                <span class="tier" id="stTier">ئەفسانەیی</span>
+            </div>
+            <div class="st-body">
+                <div class="st-av" id="stAv"><img id="stAvImg" src="images.png/controller.png" alt=""></div>
+                <div class="st-who" id="stWho">پرۆفایلی <b id="stMe">تۆ</b></div>
+                <div class="st-head"><h2 id="stName">بازاڕی شاهانە</h2></div>
+                <p class="st-sub" id="stSub"></p>
+                <div class="st-actions" id="stActions"></div>
+            </div>
+        </section>
+
+        <div class="manage-bar hidden" id="manageBar">
+            <div class="tx"><b>بەڕێوەبردنی بازاڕ</b>دەست لە هەر کاڵایەک بدە بۆ گۆڕینی نرخ، وێنە یان شاردنەوەی.</div>
+            <button type="button" class="btn gold sm" style="flex:0 0 auto; padding:0 14px;" data-act="add"><i class="fa-solid fa-plus"></i>کاڵای نوێ</button>
         </div>
 
-        <div id="dailyMissionsList" style="display:flex; flex-direction:column; gap:11px;"></div>
-    </div>
+        <div class="rail" id="rail" role="tablist"></div>
+        <div class="sec-h"><h3 id="secTitle"></h3><span id="secCount"></span></div>
+        <div class="grid" id="grid"></div>
+    </main>
+
+    <!-- ============ خەڵاتی ڕۆژانە ============ -->
+    <section id="dailyView" class="daily hidden">
+        <div class="streak">
+            <div class="streak-h">
+                <div class="tx"><b>گۆڵدی خۆڕایی هەموو ڕۆژێک</b><small>هەموو ڕۆژێک وەرە و خەڵاتەکەت وەربگرە؛ ڕۆژی حەوتەم گەورەترینە.</small></div>
+                <span class="tag" id="streakTag">ڕۆژی ١ لە ٧</span>
+            </div>
+            <div class="days" id="days"></div>
+            <button type="button" class="btn gold" id="streakBtn" data-act="claimStreak"></button>
+        </div>
+        <div class="sec-h"><h3>چاڵێنجەکانی ئەمڕۆ</h3><span>تەواوی بکە و گۆڵد ببەرەوە</span></div>
+        <div id="missions" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
 </div>
 
-<!-- مۆداڵی زیادکردنی کاڵا لەلایەن ئەدمینەوە -->
-<div class="modal-overlay" id="addBazaarItemModal" onclick="if(event.target===this) this.classList.remove('open')">
-    <div class="modal-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:15.5px; font-weight:900; color:#fde047;">➕ دانانی کاڵای نوێ لە مۆڵ</div>
-            <button onclick="document.getElementById('addBazaarItemModal').classList.remove('open')" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:30px; height:30px; border-radius:50%; cursor:pointer;">✕</button>
-        </div>
+<div class="backdrop" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
-        <div style="font-size:11.5px; color:#fde68a; font-weight:800;">بۆ کام یاری یان بەش دای دەنێیت؟</div>
-        <select id="bzNewCategory" class="m-inp">
-            <option value="ludo">🎲 بەشی لودۆ (زار، بۆرد، داش)</option>
-            <option value="billiard">🎱 بەشی بڵیارد (دار بڵیارد، مێز)</option>
-            <option value="domino">🁣 بەشی دۆمینە (پوول و مێزی دۆمینە)</option>
-            <option value="chess">♟️ بەشی شەترەنج (تەختە و داشی شەترەنج)</option>
-            <option value="okay">👑 بەشی ئۆکەی (تەختە و پوولی ئۆکەی)</option>
-            <option value="halo">🦅 بەشی یاری هەڵۆ (سکین و تایبەتمەندی)</option>
-            <option value="rooms">🎙️ بەشی ژووری دەنگ (چوارچێوە و شەپۆلی مایک)</option>
-            <option value="vip">🚀 هاتنەژوورەوە و باجی VIP</option>
-        </select>
-
-        <input id="bzNewName" class="m-inp" type="text" placeholder="ناوی کاڵاکە بنووسە...">
-        <input id="bzNewSub" class="m-inp" type="text" placeholder="وەسفی کورت لەسەر کارتەکە...">
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <select id="bzNewCurrency" class="m-inp">
-                <option value="gold">🪙 فرۆشتن بە گۆڵد</option>
-                <option value="diamonds">💎 فرۆشتن بە ئەڵماس</option>
-            </select>
-            <input id="bzNewPrice" class="m-inp" type="number" placeholder="نرخ (نموونە: 10000)">
-        </div>
-
-        <input id="bzNewRarity" class="m-inp" type="text" value="VIP 👑" placeholder="تاجی سەر کارتەکە (VIP / Royal / Mythic)">
-
-        <input id="bzNewImgData" type="hidden">
-        <label class="gallery-pick-lbl">
-            <i class="fa-solid fa-image"></i> هەڵبژاردنی وێنەی کاڵاکە لە گەلەری مۆبایل
-            <input type="file" accept="image/*" style="display:none;" onchange="handleBazaarGalleryPick(this)">
-        </label>
-        <div id="bzNewImgPreview" style="display:flex; align-items:center; justify-content:center; gap:8px;"></div>
-
-        <button class="item-buy-btn" style="padding:11px; font-size:13px;" onclick="saveNewAdminBazaarItem()">
-            ✅ بڵاوکردنەوەی کاڵاکە لە مۆڵ
-        </button>
-    </div>
+<div class="reveal" id="reveal" role="dialog" aria-modal="true">
+    <svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true"><g id="raysG" fill="currentColor"></g></svg>
+    <div class="prize" id="rvPrize"><div class="pv"><img id="rvImg" src="" alt=""></div><div class="st-av" id="rvAv"><img id="rvAvImg" src="images.png/controller.png" alt=""></div></div>
+    <h3 id="rvTitle">پیرۆزە!</h3>
+    <p id="rvText"></p>
+    <div class="foot" id="rvFoot"></div>
 </div>
+
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="picInput" accept="image/*" class="hidden">
 
 <!-- سکریپتەکان -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -871,534 +796,762 @@
 <script src="fx-4d-engine.js"></script>
 
 <script>
-    const me = {
-        uid: localStorage.getItem('yk_player_uid') || 'player_' + Math.floor(10000 + Math.random() * 90000),
+(function () {
+    'use strict';
+
+    // ------------------------------------------------------------ یارمەتی ---
+    const $ = (id) => document.getElementById(id);
+    const LS = {
+        get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : (JSON.parse(v) ?? d); } catch (e) { return d; } },
+        set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const KU = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+    function fmt(n) {
+        n = Math.max(0, Math.floor(Number(n) || 0));
+        if (n < 1e6) return n.toLocaleString('en-US');
+        const u = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M']].find(([v]) => n >= v);
+        const x = n / u[0];
+        return (x >= 100 ? Math.floor(x) : Math.floor(x * 10) / 10) + u[1];
+    }
+    const curSvg = (c) => `<svg class="cur"><use href="#${c === 'gold' ? 'iGold' : 'iDia'}"/></svg>`;
+    const curName = (c) => (c === 'gold' ? 'گۆڵد' : 'ئەڵماس');
+    const fbOk = () => !!(window.firebase && firebase.apps && firebase.apps.length && firebase.database);
+    const db = () => (fbOk() ? firebase.database() : null);
+    const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function fx(kind) {
+        try {
+            if (window.Yari4D) {
+                if (kind === 'tap' && Yari4D.playUiClick) Yari4D.playUiClick();
+                if (Yari4D.haptic) Yari4D.haptic(kind === 'win' ? 'chest' : 'tap');
+            }
+        } catch (e) {}
+    }
+
+    // ------------------------------------------------------------ داتا ---
+    const TIERS = {
+        common: { label: 'ئاسایی', c: '#9fb3d9' },
+        rare: { label: 'دەگمەن', c: '#4cc9ff' },
+        epic: { label: 'شاهانە', c: '#b98cff' },
+        legend: { label: 'ئەفسانەیی', c: '#ffc542' }
+    };
+    const tierKey = (it) => (TIERS[it.rarity] ? it.rarity : 'legend');
+    const tierLabel = (it) => (TIERS[it.rarity] ? TIERS[it.rarity].label : (String(it.rarity || '').trim() || TIERS.legend.label));
+    const tierColor = (it) => TIERS[tierKey(it)].c;
+
+    const CATS = [
+        { key: 'cover', title: 'کەڤەری پرۆفایل', icon: 'fa-mountain-sun', desc: 'وێنەی سەرەوەی پرۆفایلەکەت؛ هەموو کەس دەیبینێت.' },
+        { key: 'ludo', title: 'لودۆ', icon: 'fa-dice', desc: 'زار، تەختە و داشی تایبەتی لودۆ.' },
+        { key: 'billiard', title: 'بڵیارد', icon: 'fa-circle-dot', desc: 'دار و مێزی بڵیارد.' },
+        { key: 'domino', title: 'دۆمینە', icon: 'fa-dice-five', desc: 'پوول و مێزی دۆمینە.' },
+        { key: 'chess', title: 'شەترەنج', icon: 'fa-chess-knight', desc: 'تەختە و داشی شەترەنج.' },
+        { key: 'okay', title: 'ئۆکەی', icon: 'fa-layer-group', desc: 'تەختە و پوولی ئۆکەی.' },
+        { key: 'halo', title: 'هەڵۆ', icon: 'fa-feather-pointed', desc: 'سکینی یاریی هەڵۆ.' },
+        { key: 'rooms', title: 'ژووری دەنگ', icon: 'fa-microphone-lines', desc: 'چوارچێوە و شەپۆلی مایک.' },
+        { key: 'vip', title: 'هاتنەژوورەوە', icon: 'fa-crown', desc: 'ئێفێکتی هاتنەژوورەوە و ناسناوی شاهانە.' },
+        { key: 'owned', title: 'جانتاکەم', icon: 'fa-briefcase', desc: 'هەموو ئەوەی کڕیوتە.' }
+    ];
+    const catOf = (k) => CATS.find((c) => c.key === k) || CATS[0];
+
+    // کەڤەرە سەرەکییەکان (نرخ و وێنە و ناویان لە پانێڵی ئەدمینەوە دەگۆڕدرێت)
+    const CV = 'images.png/covers/';
+    const BUILTIN = [
+        { id: 'cv_akre', category: 'cover', name: 'نەورۆزی ئاکرێ', sub: 'مەشخەڵەکانی نەورۆز بەرەو لووتکەی چیا', rarity: 'legend', currency: 'diamonds', price: 500, img: CV + 'akre.svg' },
+        { id: 'cv_hawler', category: 'cover', name: 'قەڵای هەولێر', sub: 'خۆرئاوا لەسەر قەڵا هەزاران ساڵەکە', rarity: 'legend', currency: 'diamonds', price: 350, img: CV + 'hawler.svg' },
+        { id: 'cv_zakho', category: 'cover', name: 'پردی دەلال', sub: 'ئێوارەی زاخۆ لەسەر ڕووباری خابوور', rarity: 'epic', currency: 'diamonds', price: 150, img: CV + 'zakho.svg' },
+        { id: 'cv_slemani', category: 'cover', name: 'شەوی سلێمانی', sub: 'گۆیژە و هەزاران ڕووناکیی شار', rarity: 'epic', currency: 'diamonds', price: 150, img: CV + 'slemani.svg' },
+        { id: 'cv_kirkuk', category: 'cover', name: 'قەڵای کەرکووک', sub: 'ئاگری هەمیشەیی بابە گوڕگوڕ', rarity: 'epic', currency: 'diamonds', price: 150, img: CV + 'kirkuk.svg' },
+        { id: 'cv_amedi', category: 'cover', name: 'ئامێدی', sub: 'شاری سەر چیا لە تەمی بەیانیدا', rarity: 'rare', currency: 'gold', price: 35000, img: CV + 'amedi.svg' },
+        { id: 'cv_duhok', category: 'cover', name: 'بەنداوی دهۆک', sub: 'خۆرهەڵاتن لە نێوان چیاکاندا', rarity: 'rare', currency: 'gold', price: 20000, img: CV + 'duhok.svg' },
+        { id: 'cv_halabja', category: 'cover', name: 'بەهاری هەڵەبجە', sub: 'شنروێ و گوڵە سوورەکانی بەهار', rarity: 'rare', currency: 'gold', price: 20000, img: CV + 'halabja.svg' }
+    ];
+    const BUILTIN_IDS = new Set(BUILTIN.map((b) => b.id));
+
+    const S = {
+        fb: {},
+        owned: LS.get('yk_bazaar_owned', {}) || {},
+        equipped: LS.get('yk_bazaar_equipped', {}) || {},
+        cat: 'cover',
+        sel: null,
+        view: 'mall',
+        manage: false,
+        admin: false,
+        uid: localStorage.getItem('yk_player_uid') || '',
+        draft: null
+    };
+    const me = () => ({
         name: localStorage.getItem('yk_player_name') || 'یاریزان',
         avatar: localStorage.getItem('yk_player_avatar') || 'images.png/controller.png'
-    };
+    });
 
-    const DEPT_META = {
-        ludo:     { title: '🎲 بەشی لودۆی شاهانە',       icon: 'fa-dice',             desc: 'زار، بۆرد، و داشە تایبەتەکانی یاریی لودۆ' },
-        billiard: { title: '🎱 بەشی بڵیاردی شاهانە',     icon: 'fa-circle-dot',       desc: 'دار بڵیاردی 3D و مێزە شاهانەکانی 8 Ball Pool' },
-        domino:   { title: '🁣 بەشی دۆمینەی کلاسیک',     icon: 'fa-dice-five',        desc: 'پوول و مێزی نایابی یاریی دۆمینە' },
-        chess:    { title: '♟️ بەشی شەترەنجی زیرەکی',    icon: 'fa-chess-knight',     desc: 'تەختە و داشی زێڕینی شەترەنج' },
-        okay:     { title: '👑 بەشی ئۆکەی شاهانە',       icon: 'fa-layer-group',      desc: 'تەختە و پوولی تایبەتی یاریی ئۆکەی' },
-        halo:     { title: '🦅 بەشی یاریی هەڵۆ',         icon: 'fa-feather-pointed',  desc: 'سکین و تایبەتمەندییەکانی فڕینی هەڵۆ' },
-        rooms:    { title: '🎙️ بەشی ژوورە دەنگییەکان',   icon: 'fa-microphone-lines', desc: 'چوارچێوەی پڕۆفایل و شەپۆلی دەنگیی سەر مایک' },
-        vip:      { title: '🚀 هاتنەژوورەوە و باجی VIP', icon: 'fa-crown',            desc: 'ئێفێکتی هاتنەژوورەوە و ناسناوی شاهانە' },
-        owned:    { title: '🎒 جانتای کەلوپەلەکانم',     icon: 'fa-briefcase',        desc: 'هەموو ئەو کاڵایانەی لە مۆڵ کڕیوتن و چالاکت کردوون' }
-    };
+    function allItems() {
+        const out = [];
+        BUILTIN.forEach((b, i) => {
+            const o = S.fb[b.id] || {};
+            const it = Object.assign({}, b, { builtin: true, order: i, overridden: !!S.fb[b.id] });
+            ['name', 'sub', 'rarity', 'currency', 'vis'].forEach((k) => { if (o[k]) it[k] = o[k]; });
+            if (o.img) it.img = o.img;
+            if (o.price != null && Number(o.price) >= 0) it.price = Number(o.price);
+            out.push(it);
+        });
+        Object.keys(S.fb).forEach((k) => {
+            const x = S.fb[k];
+            if (!x || typeof x !== 'object' || BUILTIN_IDS.has(k)) return;
+            out.push(Object.assign({}, x, { id: x.id || k, price: Number(x.price) || 0, currency: x.currency === 'gold' ? 'gold' : 'diamonds' }));
+        });
+        return out;
+    }
+    const byId = (id) => allItems().find((x) => x.id === id) || null;
+    const isOwned = (it) => !!S.owned[it.id];
+    const isEq = (it) => S.equipped[it.category] === it.id;
+    const shown = (it) => it.vis !== 'off' || S.manage;
 
-    let adminBazaarItems = [];
-    let ownedItemsMap = JSON.parse(localStorage.getItem('yk_bazaar_owned') || '{}');
-    let equippedMap = JSON.parse(localStorage.getItem('yk_bazaar_equipped') || '{}');
-    let activeDepartment = 'ludo';
-    let selectedPreviewId = null;
-
-    function switchMainBazaarView(mode) {
-        const isMall = (mode === 'mall');
-        document.getElementById('mallViewSection').style.display = isMall ? 'flex' : 'none';
-        document.getElementById('missionsViewSection').classList.toggle('active', !isMall);
-        document.getElementById('modeBtnMall').classList.toggle('active', isMall);
-        document.getElementById('modeBtnMissions').classList.toggle('active', !isMall);
-
-        if (!isMall) {
-            renderDailyStreakUI();
-            renderDailyMissionsUI();
-        }
+    function listFor(cat) {
+        const all = allItems();
+        let L;
+        if (cat === 'owned') L = all.filter((x) => isOwned(x));
+        else L = all.filter((x) => x.category === cat && shown(x));
+        return L.sort((a, b) => {
+            if (a.builtin !== b.builtin) return a.builtin ? -1 : 1;
+            if (a.builtin) return a.order - b.order;
+            return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+        });
     }
 
-    function selectDepartment(deptKey, btnEl) {
-        activeDepartment = deptKey;
-        document.querySelectorAll('.dept-pill').forEach(b => b.classList.remove('active'));
-        if (btnEl) btnEl.classList.add('active');
-
-        const meta = DEPT_META[deptKey] || DEPT_META.ludo;
-        document.getElementById('showroomDeptTag').textContent = meta.title;
-
-        const deptItems = getItemsForActiveDepartment();
-        if (deptItems.length > 0) {
-            previewItemOnShowroom(deptItems[0]);
-        } else {
-            selectedPreviewId = null;
-            document.getElementById('showroomTitle').textContent = meta.title;
-            document.getElementById('showroomDesc').textContent = meta.desc;
-            document.getElementById('showroomImg').src = 'images.png/controller.png';
-            renderBazaarGrid();
-        }
+    function balance(cur) {
+        if (!window.YariWallet) return 0;
+        return cur === 'gold' ? YariWallet.gold : YariWallet.diamonds;
+    }
+    // ژمارەی کورت بۆ سەرەوە: 9,999 ← 48.2K ← 3.4M ← 10B ← 2T ← 20Q
+    function fmtShort(n) {
+        n = Math.max(0, Math.floor(Number(n) || 0));
+        if (n < 10000) return n.toLocaleString('en-US');
+        const u = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']].find(([v]) => n >= v);
+        const x = n / u[0];
+        return (x >= 100 ? Math.floor(x).toLocaleString('en-US') : Math.floor(x * 10) / 10) + u[1];
+    }
+    function paintWallet() {
+        document.querySelectorAll('[data-wallet-x]').forEach((el) => {
+            const t = fmtShort(balance(el.getAttribute('data-wallet-x')));
+            if (el.textContent !== t) el.textContent = t;
+        });
     }
 
-    function getItemsForActiveDepartment() {
-        if (activeDepartment === 'owned') {
-            return adminBazaarItems.filter(it => !!ownedItemsMap[it.id]);
+    // ------------------------------------------------------------ شانۆ ---
+    const BURST = (() => {
+        let s = '';
+        for (let i = 0; i < 21; i++) {
+            const a = (i / 21) * Math.PI * 2;
+            const a1 = a - 0.055, a2 = a + 0.055;
+            s += `<path d="M${(Math.cos(a1) * 18).toFixed(1)} ${(Math.sin(a1) * 18).toFixed(1)} L${(Math.cos(a) * 98).toFixed(1)} ${(Math.sin(a) * 98).toFixed(1)} L${(Math.cos(a2) * 18).toFixed(1)} ${(Math.sin(a2) * 18).toFixed(1)}Z"/>`;
         }
-        return adminBazaarItems.filter(it => it.category === activeDepartment);
-    }
+        return s;
+    })();
 
-    function previewItemOnShowroom(item) {
-        if (!item) return;
-        selectedPreviewId = item.id;
-        const meta = DEPT_META[item.category] || DEPT_META.ludo;
-        document.getElementById('showroomDeptTag').textContent = meta.title;
-        document.getElementById('showroomTitle').textContent = item.name;
-        document.getElementById('showroomDesc').textContent = item.sub || meta.desc;
-        document.getElementById('showroomImg').src = item.img || 'images.png/controller.png';
-        renderBazaarGrid();
-    }
+    function renderStage(animate) {
+        const it = S.sel ? byId(S.sel) : null;
+        const stage = $('stage');
+        const art = $('stArt');
+        const isCover = !!it && it.category === 'cover';
+        stage.classList.toggle('cover-mode', isCover);
+        stage.style.setProperty('--tc', it ? tierColor(it) : '#ffc542');
 
-    function renderBazaarGrid() {
-        const grid = document.getElementById('bazaarItemsGrid');
-        if (!grid) return;
-
-        const filtered = getItemsForActiveDepartment();
-        const isAdminUser = window.YariAdmin && YariAdmin.isAdmin();
-        const meta = DEPT_META[activeDepartment] || DEPT_META.ludo;
-
-        if (filtered.length === 0) {
-            grid.innerHTML = `
-                <div class="empty-dept-showcase">
-                    <div class="empty-dept-icon">
-                        <i class="fa-solid ${meta.icon}"></i>
-                    </div>
-                    <div style="font-size:15.5px; font-weight:900; color:#fde047;">${meta.title}</div>
-                    <div style="font-size:12px; color:#cbd5e1; max-width:310px; line-height:1.6;">
-                        ${activeDepartment === 'owned'
-                            ? 'هێشتا هیچ کاڵایەکت لە مۆڵ نەکڕیوە. کاڵا نوێیەکان لە بەشەکانی تر بکڕە تا لێرە دەربکەون!'
-                            : 'ئەم بەشە ئامادەکراوە؛ بەم زووانە کاڵا و تایبەتمەندییە نوێیەکانی ئەم یارییە زیاد دەکرێن.'}
-                    </div>
-                    ${(isAdminUser && activeDepartment !== 'owned') ? `
-                        <button class="admin-action-btn" style="margin-top:6px;" onclick="openAddBazaarItemModal('${activeDepartment}')">
-                            + زیادکردنی کاڵا بۆ ${meta.title}
-                        </button>
-                    ` : ''}
-                </div>
-            `;
-            return;
-        }
-
-        grid.innerHTML = filtered.map(item => {
-            const isOwned = !!ownedItemsMap[item.id];
-            const isEquipped = equippedMap[item.category] === item.id;
-            const isSelected = selectedPreviewId === item.id;
-
-            let btnLabel = `${item.currency === 'gold' ? '🪙' : '💎'} ${Number(item.price).toLocaleString()} • کڕین`;
-            let btnClass = 'item-buy-btn';
-            if (isEquipped) {
-                btnLabel = 'چالاککراوە ✅';
-                btnClass = 'item-buy-btn equipped';
-            } else if (isOwned) {
-                btnLabel = 'بەکارهێنان ✨';
-                btnClass = 'item-buy-btn owned';
+        art.querySelectorAll('.cov,.item,.burst,.plinth,.shade,.sweep,.cat-ico').forEach((n) => n.remove());
+        if (it) {
+            if (isCover) {
+                art.insertAdjacentHTML('afterbegin', `<img class="cov" alt="" src="${esc(it.img || '')}"><span class="shade"></span>`);
+            } else {
+                art.insertAdjacentHTML('afterbegin', `<svg class="burst" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="currentColor">${BURST}</g></svg><span class="plinth"></span><img class="item" alt="" src="${esc(it.img || 'images.png/controller.png')}">`);
             }
+            const img = art.querySelector('.cov,.item');
+            img.onerror = () => { img.onerror = null; img.src = 'images.png/controller.png'; };
+            art.insertAdjacentHTML('beforeend', '<span class="sweep"></span>');
+            if (animate && !reduceMotion()) {
+                img.classList.add('reveal-in');
+                requestAnimationFrame(() => art.querySelector('.sweep')?.classList.add('go'));
+            }
+        } else {
+            art.insertAdjacentHTML('afterbegin', `<svg class="burst" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="currentColor">${BURST}</g></svg><i class="fa-solid ${catOf(S.cat).icon} cat-ico" aria-hidden="true"></i>`);
+        }
 
-            const delBtn = isAdminUser
-                ? `<div class="admin-del-btn" onclick="event.stopPropagation(); deleteAdminBazaarItem('${item.id}')" title="سڕینەوەی کاڵا">✕</div>`
+        const tier = $('stTier');
+        tier.classList.toggle('hidden', !it);
+        if (it) tier.textContent = tierLabel(it);
+
+        const m = me();
+        $('stAv').classList.toggle('hidden', !isCover);
+        $('stWho').classList.toggle('hidden', !isCover);
+        $('stAvImg').src = m.avatar;
+        $('stMe').textContent = m.name;
+
+        if (!it) {
+            const c = catOf(S.cat);
+            $('stName').textContent = c.title;
+            $('stSub').textContent = c.desc;
+            $('stActions').innerHTML = S.manage && S.cat !== 'owned'
+                ? `<button type="button" class="btn gold" data-act="add"><i class="fa-solid fa-plus"></i>زیادکردنی کاڵا بۆ ${esc(c.title)}</button>`
                 : '';
+            return;
+        }
+        $('stName').textContent = it.name || 'کاڵا';
+        $('stSub').textContent = it.sub || catOf(it.category).desc;
 
-            return `
-                <div class="mall-item-card ${isSelected ? 'active-preview' : ''}" onclick="handleItemCardTap('${item.id}')">
-                    ${delBtn}
-                    <span class="item-badge-top">${item.rarity || 'VIP 👑'}</span>
-                    <div class="item-thumb-frame">
-                        <img src="${item.img || 'images.png/controller.png'}" onerror="this.src='images.png/controller.png'" alt="">
-                    </div>
-                    <div class="item-title-txt">${item.name}</div>
-                    <div class="item-sub-txt">${item.sub || 'تایبەت بە یاری کوردی'}</div>
-                    <button class="${btnClass}" onclick="event.stopPropagation(); buyOrEquipItem('${item.id}')">
-                        ${btnLabel}
-                    </button>
-                </div>
-            `;
+        let html = '';
+        if (S.manage) {
+            html = `<button type="button" class="btn gold" data-act="edit" data-arg="${esc(it.id)}"><i class="fa-solid fa-pen"></i>دەستکاری و نرخ</button>`;
+        } else if (!isOwned(it)) {
+            html = `<button type="button" class="btn gold" data-act="buy" data-arg="${esc(it.id)}">کڕین<span class="pz">${curSvg(it.currency)}${fmt(it.price)}</span></button>`;
+        } else if (isEq(it)) {
+            html = `<button type="button" class="btn ok" disabled><i class="fa-solid fa-check"></i>${isCover ? 'لەسەر پرۆفایلەکەتە' : 'چالاکە'}</button>`
+                + `<button type="button" class="btn ghost" data-act="unequip" data-arg="${esc(it.id)}">لابردن</button>`;
+        } else {
+            html = `<button type="button" class="btn gold" data-act="equip" data-arg="${esc(it.id)}"><i class="fa-solid fa-wand-magic-sparkles"></i>${isCover ? 'دانان لەسەر پرۆفایل' : 'بەکارهێنان'}</button>`;
+        }
+        $('stActions').innerHTML = html;
+    }
+
+    // ------------------------------------------------------------ بەشەکان ---
+    function renderRail() {
+        const ownedN = allItems().filter(isOwned).length;
+        $('rail').innerHTML = CATS.map((c) => {
+            const n = c.key === 'owned' ? ownedN : 0;
+            return `<button type="button" role="tab" aria-selected="${S.cat === c.key}" class="${S.cat === c.key ? 'on' : ''}" data-act="cat" data-arg="${c.key}"><i class="fa-solid ${c.icon}"></i>${esc(c.title)}${n ? `<span class="cnt">${n}</span>` : ''}</button>`;
         }).join('');
     }
 
-    function handleItemCardTap(itemId) {
-        const item = adminBazaarItems.find(i => i.id === itemId);
-        if (item) previewItemOnShowroom(item);
+    function cardHtml(it) {
+        const wide = it.category === 'cover';
+        const sel = S.sel === it.id;
+        let foot;
+        if (isEq(it)) foot = `<span class="state eq">${wide ? 'لەسەر پرۆفایل' : 'چالاکە'}</span>`;
+        else if (isOwned(it)) foot = '<span class="state"><i class="fa-solid fa-check"></i>هی خۆتە</span>';
+        else foot = `<span class="price ${it.currency === 'gold' ? '' : 'dia'}">${curSvg(it.currency)}${fmt(it.price)}</span>`;
+        const flag = it.vis === 'off' ? '<span class="tier flag" style="--tc:#fb5a78">شاراوە</span>' : '';
+        return `<div class="card ${wide ? 'wide' : ''} ${sel ? 'sel' : ''} ${it.vis === 'off' ? 'off' : ''}" role="button" tabindex="0" style="--tc:${tierColor(it)}" data-act="pick" data-arg="${esc(it.id)}" aria-label="${esc(it.name)}">
+            ${S.manage ? `<span class="pen" data-act="edit" data-arg="${esc(it.id)}" aria-label="دەستکاری"><i class="fa-solid fa-pen"></i></span>` : ''}
+            <div class="art"><img alt="" loading="lazy" src="${esc(it.img || 'images.png/controller.png')}" onerror="this.onerror=null;this.src='images.png/controller.png'"></div>
+            ${wide ? `<span class="tier">${esc(tierLabel(it))}</span>${flag}` : flag}
+            <div class="meta">
+                <div class="nm">${esc(it.name || 'کاڵا')}</div>
+                <div class="row">${wide ? '' : `<span class="tier">${esc(tierLabel(it))}</span>`}${foot}</div>
+            </div>
+        </div>`;
     }
-function buyOrEquipItem(itemId) {
-        const item = adminBazaarItems.find(i => i.id === itemId);
-        if (!item) return;
 
-        previewItemOnShowroom(item);
+    function renderGrid() {
+        const c = catOf(S.cat);
+        const L = listFor(S.cat);
+        $('secTitle').textContent = c.title;
+        $('secCount').textContent = L.length ? KU(L.length) + ' کاڵا' : '';
+        let html = L.map(cardHtml).join('');
+        if (!L.length) {
+            html = `<div class="empty"><i class="fa-solid ${c.icon}"></i><b>${S.cat === 'owned' ? 'جانتاکەت بەتاڵە' : 'بەم زووانە'}</b><p>${S.cat === 'owned'
+                ? 'هێشتا هیچت نەکڕیوە. سەیری کەڤەری شارەکان بکە؛ یەکێکیان بۆ پرۆفایلەکەت دروستکراوە.'
+                : 'کاڵای ئەم بەشە ئامادە دەکرێت و بەم زووانە دادەنرێت.'}</p></div>`;
+        }
+        if (S.manage && S.cat !== 'owned') html += `<button type="button" class="card add ${S.cat === 'cover' ? 'wide' : ''}" data-act="add"><i class="fa-solid fa-plus"></i>کاڵای نوێ بۆ ${esc(c.title)}</button>`;
+        $('grid').innerHTML = html;
+    }
 
-        const saveEquippedSkin = (it) => {
-            equippedMap[it.category] = it.id;
-            const skinsData = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}');
-            skinsData[it.category] = { id: it.id, name: it.name, img: it.img, category: it.category };
-            localStorage.setItem('yk_bazaar_equipped', JSON.stringify(equippedMap));
-            localStorage.setItem('yk_bazaar_equipped_skins', JSON.stringify(skinsData));
-            if (window.firebase && firebase.apps.length && me.uid) {
-                firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);
-                firebase.database().ref(`players/${me.uid}/equippedSkins/${it.category}`).set(skinsData[it.category]);
-            }
+    function renderMall(animate) {
+        renderRail();
+        renderGrid();
+        renderStage(animate);
+        $('manageBar').classList.toggle('hidden', !S.manage);
+        $('manageBtn').classList.toggle('hidden', !S.admin);
+        $('manageBtn').classList.toggle('on', S.manage);
+    }
+
+    function selectCat(key, animate) {
+        S.cat = key;
+        const L = listFor(key);
+        if (!S.sel || !L.some((x) => x.id === S.sel)) S.sel = L.length ? L[0].id : null;
+        renderMall(animate);
+        const on = $('rail').querySelector('.on');
+        if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+
+    function pick(id) {
+        if (S.sel === id) return;
+        S.sel = id;
+        document.querySelectorAll('#grid .card.sel').forEach((n) => n.classList.remove('sel'));
+        document.querySelector(`#grid .card[data-arg="${CSS.escape(id)}"]`)?.classList.add('sel');
+        renderStage(true);
+        fx('tap');
+        const r = $('stage').getBoundingClientRect();
+        if (r.top < 60 || r.bottom > innerHeight) $('stage').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+
+    // ------------------------------------------------------------ کڕین ---
+    function openSheet(html) {
+        $('sheet').innerHTML = '<div class="grab"></div>' + html;
+        $('sheetWrap').classList.add('open');
+        setTimeout(() => $('sheet').querySelector('.btn:not([disabled]), input')?.focus({ preventScroll: true }), 60);
+    }
+    function closeSheet() { $('sheetWrap').classList.remove('open'); S.draft = null; }
+
+    function thumb(it) {
+        const wide = it.category === 'cover';
+        return `<div class="th ${wide ? 'wide' : 'fit'}"><img alt="" src="${esc(it.img || 'images.png/controller.png')}"></div>`;
+    }
+
+    function askBuy(id) {
+        const it = byId(id);
+        if (!it) return;
+        const have = balance(it.currency);
+        const cost = Math.max(0, Math.floor(Number(it.price) || 0));
+        const short = cost - have;
+        const ledger = `<div class="ledger">
+            <div><span>نرخ</span><b>${curSvg(it.currency)}${fmt(cost)}</b></div>
+            <div><span>${curName(it.currency)}ی تۆ</span><b>${curSvg(it.currency)}${fmt(have)}</b></div>
+            ${short > 0 ? `<div class="short"><span>کەمتە</span><b>${curSvg(it.currency)}${fmt(short)}</b></div>` : `<div><span>دوای کڕین</span><b>${curSvg(it.currency)}${fmt(have - cost)}</b></div>`}
+        </div>`;
+        const foot = short > 0
+            ? `<button type="button" class="btn gold" data-act="store" data-arg="${it.currency === 'gold' ? 'gold' : 'diamonds'}"><i class="fa-solid fa-plus"></i>زیادکردنی ${curName(it.currency)}</button><button type="button" class="btn ghost" data-act="closeSheet">داخستن</button>`
+            : `<button type="button" class="btn gold" data-act="confirmBuy" data-arg="${esc(it.id)}">کڕین بە ${fmt(cost)} ${curName(it.currency)}</button><button type="button" class="btn ghost" data-act="closeSheet">نا</button>`;
+        openSheet(`<h4>${short > 0 ? `${curName(it.currency)}ت بەش ناکات` : 'دڵنیای لە کڕین؟'}</h4>
+            <div class="sum">${thumb(it)}<div class="tx"><b>${esc(it.name)}</b><span class="tier" style="--tc:${tierColor(it)}">${esc(tierLabel(it))}</span></div></div>
+            ${ledger}
+            ${it.category === 'cover' && short <= 0 ? '<p class="lead">دوای کڕین یەکسەر دەبێتە کەڤەری پرۆفایلەکەت و هەموو یاریزانان دەیبینن.</p>' : ''}
+            <div class="foot">${foot}</div>`);
+    }
+
+    function writeMe(path, val) {
+        const d = db();
+        if (!d || !S.uid) return;
+        try { d.ref(`players/${S.uid}/${path}`).set(val).catch(() => {}); } catch (e) {}
+    }
+
+    function equip(it, quiet) {
+        S.equipped[it.category] = it.id;
+        LS.set('yk_bazaar_equipped', S.equipped);
+        const skins = LS.get('yk_bazaar_equipped_skins', {}) || {};
+        skins[it.category] = { id: it.id, name: it.name || '', img: it.img || '', category: it.category };
+        LS.set('yk_bazaar_equipped_skins', skins);
+        writeMe('equipped', S.equipped);
+        writeMe('equippedSkins/' + it.category, skins[it.category]);
+        if (!quiet) toast(it.category === 'cover' ? 'کەڤەرەکە لەسەر پرۆفایلەکەت دانرا' : `«${it.name}» چالاک کرا`);
+    }
+    function unequip(it) {
+        delete S.equipped[it.category];
+        LS.set('yk_bazaar_equipped', S.equipped);
+        const skins = LS.get('yk_bazaar_equipped_skins', {}) || {};
+        delete skins[it.category];
+        LS.set('yk_bazaar_equipped_skins', skins);
+        writeMe('equipped', S.equipped);
+        writeMe('equippedSkins/' + it.category, null);
+        toast(it.category === 'cover' ? 'کەڤەری بنەڕەت گەڕایەوە' : 'لابرا');
+    }
+
+    function confirmBuy(id) {
+        const it = byId(id);
+        if (!it || isOwned(it)) return closeSheet();
+        if (!window.YariWallet) { toast('جزدان ئامادە نییە، دووبارە هەوڵ بدەوە', true); return; }
+        const cost = Math.max(0, Math.floor(Number(it.price) || 0));
+        const ok = it.currency === 'gold' ? YariWallet.spendGold(cost) : YariWallet.spendDiamonds(cost);
+        if (!ok) { askBuy(id); return; }
+        S.owned[it.id] = { id: it.id, boughtAt: Date.now() };
+        LS.set('yk_bazaar_owned', S.owned);
+        writeMe('ownedItems/' + it.id, true);
+        equip(it, true);
+        closeSheet();
+        paintWallet();
+        renderMall(false);
+        showReveal(it);
+    }
+
+    // ------------------------------------------------------------ دیمەنی کڕین ---
+    function showReveal(it) {
+        const rv = $('reveal');
+        const isCover = it.category === 'cover';
+        rv.style.setProperty('--tc', tierColor(it));
+        $('raysG').innerHTML = BURST;
+        $('rvPrize').classList.toggle('sq', !isCover);
+        $('rvImg').src = it.img || 'images.png/controller.png';
+        $('rvAv').classList.toggle('hidden', !isCover);
+        $('rvAvImg').src = me().avatar;
+        $('rvTitle').textContent = 'پیرۆزە!';
+        $('rvText').textContent = isCover ? `«${it.name}» ئێستا کەڤەری پرۆفایلەکەتە و هەموو یاریزانان دەیبینن.` : `«${it.name}» هی تۆیە و چالاک کرا.`;
+        $('rvFoot').innerHTML = (isCover ? '<a class="btn gold" href="profile.html">بینینی پرۆفایلەکەم</a>' : '') + `<button type="button" class="btn ${isCover ? 'ghost' : 'gold'}" data-act="closeReveal">باشە</button>`;
+        rv.classList.add('open');
+        fx('win');
+        setTimeout(() => $('rvFoot').querySelector('.btn')?.focus({ preventScroll: true }), 80);
+    }
+
+    // ------------------------------------------------------------ ئەدمین ---
+    function refreshAdmin() {
+        const was = S.admin;
+        S.admin = !!(window.YariAdmin && YariAdmin.isAdmin && YariAdmin.isAdmin());
+        if (S.admin !== was) {
+            if (!S.admin) S.manage = false;
+            else if (new URLSearchParams(location.search).get('manage') === '1') S.manage = true;
+            renderMall(false);
+        }
+    }
+
+    function editForm(it, isNew) {
+        const d = S.draft;
+        const cats = CATS.filter((c) => c.key !== 'owned');
+        const lockCat = it.builtin;
+        const isCover = d.category === 'cover';
+        return `<h4>${isNew ? 'کاڵای نوێ' : 'دەستکاریی کاڵا'}</h4>
+            <div class="fld"><span>بەش</span>
+                <select class="in" id="edCat" ${lockCat ? 'disabled' : ''}>${cats.map((c) => `<option value="${c.key}" ${d.category === c.key ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>
+            </div>
+            <div class="fld"><span>وێنە ${isCover ? '(پان، وەک ٥ بە ٢)' : '(چوارگۆشە)'}</span>
+                <div class="pic ${isCover ? 'wide' : 'sq'}"><img id="edPic" alt="" src="${esc(d.img || 'images.png/controller.png')}"></div>
+                <div class="pic-btns">
+                    <button type="button" class="btn ghost sm" data-act="pickImg"><i class="fa-solid fa-image"></i>وێنە لە گەلەری</button>
+                    ${it.builtin ? '<button type="button" class="btn ghost sm" data-act="resetImg"><i class="fa-solid fa-rotate-left"></i>وێنەی بنەڕەت</button>' : ''}
+                </div>
+            </div>
+            <div class="fld"><span>ناو</span><input class="in" id="edName" maxlength="40" value="${esc(d.name)}" placeholder="نموونە: قەڵای هەولێر"></div>
+            <div class="fld"><span>وەسفی کورت</span><input class="in" id="edSub" maxlength="80" value="${esc(d.sub)}" placeholder="یەک دێڕ لەسەر کاڵاکە"></div>
+            <div class="two">
+                <div class="fld"><span>نرخ</span><input class="in" id="edPrice" type="number" inputmode="numeric" min="0" step="1" value="${esc(d.price)}"></div>
+                <div class="fld"><span>بە</span><div class="opts" id="edCur">
+                    <button type="button" class="${d.currency === 'gold' ? 'on' : ''}" data-act="opt" data-k="currency" data-arg="gold" style="--tc:#ffc542">${curSvg('gold')}گۆڵد</button>
+                    <button type="button" class="${d.currency !== 'gold' ? 'on' : ''}" data-act="opt" data-k="currency" data-arg="diamonds" style="--tc:#4cc9ff">${curSvg('diamonds')}ئەڵماس</button>
+                </div></div>
+            </div>
+            <div class="fld"><span>ئاست</span><div class="opts">${Object.keys(TIERS).map((k) => `<button type="button" class="${tierKey(d) === k ? 'on' : ''}" data-act="opt" data-k="rarity" data-arg="${k}" style="--tc:${TIERS[k].c}">${TIERS[k].label}</button>`).join('')}</div></div>
+            <div class="fld"><span>دەرکەوتن</span><div class="opts">
+                <button type="button" class="${d.vis !== 'off' ? 'on' : ''}" data-act="opt" data-k="vis" data-arg="on" style="--tc:#34d399"><i class="fa-solid fa-eye"></i>بۆ هەمووان</button>
+                <button type="button" class="${d.vis === 'off' ? 'on' : ''}" data-act="opt" data-k="vis" data-arg="off" style="--tc:#fb5a78"><i class="fa-solid fa-eye-slash"></i>شاراوە</button>
+            </div></div>
+            <p class="note">${it.builtin ? 'ئەمە کاڵایەکی سەرەکییە؛ هەر گۆڕانکارییەک بکەیت دەتوانیت بە «گەڕانەوە بۆ بنەڕەت» هەڵیبوەشێنیتەوە.' : 'ئەو یاریزانانەی پێشتر کڕیویانە هەر هی خۆیان دەمێنێتەوە، تەنانەت ئەگەر بیشاریتەوە.'}</p>
+            <div class="foot">
+                <button type="button" class="btn gold" data-act="saveItem"><i class="fa-solid fa-check"></i>${isNew ? 'بڵاوکردنەوە' : 'پاشەکەوت'}</button>
+                ${!isNew && !it.builtin ? '<button type="button" class="btn dan" style="flex:0 0 auto; padding:0 16px;" data-act="delItem" aria-label="سڕینەوە"><i class="fa-solid fa-trash"></i></button>' : ''}
+                ${it.builtin && it.overridden ? '<button type="button" class="btn ghost" data-act="resetItem">گەڕانەوە بۆ بنەڕەت</button>' : ''}
+            </div>`;
+    }
+
+    function readDraft() {
+        const d = S.draft;
+        if (!d) return;
+        const n = $('edName'), s = $('edSub'), p = $('edPrice'), c = $('edCat');
+        if (n) d.name = n.value;
+        if (s) d.sub = s.value;
+        if (p) d.price = p.value;
+        if (c && !c.disabled) d.category = c.value;
+    }
+
+    function openEditor(id) {
+        const isNew = !id;
+        const it = isNew
+            ? { id: '', category: S.cat === 'owned' ? 'cover' : S.cat, name: '', sub: '', price: 1000, currency: 'diamonds', rarity: 'rare', img: '' }
+            : byId(id);
+        if (!it) return;
+        const base = it.builtin ? BUILTIN.find((b) => b.id === it.id) : null;
+        S.draft = { id: it.id, isNew, builtin: !!it.builtin, base, category: it.category, name: it.name || '', sub: it.sub || '', price: it.price, currency: it.currency === 'gold' ? 'gold' : 'diamonds', rarity: it.rarity || 'legend', vis: it.vis === 'off' ? 'off' : 'on', img: it.img || '', createdAt: it.createdAt || 0, src: it };
+        openSheet(editForm(it, isNew));
+    }
+    function redrawEditor() {
+        readDraft();
+        const d = S.draft;
+        const it = d.isNew ? { builtin: false } : Object.assign({}, d.src);
+        const top = $('sheet').scrollTop;
+        $('sheet').innerHTML = '<div class="grab"></div>' + editForm(it, d.isNew);
+        $('sheet').scrollTop = top;
+    }
+
+    async function onPickedImage(file) {
+        const d = S.draft;
+        if (!file || !d) return;
+        if (!window.YariAdmin || !YariAdmin.processImageFromGallery) return toast('ئامرازی وێنە ئامادە نییە', true);
+        const wide = d.category === 'cover';
+        try {
+            toast('ئامادەکردنی وێنە...');
+            d.img = await YariAdmin.processImageFromGallery(file, wide ? 1000 : 480, wide ? 0.8 : 0.86);
+            redrawEditor();
+            toast('وێنەکە ئامادەیە');
+        } catch (e) { toast(e && e.message ? e.message : 'ئەم وێنەیە ناخوێندرێتەوە', true); }
+    }
+
+    async function saveItem() {
+        readDraft();
+        const d = S.draft;
+        if (!d) return;
+        const name = String(d.name || '').trim();
+        if (!name) { $('edName')?.focus(); return toast('ناوی کاڵاکە بنووسە', true); }
+        const price = Math.floor(Number(d.price));
+        if (!(price >= 0) || String(d.price).trim() === '') { $('edPrice')?.focus(); return toast('نرخێکی دروست بنووسە', true); }
+        if (!d.img) return toast('وێنەیەک بۆ کاڵاکە هەڵبژێرە', true);
+        const d0 = db();
+        if (!d0) return toast('پەیوەندی بە سێرڤەرەوە نییە', true);
+        const id = d.id || ('adm_bz_' + Date.now().toString(36));
+        const rec = {
+            id,
+            category: d.category,
+            name,
+            sub: String(d.sub || '').trim(),
+            price,
+            currency: d.currency === 'gold' ? 'gold' : 'diamonds',
+            rarity: TIERS[d.rarity] ? d.rarity : 'legend',
+            img: d.img,
+            createdAt: d.createdAt || Date.now(),
+            updatedAt: Date.now()
         };
+        if (d.builtin) {
+            rec.builtin = true;
+            if (d.base && d.img === d.base.img) rec.img = '';
+        }
+        if (d.vis === 'off') rec.vis = 'off';
+        Object.keys(rec).forEach((k) => { if (rec[k] === '') delete rec[k]; });
+        try {
+            await d0.ref('system_config/bazaar_items/' + id).set(rec);
+            S.fb[id] = rec;
+            closeSheet();
+            S.cat = rec.category;
+            S.sel = id;
+            renderMall(true);
+            toast(d.isNew ? 'کاڵاکە بۆ هەموو یاریزانان بڵاوکرایەوە' : 'گۆڕانکارییەکان پاشەکەوت کران');
+        } catch (e) { toast('پاشەکەوت نەکرا: ' + (e && e.message ? e.message : 'هەڵە'), true); }
+    }
 
-        if (ownedItemsMap[item.id]) {
-            saveEquippedSkin(item);
-            renderBazaarGrid();
+    async function removeItem(reset) {
+        const d = S.draft;
+        if (!d || !d.id) return;
+        const btn = $('sheet').querySelector(reset ? '[data-act="resetItem"]' : '[data-act="delItem"]');
+        if (btn && !btn.dataset.sure) {
+            btn.dataset.sure = '1';
+            btn.innerHTML = reset ? 'دڵنیای؟ دووبارە دەست لێبدە' : '<i class="fa-solid fa-trash"></i> دڵنیای؟';
             return;
         }
-        const cost = Number(item.price) || 0;
-        if (window.YariWallet) {
-            const ok = item.currency === 'gold'
-                ? YariWallet.spendGold(cost)
-                : YariWallet.spendDiamonds(cost);
-
-            if (!ok) {
-                alert(item.currency === 'gold'
-                    ? 'گۆڵدی پێویستت نییە! دەتوانیت لە بەشی «گۆڵد و چاڵێنجی ڕۆژانە» گۆڵدی خۆڕایی وەربگریت 🪙'
-                    : 'ئەڵماسی پێویستت نییە!');
-                return;
-            }
-        }
-
-       ownedItemsMap[item.id] = { id: item.id, boughtAt: Date.now() };
-        localStorage.setItem('yk_bazaar_owned', JSON.stringify(ownedItemsMap));
-        saveEquippedSkin(item);
-        if (window.firebase && firebase.apps.length && me.uid) {
-            firebase.database().ref(`players/${me.uid}/ownedItems/${item.id}`).set(true);
-            firebase.database().ref(`players/${me.uid}/equipped`).set(equippedMap);
-        }
-
-        if (window.Yari4D && typeof Yari4D.open3DChestCelebration === 'function') {
-            Yari4D.open3DChestCelebration(cost);
-        } else {
-            alert(`پیرۆزە! «${item.name}» کڕدرا و چالاک کرا ✅`);
-        }
-        renderBazaarGrid();
+        const d0 = db();
+        if (!d0) return toast('پەیوەندی بە سێرڤەرەوە نییە', true);
+        try {
+            await d0.ref('system_config/bazaar_items/' + d.id).remove();
+            delete S.fb[d.id];
+            closeSheet();
+            if (!reset && S.sel === d.id) S.sel = null;
+            selectCat(S.cat, false);
+            toast(reset ? 'کاڵاکە گەڕایەوە بۆ بنەڕەت' : 'کاڵاکە سڕایەوە');
+        } catch (e) { toast('نەکرا: ' + (e && e.message ? e.message : 'هەڵە'), true); }
     }
 
-    // =========================================================================
-    // سیستەمی چاڵێنج و گۆڵدی خۆڕایی ڕۆژانە (تەنها گۆڵد 🪙 بێ ئەڵماس)
-    // =========================================================================
-    const STREAK_GOLD_REWARDS = [500, 1000, 1500, 2000, 3000, 4000, 7500];
-
-    const DAILY_GOLD_MISSIONS = [
-        {
-            id: 'm_visit_room',
-            title: 'سەردانکردنی ژوورێکی دەنگیی لایڤ',
-            rewardGold: 1000,
-            icon: 'fa-microphone-lines',
-            targetUrl: 'rooms.html',
-            actionLabel: 'بڕۆ ژوور ›'
-        },
-        {
-            id: 'm_play_ludo',
-            title: 'ئەنجامدانی ١ دەست یاریی لودۆی ئۆنڵاین',
-            rewardGold: 1500,
-            icon: 'fa-dice',
-            targetUrl: 'ludo.html',
-            actionLabel: 'لودۆ بکە ›'
-        },
-        {
-            id: 'm_play_billiard',
-            title: 'بەشداریکردن لە یاریی بڵیاردی شاهانە',
-            rewardGold: 1500,
-            icon: 'fa-circle-dot',
-            targetUrl: 'billiard.html',
-            actionLabel: 'بڵیارد بکە ›'
-        },
-        {
-            id: 'm_play_domino_chess',
-            title: 'ئەنجامدانی یارییەک لە دۆمینە یان شەترەنج',
-            rewardGold: 1200,
-            icon: 'fa-chess-knight',
-            targetUrl: 'domino.html',
-            actionLabel: 'یاری بکە ›'
-        },
-        {
-            id: 'm_play_okay_halo',
-            title: 'تاقیکردنەوەی یاریی ئۆکەی یان یاریی هەڵۆ',
-            rewardGold: 1200,
-            icon: 'fa-feather-pointed',
-            targetUrl: 'okay.html',
-            actionLabel: 'دەستپێبکە ›'
-        }
+    // ------------------------------------------------------------ خەڵاتی ڕۆژانە ---
+    const STREAK_GOLD = [500, 1000, 1500, 2000, 3000, 4000, 7500];
+    const MISSIONS = [
+        { id: 'm_visit_room', title: 'سەردانی ژوورێکی دەنگیی لایڤ بکە', reward: 1000, icon: 'fa-microphone-lines', url: 'rooms.html', label: 'بڕۆ ژوور' },
+        { id: 'm_play_ludo', title: 'یەک دەست لودۆی ئۆنڵاین بکە', reward: 1500, icon: 'fa-dice', url: 'ludo.html', label: 'لودۆ' },
+        { id: 'm_play_billiard', title: 'یارییەکی بڵیارد بکە', reward: 1500, icon: 'fa-circle-dot', url: 'billiard.html', label: 'بڵیارد' },
+        { id: 'm_play_domino_chess', title: 'یارییەکی دۆمینە یان شەترەنج بکە', reward: 1200, icon: 'fa-chess-knight', url: 'domino.html', label: 'یاری بکە' },
+        { id: 'm_play_okay_halo', title: 'ئۆکەی یان یاریی هەڵۆ تاقی بکەوە', reward: 1200, icon: 'fa-feather-pointed', url: 'okay.html', label: 'دەستپێبکە' }
     ];
-
-    function getKurdistanTodayKey() {
-        const now = new Date(Date.now() + 3 * 3600 * 1000);
-        return now.toISOString().slice(0, 10);
-    }
-
-    function getYesterdayKey() {
-        const y = new Date(Date.now() + 3 * 3600 * 1000 - 86400000);
-        return y.toISOString().slice(0, 10);
-    }
-
-    function getStreakState() {
-        const raw = JSON.parse(localStorage.getItem('yk_daily_gold_streak') || '{}');
-        const today = getKurdistanTodayKey();
-        const yesterday = getYesterdayKey();
-
+    const dayKey = (off) => new Date(Date.now() + 3 * 3600 * 1000 - (off || 0) * 86400000).toISOString().slice(0, 10);
+    function streakState() {
+        const raw = LS.get('yk_daily_gold_streak', {}) || {};
         let streak = Number(raw.streak) || 0;
-        const lastDate = raw.lastClaimDate || '';
-
-        if (lastDate && lastDate !== today && lastDate !== yesterday) {
-            streak = 0;
-        }
-        return {
-            streak: streak,
-            lastClaimDate: lastDate,
-            claimedToday: lastDate === today
-        };
+        const last = raw.lastClaimDate || '';
+        if (last && last !== dayKey(0) && last !== dayKey(1)) streak = 0;
+        return { streak, claimedToday: last === dayKey(0) };
     }
-
-    function renderDailyStreakUI() {
-        const st = getStreakState();
-        const currentDayIndex = st.claimedToday ? ((st.streak - 1) % 7) : (st.streak % 7);
-        document.getElementById('streakCountBadge').textContent = `ڕۆژی ${currentDayIndex + 1} لە ٧`;
-
-        const grid = document.getElementById('streakDaysGrid');
-        grid.innerHTML = STREAK_GOLD_REWARDS.map((goldAmt, idx) => {
-            const isPastClaimed = st.claimedToday ? (idx <= currentDayIndex) : (idx < currentDayIndex);
-            const isTodayReady = !st.claimedToday && idx === currentDayIndex;
-            return `
-                <div class="day-box ${isPastClaimed ? 'claimed' : ''} ${isTodayReady ? 'today-ready' : ''}">
-                    <span class="day-lbl">ڕۆژی ${idx + 1}</span>
-                    <i class="fa-solid ${isPastClaimed ? 'fa-circle-check' : 'fa-coins'}" style="font-size:15px; color:${isPastClaimed ? '#34d399' : '#ffd000'};"></i>
-                    <span class="day-gold-val">${goldAmt >= 1000 ? (goldAmt / 1000) + 'K' : goldAmt}</span>
-                </div>
-            `;
-        }).join('');
-
-        const btn = document.getElementById('claimDailyStreakBtn');
-        if (st.claimedToday) {
-            btn.textContent = 'خەڵاتی گۆڵدی ئەمڕۆ وەرگیراوە ✅';
-            btn.className = 'item-buy-btn equipped';
-        } else {
-            const todayPrize = STREAK_GOLD_REWARDS[currentDayIndex];
-            btn.textContent = `🪙 وەرگرتنی +${todayPrize.toLocaleString()} گۆڵدی خۆڕایی ئەمڕۆ`;
-            btn.className = 'item-buy-btn';
-        }
-    }
-
-    function claimDailyLoginGold() {
-        const st = getStreakState();
-        if (st.claimedToday) {
-            alert('تۆ گۆڵدی خۆڕایی ئەمڕۆت وەرگرتووە! سبەینێ وەرەوە بۆ وەرگرتنی خەڵاتی گەورەتر 🪙');
-            return;
-        }
-
-        const dayIdx = st.streak % 7;
-        const prizeGold = STREAK_GOLD_REWARDS[dayIdx];
-        const nextStreak = st.streak + 1;
-        const today = getKurdistanTodayKey();
-
-        localStorage.setItem('yk_daily_gold_streak', JSON.stringify({
-            streak: nextStreak,
-            lastClaimDate: today
-        }));
-
-        if (window.YariWallet && typeof YariWallet.addGold === 'function') {
-            YariWallet.addGold(prizeGold);
-        }
-
-        if (window.Yari4D && typeof Yari4D.open3DChestCelebration === 'function') {
-            Yari4D.open3DChestCelebration(prizeGold);
-        } else {
-            alert(`پیرۆزە! +${prizeGold.toLocaleString()} گۆڵدی خۆڕاییت وەرگرت بۆ یاریکردن 🪙`);
-        }
-
-        renderDailyStreakUI();
-    }
-
-    function getDailyMissionsState() {
-        const today = getKurdistanTodayKey();
-        const saved = JSON.parse(localStorage.getItem('yk_daily_gold_missions') || '{}');
-        if (saved.date !== today) {
-            const fresh = { date: today, progress: {}, claimed: {} };
-            localStorage.setItem('yk_daily_gold_missions', JSON.stringify(fresh));
+    function missionsState() {
+        const saved = LS.get('yk_daily_gold_missions', {}) || {};
+        if (saved.date !== dayKey(0)) {
+            const fresh = { date: dayKey(0), progress: {}, claimed: {} };
+            LS.set('yk_daily_gold_missions', fresh);
             return fresh;
         }
+        saved.progress = saved.progress || {};
+        saved.claimed = saved.claimed || {};
         return saved;
     }
-
-    function renderDailyMissionsUI() {
-        const mState = getDailyMissionsState();
-        const listEl = document.getElementById('dailyMissionsList');
-        if (!listEl) return;
-
-        listEl.innerHTML = DAILY_GOLD_MISSIONS.map(m => {
-            const isReady = !!mState.progress[m.id];
-            const isClaimed = !!mState.claimed[m.id];
-            const pct = (isReady || isClaimed) ? 100 : 0;
-
-            let btnHtml = '';
-            if (isClaimed) {
-                btnHtml = `<button class="mission-claim-btn done">وەرگیرا ✅</button>`;
-            } else if (isReady) {
-                btnHtml = `<button class="mission-claim-btn" onclick="claimMissionGoldReward('${m.id}', ${m.rewardGold})">🪙 وەرگرتن</button>`;
-            } else {
-                btnHtml = `<button class="mission-claim-btn go-play" onclick="startAndTrackMission('${m.id}', '${m.targetUrl}')">${m.actionLabel}</button>`;
-            }
-
-            return `
-                <div class="mission-row-card">
-                    <div class="mission-ico-wrap">
-                        <i class="fa-solid ${m.icon}"></i>
-                    </div>
-                    <div class="mission-info">
-                        <div class="mission-title">${m.title}</div>
-                        <div class="mission-reward-tag">
-                            <i class="fa-solid fa-coins"></i>
-                            <span>+${m.rewardGold.toLocaleString()} گۆڵدی خۆڕایی</span>
-                        </div>
-                        <div class="mission-prog-bar">
-                            <div class="mission-prog-fill" style="width:${pct}%;"></div>
-                        </div>
-                    </div>
-                    ${btnHtml}
-                </div>
-            `;
+    function renderDaily() {
+        const st = streakState();
+        const idx = st.claimedToday ? (st.streak - 1) % 7 : st.streak % 7;
+        $('streakTag').textContent = `ڕۆژی ${KU(idx + 1)} لە ٧`;
+        $('days').innerHTML = STREAK_GOLD.map((g, i) => {
+            const done = st.claimedToday ? i <= idx : i < idx;
+            const now = !st.claimedToday && i === idx;
+            return `<div class="day ${done ? 'done' : ''} ${now ? 'now' : ''}"><span><span class="dw">ڕۆژی </span>${KU(i + 1)}</span>${done ? '<i class="fa-solid fa-circle-check" style="color:var(--ok);font-size:18px"></i>' : curSvg('gold')}<b>${g >= 1000 ? g / 1000 + 'K' : g}</b></div>`;
         }).join('');
+        const b = $('streakBtn');
+        if (st.claimedToday) { b.className = 'btn done'; b.innerHTML = '<i class="fa-solid fa-check"></i>خەڵاتی ئەمڕۆ وەرگیراوە؛ سبەی وەرەوە'; }
+        else { b.className = 'btn gold'; b.innerHTML = `وەرگرتنی خەڵاتی ئەمڕۆ<span class="pz">${curSvg('gold')}+${fmt(STREAK_GOLD[idx])}</span>`; }
+
+        const ms = missionsState();
+        $('missions').innerHTML = MISSIONS.map((m) => {
+            const ready = !!ms.progress[m.id], got = !!ms.claimed[m.id];
+            const act = got ? '<button type="button" class="btn done"><i class="fa-solid fa-check"></i>وەرگیرا</button>'
+                : ready ? `<button type="button" class="btn gold" data-act="claimMission" data-arg="${m.id}">وەرگرتن</button>`
+                    : `<button type="button" class="btn blue" data-act="mission" data-arg="${m.id}">${esc(m.label)}</button>`;
+            return `<div class="mission"><span class="ico"><i class="fa-solid ${m.icon}"></i></span><div class="tx"><b>${esc(m.title)}</b><span class="rw">${curSvg('gold')}+${fmt(m.reward)} گۆڵد</span><div class="bar"><i style="width:${ready || got ? 100 : 0}%"></i></div></div>${act}</div>`;
+        }).join('');
+        paintDailyDot();
+    }
+    function paintDailyDot() {
+        const st = streakState();
+        const ms = missionsState();
+        const any = !st.claimedToday || MISSIONS.some((m) => ms.progress[m.id] && !ms.claimed[m.id]);
+        $('dailyDot').classList.toggle('hidden', !any);
+    }
+    function claimStreak() {
+        const st = streakState();
+        if (st.claimedToday) return toast('خەڵاتی ئەمڕۆت وەرگرتووە؛ سبەی خەڵاتی گەورەتر چاوەڕێتە');
+        const prize = STREAK_GOLD[st.streak % 7];
+        LS.set('yk_daily_gold_streak', { streak: st.streak + 1, lastClaimDate: dayKey(0) });
+        if (window.YariWallet && YariWallet.addGold) YariWallet.addGold(prize);
+        if (window.Yari4D && Yari4D.open3DChestCelebration) Yari4D.open3DChestCelebration(prize);
+        else toast(`+${fmt(prize)} گۆڵدت وەرگرت`);
+        paintWallet();
+        renderDaily();
+    }
+    function startMission(id) {
+        const m = MISSIONS.find((x) => x.id === id);
+        if (!m) return;
+        const ms = missionsState();
+        ms.progress[id] = true;
+        LS.set('yk_daily_gold_missions', ms);
+        location.href = m.url;
+    }
+    function claimMission(id) {
+        const m = MISSIONS.find((x) => x.id === id);
+        const ms = missionsState();
+        if (!m || ms.claimed[id]) return;
+        ms.claimed[id] = true;
+        LS.set('yk_daily_gold_missions', ms);
+        if (window.YariWallet && YariWallet.addGold) YariWallet.addGold(m.reward);
+        if (window.Yari4D && Yari4D.open3DChestCelebration) Yari4D.open3DChestCelebration(m.reward);
+        else toast(`+${fmt(m.reward)} گۆڵدت وەرگرت`);
+        paintWallet();
+        renderDaily();
     }
 
-    function startAndTrackMission(missionId, targetUrl) {
-        const mState = getDailyMissionsState();
-        mState.progress[missionId] = true;
-        localStorage.setItem('yk_daily_gold_missions', JSON.stringify(mState));
-        window.location.href = targetUrl;
+    function setView(v) {
+        S.view = v === 'daily' ? 'daily' : 'mall';
+        $('mallView').style.display = S.view === 'mall' ? 'flex' : 'none';
+        $('dailyView').classList.toggle('hidden', S.view !== 'daily');
+        $('tabMall').classList.toggle('on', S.view === 'mall');
+        $('tabDaily').classList.toggle('on', S.view === 'daily');
+        if (S.view === 'daily') renderDaily();
+        window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    function claimMissionGoldReward(missionId, rewardGold) {
-        const mState = getDailyMissionsState();
-        if (mState.claimed[missionId]) return;
-
-        mState.claimed[missionId] = true;
-        localStorage.setItem('yk_daily_gold_missions', JSON.stringify(mState));
-
-        if (window.YariWallet && typeof YariWallet.addGold === 'function') {
-            YariWallet.addGold(rewardGold);
-        }
-
-        if (window.Yari4D && typeof Yari4D.open3DChestCelebration === 'function') {
-            Yari4D.open3DChestCelebration(rewardGold);
-        } else {
-            alert(`پیرۆزە! چاڵێنجەکەت تەواو کرد و +${rewardGold.toLocaleString()} گۆڵدی خۆڕاییت وەرگرت 🪙`);
-        }
-
-        renderDailyMissionsUI();
+    // ------------------------------------------------------------ تۆست ---
+    let toastT = 0;
+    function toast(msg, err) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.toggle('err', !!err);
+        t.classList.add('show');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
-    // =========================================================================
-    // بەشی ئەدمین بۆ زیادکردنی کاڵا بۆ هەر یارییەک یان ژوورێک لە گەلەرییەوە
-    // =========================================================================
-    function openAddBazaarItemModal(prefillCat) {
-        if (prefillCat && prefillCat !== 'owned') {
-            const sel = document.getElementById('bzNewCategory');
-            if (sel) sel.value = prefillCat;
-        }
-        document.getElementById('addBazaarItemModal')?.classList.add('open');
+    // ------------------------------------------------------------ کردارەکان ---
+    const ACT = {
+        back: () => { if (history.length > 1 && document.referrer && new URL(document.referrer, location.href).origin === location.origin) history.back(); else location.href = 'index.html'; },
+        store: (el) => { closeSheet(); if (window.YariWallet && YariWallet.openStore) YariWallet.openStore(el.dataset.arg === 'gold' ? 'gold' : 'diamonds'); },
+        view: (el) => setView(el.dataset.arg),
+        cat: (el) => { fx('tap'); selectCat(el.dataset.arg, true); },
+        pick: (el) => { if (S.manage) openEditor(el.dataset.arg); else pick(el.dataset.arg); },
+        buy: (el) => askBuy(el.dataset.arg),
+        confirmBuy: (el) => confirmBuy(el.dataset.arg),
+        equip: (el) => { const it = byId(el.dataset.arg); if (it && isOwned(it)) { equip(it); renderMall(false); } },
+        unequip: (el) => { const it = byId(el.dataset.arg); if (it) { unequip(it); renderMall(false); } },
+        closeSheet,
+        closeReveal: () => $('reveal').classList.remove('open'),
+        manage: () => { S.manage = !S.manage; selectCat(S.cat, false); toast(S.manage ? 'دۆخی بەڕێوەبردن چالاکە' : 'دۆخی بەڕێوەبردن داخرا'); },
+        add: () => openEditor(''),
+        edit: (el) => openEditor(el.dataset.arg),
+        opt: (el) => { readDraft(); if (S.draft) { S.draft[el.dataset.k] = el.dataset.arg; redrawEditor(); } },
+        pickImg: () => { readDraft(); $('picInput').value = ''; $('picInput').click(); },
+        resetImg: () => { readDraft(); if (S.draft && S.draft.base) { S.draft.img = S.draft.base.img; redrawEditor(); } },
+        saveItem,
+        delItem: () => removeItem(false),
+        resetItem: () => removeItem(true),
+        claimStreak,
+        mission: (el) => startMission(el.dataset.arg),
+        claimMission: (el) => claimMission(el.dataset.arg)
+    };
+
+    document.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-act]');
+        // تەنها دوگمەکانی ئەم پەڕەیە؛ پانێڵی ئەدمینیش data-act بەکاردەهێنێت
+        if (!el || el.hasAttribute('disabled') || !el.closest('.wrap, #sheetWrap, #reveal')) return;
+        const fn = ACT[el.dataset.act];
+        if (!fn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        fn(el, e);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeSheet(); $('reveal').classList.remove('open'); return; }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.card[role="button"]')) { e.preventDefault(); e.target.click(); }
+    });
+    $('sheetWrap').addEventListener('click', (e) => { if (e.target === $('sheetWrap')) closeSheet(); });
+    $('sheet').addEventListener('change', (e) => { if (e.target.id === 'edCat') redrawEditor(); });
+    $('picInput').addEventListener('change', (e) => onPickedImage(e.target.files && e.target.files[0]));
+
+    // ------------------------------------------------------------ هاوکاتکردن ---
+    function cacheItems() {
+        try { localStorage.setItem('yk_bazaar_items_cache', JSON.stringify(allItems().map((x) => ({ id: x.id, category: x.category, name: x.name, sub: x.sub, img: x.img, price: x.price, currency: x.currency, rarity: x.rarity })))); } catch (e) {}
     }
-
-    async function handleBazaarGalleryPick(inputEl) {
-        const file = inputEl.files && inputEl.files[0];
-        if (!file) return;
-        const prev = document.getElementById('bzNewImgPreview');
-        if (prev) prev.innerHTML = '<span style="color:#fde047; font-size:11px;">⏳ ئامادەکردنی وێنە...</span>';
-
-        try {
-            const dataUrl = await window.YariAdmin.processImageFromGallery(file, 480, 0.86);
-            document.getElementById('bzNewImgData').value = dataUrl;
-            if (prev) {
-                prev.innerHTML = `<img src="${dataUrl}" style="width:54px; height:54px; object-fit:contain; border-radius:10px; border:1.5px solid #ffd000;"> <span style="color:#4ade80; font-size:11.5px; font-weight:800;">✅ ئامادەیە</span>`;
-            }
-        } catch (e) {
-            if (prev) prev.innerHTML = '<span style="color:#fb7185; font-size:11px;">❌ کێشە لە وێنەکەدا هەیە</span>';
-        }
-    }
-
-    async function saveNewAdminBazaarItem() {
-        if (!window.YariAdmin || !YariAdmin.isAdmin()) return;
-        const category = document.getElementById('bzNewCategory').value;
-        const name = document.getElementById('bzNewName').value.trim();
-        const sub = document.getElementById('bzNewSub').value.trim() || 'تایبەت بە مۆڵی شاهانە';
-        const currency = document.getElementById('bzNewCurrency').value;
-        const price = Math.max(1, Number(document.getElementById('bzNewPrice').value) || 5000);
-        const rarity = document.getElementById('bzNewRarity').value.trim() || 'VIP 👑';
-        const img = document.getElementById('bzNewImgData').value.trim() || 'images.png/controller.png';
-
-        if (!name) {
-            alert('تکایە ناوی کاڵاکە بنووسە!');
-            return;
-        }
-
-        const id = 'adm_bz_' + Date.now();
-        const newItem = { id, category, name, sub, rarity, currency, price, img, createdAt: Date.now() };
-
-        if (window.firebase && firebase.apps.length) {
-            await firebase.database().ref(`system_config/bazaar_items/${id}`).set(newItem);
-            document.getElementById('bzNewName').value = '';
-            document.getElementById('bzNewSub').value = '';
-            document.getElementById('bzNewPrice').value = '';
-            document.getElementById('bzNewImgData').value = '';
-            document.getElementById('bzNewImgPreview').innerHTML = '';
-            document.getElementById('addBazaarItemModal').classList.remove('open');
-
-            activeDepartment = category;
-            document.querySelectorAll('.dept-pill').forEach(btn => {
-                btn.classList.toggle('active', btn.getAttribute('onclick')?.includes(`'${category}'`));
+    function sync() {
+        const d = db();
+        if (!d) return false;
+        d.ref('system_config/bazaar_items').on('value', (snap) => {
+            const v = snap.val();
+            S.fb = v && typeof v === 'object' ? v : {};
+            cacheItems();
+            if (S.sel && !byId(S.sel)) S.sel = null;
+            if (!S.sel) { const L = listFor(S.cat); S.sel = L.length ? L[0].id : null; }
+            renderMall(false);
+        });
+        let bound = '';
+        const bindUser = (uid) => {
+            if (!uid || bound === uid) return;
+            bound = uid;
+            S.uid = uid;
+            d.ref(`players/${uid}/ownedItems`).on('value', (s) => {
+                const v = s.val() || {};
+                Object.keys(v).forEach((k) => { if (v[k] && !S.owned[k]) S.owned[k] = { id: k, boughtAt: 0 }; });
+                LS.set('yk_bazaar_owned', S.owned);
+                renderMall(false);
             });
-            YariAdmin.showToast('✅ کاڵاکە لە مۆڵدا بۆ هەموو یاریزانەکان بڵاوکرایەوە!');
+            d.ref(`players/${uid}/equipped`).on('value', (s) => {
+                const v = s.val();
+                if (v && typeof v === 'object') { S.equipped = Object.assign({}, S.equipped, v); LS.set('yk_bazaar_equipped', S.equipped); renderMall(false); }
+            });
+        };
+        try {
+            firebase.auth().onAuthStateChanged((user) => {
+                if (user && !user.isAnonymous) bindUser(user.uid);
+                else if (S.uid) bindUser(S.uid);
+                refreshAdmin();
+            });
+        } catch (e) { if (S.uid) bindUser(S.uid); }
+        window.addEventListener('yk-auth-ready', (e) => { if (e.detail && e.detail.uid) bindUser(e.detail.uid); refreshAdmin(); });
+        return true;
+    }
+
+    function boot() {
+        const q = new URLSearchParams(location.search);
+        if (q.get('cat') && CATS.some((c) => c.key === q.get('cat'))) S.cat = q.get('cat');
+        const L = listFor(S.cat);
+        S.sel = (q.get('item') && byId(q.get('item'))) ? q.get('item') : (S.equipped[S.cat] && L.some((x) => x.id === S.equipped[S.cat]) ? S.equipped[S.cat] : (L[0] ? L[0].id : null));
+        renderMall(true);
+        paintWallet();
+        paintDailyDot();
+        if (q.get('tab') === 'daily') setView('daily');
+
+        if (!sync()) {
+            let n = 0;
+            const t = setInterval(() => { n++; if (sync() || n > 40) clearInterval(t); }, 250);
         }
+        let k = 0;
+        const at = setInterval(() => { k++; refreshAdmin(); if (S.admin || k > 40) clearInterval(at); }, 500);
+        setInterval(paintWallet, 1500);
+        window.addEventListener('storage', paintWallet);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { paintWallet(); if (S.view === 'daily') renderDaily(); else paintDailyDot(); } });
     }
 
-    async function deleteAdminBazaarItem(itemId) {
-        if (!window.YariAdmin || !YariAdmin.isAdmin()) return;
-        if (!confirm('ئەم کاڵایە لە مۆڵ بسڕێتەوە؟')) return;
-        if (window.firebase && firebase.apps.length) {
-            await firebase.database().ref(`system_config/bazaar_items/${itemId}`).remove();
-            YariAdmin.showToast('🗑️ کاڵاکە سڕایەوە');
-        }
-    }
-
-    function initBazaarRealtimeSync() {
-        renderBazaarGrid();
-        renderDailyStreakUI();
-        renderDailyMissionsUI();
-
-        if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
-
-        const db = firebase.database();
-        db.ref('system_config/bazaar_items').on('value', snap => {
-            const val = snap.val();
-            adminBazaarItems = val ? Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
-            const curItems = getItemsForActiveDepartment();
-            if (curItems.length > 0 && !selectedPreviewId) {
-                previewItemOnShowroom(curItems[0]);
-            } else {
-                renderBazaarGrid();
-            }
-        });
-
-        firebase.auth().onAuthStateChanged(user => {
-            if (user && !user.isAnonymous) {
-                me.uid = user.uid;
-                db.ref(`players/${me.uid}/ownedItems`).on('value', s => {
-                    const v = s.val() || {};
-                    ownedItemsMap = { ...ownedItemsMap, ...v };
-                    renderBazaarGrid();
-                });
-                db.ref(`players/${me.uid}/equipped`).on('value', s => {
-                    const v = s.val();
-                    if (v) {
-                        equippedMap = { ...equippedMap, ...v };
-                        renderBazaarGrid();
-                    }
-                });
-            }
-            setTimeout(() => {
-                if (window.YariAdmin && YariAdmin.isAdmin()) {
-                    document.getElementById('adminMallBar')?.classList.add('show');
-                    renderBazaarGrid();
-                }
-            }, 450);
-        });
-    }
-
-    window.addEventListener('DOMContentLoaded', initBazaarRealtimeSync);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+})();
 </script>
 </body>
 </html>
