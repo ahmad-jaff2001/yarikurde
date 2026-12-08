@@ -244,7 +244,8 @@
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            const ctx = new AudioCtx();
+            if (window.YariSound && !YariSound.sfxOn()) return;
+            const ctx = (window.YariSound && YariSound.ctx()) || new AudioCtx();
             const now = ctx.currentTime;
             [784, 1046.5, 1318.5].forEach((freq, i) => {
                 const osc = ctx.createOscillator();
@@ -411,10 +412,11 @@
         if (!syncTimerStarted) {
             syncTimerStarted = true;
             setInterval(() => {
+                if (document.hidden) return;
                 attachFirebaseWalletListener();
                 updateWalletUI();
                 bindPlusButtons();
-            }, 800);
+            }, 1500);
         }
     }
 
