@@ -2192,6 +2192,20 @@ function ludoDiamondBalance() {
   }
   return Number(localStorage.getItem('yk_wallet_diamonds') || 0) || 0;
 }
+// ژمارەی گەورە بە کورتی: 99,999 ← 120K ← 3.4M ← 10B ← 2T ← 20Q
+function ludoShortNum(n) {
+  n = Math.floor(Number(n) || 0);
+  if (Math.abs(n) < 100000) return n.toLocaleString('en-US');
+  const units = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  for (const [v, u] of units) {
+    if (Math.abs(n) >= v) {
+      const x = n / v;
+      const txt = x >= 100 ? Math.floor(x).toLocaleString('en-US') : (Math.floor(x * 10) / 10).toString();
+      return txt + u;
+    }
+  }
+  return String(n);
+}
 function ludoUpdateWalletPills() {
   const tag = document.getElementById('ludoPotTag');
   if (tag) tag.textContent = ludoState.mode === 'bot' ? '' : 'خەڵات';
@@ -2199,10 +2213,10 @@ function ludoUpdateWalletPills() {
   if (pot) {
     pot.textContent = ludoState.mode === 'bot'
       ? 'ڕاهێنان'
-      : ((Number(ludoState.betAmount) || 0) * ludoState.activeColors.length).toLocaleString('en-US');
+      : ludoShortNum((Number(ludoState.betAmount) || 0) * ludoState.activeColors.length);
   }
   const dia = document.getElementById('ludoDiaLbl');
-  if (dia) dia.textContent = ludoDiamondBalance().toLocaleString('en-US');
+  if (dia) dia.textContent = ludoShortNum(ludoDiamondBalance());
 }
 // پێشتر ئەڵماس و زێڕ دوو جار کەم دەکرانەوە (جارێک لە localStorage و جارێکیش لە ناو YariWallet)
 function deductPlayerDiamonds(amount) {
