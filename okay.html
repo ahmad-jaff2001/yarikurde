@@ -1,190 +1,572 @@
 <!DOCTYPE html>
-<html lang="ku">
+<html lang="ku" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>ئۆکەی شاهانە | یاری کوردی</title>
+    <meta name="theme-color" content="#1b1446">
+    <title>ئۆکەی | یاری کوردی</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Vazirmatn', sans-serif;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-            -webkit-tap-highlight-color: transparent;
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --gold: #fcd34d;
+            --gold2: #f59e0b;
+            --ink: #0b1640;
+            --glass: rgba(10, 20, 60, 0.55);
+            --card: rgba(15, 23, 42, 0.84);
+            --sl: env(safe-area-inset-left, 0px);
+            --sr: env(safe-area-inset-right, 0px);
+            --st: env(safe-area-inset-top, 0px);
+            --sb: env(safe-area-inset-bottom, 0px);
         }
         html, body {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            /* مێزی مەخمەڵی تێکەڵ لە سووری تۆخ و شینی نیلی شاهانە */
-            background:
-                radial-gradient(ellipse at 50% 44%, rgba(153, 27, 75, 0.48) 0%, rgba(30, 27, 75, 0.72) 52%, rgba(9, 13, 34, 0.98) 100%),
-                linear-gradient(135deg, #2a091d 0%, #0d1b3a 50%, #240a22 100%);
-            color: #ffffff;
-            touch-action: none;
+            width: 100%; height: 100%; overflow: hidden;
+            background: #1b1446; color: #fff;
+            font-family: 'Vazirmatn', system-ui, sans-serif;
+            overscroll-behavior: none;
+            -webkit-user-select: none; user-select: none;
         }
-        #okeyPixiStage {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 10;
-            touch-action: none;
+        button { font-family: inherit; cursor: pointer; border: none; }
+        svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        #okSafe { position: fixed; left: var(--sl); right: var(--sr); top: var(--st); bottom: var(--sb); pointer-events: none; visibility: hidden; }
+
+        /* =====================================================================
+           ١. لۆبی (هەمان زمانی دیزاینی دۆمینە و لودۆ)
+           ===================================================================== */
+        .ol-screen {
+            position: fixed; inset: 0; z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            background-color: #1b1446;
+            background-image:
+                radial-gradient(1.5px 1.5px at 12% 14%, rgba(255,255,255,0.55) 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 78% 9%, rgba(255,255,255,0.45) 50%, transparent 51%),
+                radial-gradient(1px 1px at 33% 30%, rgba(255,255,255,0.5) 50%, transparent 51%),
+                radial-gradient(1px 1px at 88% 34%, rgba(255,255,255,0.4) 50%, transparent 51%),
+                linear-gradient(180deg, #2a1a6e 0%, #1e3a8a 45%, #0e7490 100%);
         }
-        #okeyPixiStage canvas {
-            display: block;
-            width: 100% !important;
-            height: 100% !important;
-            touch-action: none !important;
+        .ol-screen.hidden { display: none; }
+        .ol-shell {
+            max-width: 480px; margin: 0 auto; min-height: 100%;
+            display: flex; flex-direction: column; gap: 14px;
+            padding: calc(14px + var(--st)) calc(16px + var(--sr)) calc(26px + var(--sb)) calc(16px + var(--sl));
         }
-        .pill-white {
-            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-            color: #0f172a;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 2px 0 #ffffff;
+        .ol-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .ol-icon {
+            width: 42px; height: 42px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.12); color: #fff; text-decoration: none;
         }
-        .glass-dark {
-            background: rgba(15, 23, 42, 0.88);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1.5px solid rgba(250, 204, 21, 0.45);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+        .ol-icon svg { width: 20px; height: 20px; }
+        .ol-title { font-size: 20px; font-weight: 900; }
+        .ol-me {
+            display: flex; align-items: center; gap: 10px; align-self: center;
+            background: var(--glass); border-radius: 999px; padding: 4px 16px 4px 4px; font-weight: 800; font-size: 14px;
         }
-        @media screen and (max-height: 460px) {
-            .top-hud-bar {
-                top: 4px !important;
-                left: 8px !important;
-                right: 8px !important;
-                transform: scale(0.86);
-                transform-origin: top center;
-            }
+        .ol-me img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #1e3a8a; border: 2px solid var(--gold); }
+        .ol-hero {
+            position: relative; border-radius: 24px; padding: 20px 16px 16px; text-align: center; overflow: hidden;
+            background: radial-gradient(ellipse at 50% 30%, rgba(153, 27, 75, 0.55), rgba(30, 27, 75, 0.85) 70%), #241b55;
+            box-shadow: inset 0 0 0 1px rgba(252, 211, 77, 0.25), 0 14px 30px rgba(0,0,0,0.35);
         }
-        #portraitWarning {
-            display: none;
+        .ol-rack {
+            display: inline-flex; gap: 5px; padding: 8px 10px 10px; border-radius: 12px;
+            background: linear-gradient(180deg, #4a2412, #2f140a); box-shadow: 0 10px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
         }
-        @media screen and (orientation: portrait) and (max-width: 900px) {
-            #portraitWarning.active-warn {
-                display: flex;
-            }
+        .ol-tile {
+            width: 40px; height: 57px; border-radius: 7px; position: relative;
+            background: linear-gradient(180deg, #fffdf9, #f3ebd9); box-shadow: 0 3px 0 #c4b59b, 0 6px 10px rgba(0,0,0,0.35);
+            font: 900 28px/50px 'Arial Black', sans-serif; text-align: center; direction: ltr;
+        }
+        .ol-tile::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: currentColor; }
+        .ol-tile.jk { background: linear-gradient(180deg, #fffbeb, #fde68a); box-shadow: 0 3px 0 #d97706, 0 0 0 2px #f59e0b, 0 6px 14px rgba(245,158,11,0.45); }
+        .ol-tile.jk span { position: absolute; top: -9px; right: -7px; font-size: 15px; line-height: 1; }
+        .ol-hero h1 { font-size: 30px; font-weight: 900; margin-top: 12px; color: var(--gold); letter-spacing: 0; }
+        .ol-hero p { font-size: 13px; color: #c7d2fe; font-weight: 700; margin-top: 2px; }
+        .ol-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: rgba(10,20,60,0.45); border-radius: 15px; }
+        .ol-seg button {
+            border-radius: 12px; background: transparent; color: rgba(255,255,255,0.7);
+            font-size: 14px; font-weight: 800; padding: 11px 6px; display: flex; align-items: center; justify-content: center; gap: 7px;
+        }
+        .ol-seg button.active { background: #fff; color: var(--ink); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        .ol-card { background: rgba(30, 58, 138, 0.55); border-radius: 22px; padding: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+        .ol-label { font-size: 15px; font-weight: 900; text-align: center; margin-bottom: 10px; }
+        .ol-rounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .ol-rounds button {
+            border-radius: 16px; padding: 10px 4px 9px; background: #2563eb; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2); border: 3px solid transparent;
+        }
+        .ol-rounds b { font-size: 24px; font-weight: 900; line-height: 1.15; }
+        .ol-rounds span { font-size: 12px; font-weight: 700; opacity: 0.8; }
+        .ol-rounds button.active { background: #0ea5e9; border-color: var(--gold); color: #fff7cc; }
+        .ol-note {
+            display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; line-height: 1.7; color: #dbeafe;
+            background: rgba(14, 165, 233, 0.14); border-radius: 16px; padding: 10px 14px;
+        }
+        .ol-note svg { color: #7dd3fc; width: 22px; height: 22px; }
+        .ol-start {
+            align-self: center; width: min(100%, 340px); padding: 15px 20px; border-radius: 20px;
+            background: linear-gradient(180deg, #ffe066, #fbbf24); color: #5a3300; font-size: 19px; font-weight: 900;
+            box-shadow: inset 0 -5px 0 rgba(0,0,0,0.16), 0 10px 22px rgba(251, 191, 36, 0.3);
+        }
+        .ol-start:active, .ol-rounds button:active, .og-side button:active, .ok-btn:active { transform: translateY(2px); }
+        .ol-private {
+            align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 16px;
+            background: rgba(255,255,255,0.12); color: #fff; font-size: 14px; font-weight: 800;
+        }
+        .ol-rejoin {
+            border-radius: 18px; padding: 12px 14px; background: linear-gradient(135deg, rgba(34,197,94,0.28), rgba(14,116,144,0.4));
+            box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, 0.55); display: flex; flex-direction: column; gap: 6px;
+        }
+        .ol-rejoin b { font-size: 15px; font-weight: 900; }
+        .ol-rejoin span { font-size: 12.5px; color: #d1fae5; font-weight: 700; }
+        .ol-rejoin div { display: flex; gap: 8px; margin-top: 4px; }
+
+        /* =====================================================================
+           ٢. شاشەی یاری
+           ===================================================================== */
+        .og { position: fixed; inset: 0; z-index: 40; display: none; background: #0b0f26; touch-action: none; }
+        .og.open { display: block; }
+        #okCanvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+        .og-top {
+            position: absolute; z-index: 5; top: calc(6px + var(--st)); left: calc(8px + var(--sl)); right: calc(8px + var(--sr));
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+        }
+        .og-grp { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+        .og-ic {
+            position: relative; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(180deg, #ffffff, #e2e8f0); color: #1e293b; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .og-ic.danger { color: #e11d48; }
+        .og-ic.on { background: linear-gradient(180deg, #4ade80, #16a34a); color: #fff; box-shadow: 0 0 0 3px rgba(74,222,128,0.35), 0 4px 12px rgba(0,0,0,0.4); }
+        .og-ic.off { color: #e11d48; }
+        .og-ic.na { opacity: 0.5; }
+        .og-ic .badge {
+            position: absolute; top: -4px; left: -4px; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px;
+            background: #ef4444; color: #fff; font: 900 11px/18px Vazirmatn, sans-serif; display: none;
+        }
+        .og-pill {
+            display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px; border-radius: 999px;
+            background: linear-gradient(180deg, #ffffff, #f1f5f9); color: #0f172a; font-size: 12.5px; font-weight: 900;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4); white-space: nowrap;
+        }
+        .og-pill .sep { width: 1px; height: 16px; background: #cbd5e1; }
+        .okey-chip { display: inline-flex; align-items: center; gap: 5px; color: #b45309; }
+        .okey-chip b { font: 900 15px 'Arial Black', sans-serif; color: #0f172a; }
+        .okey-chip i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-shadow: inset 0 -1px 0 rgba(0,0,0,0.25); }
+
+        /* کارتی یاریزانەکان */
+        .og-card {
+            position: absolute; z-index: 4; transform: translate(-50%, -50%);
+            display: flex; align-items: center; gap: 8px; height: 46px; max-width: 150px; min-width: 112px;
+            padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--card);
+            border: 1.5px solid rgba(255,255,255,0.14); box-shadow: 0 8px 20px rgba(0,0,0,0.45); cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+        .og-card.al-l { transform: translate(0, -50%); }
+        .og-card.al-r { transform: translate(-100%, -50%); }
+        .og-card .av { position: relative; width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; --rc: #22c55e; }
+        .og-card .av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #1e3a8a; border: 2px solid rgba(255,255,255,0.85); display: block; }
+        .og-card .av::after {
+            content: ''; position: absolute; inset: -5px; border-radius: 50%; opacity: 0; pointer-events: none;
+            background: conic-gradient(var(--rc) calc(var(--turn, 1) * 1turn), rgba(255,255,255,0.12) 0);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+        }
+        .og-card.timer-on .av::after { opacity: 1; }
+        .og-card.urgent .av { --rc: #ef4444; }
+        .og-card .micb {
+            position: absolute; right: -4px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%;
+            background: #16a34a; color: #fff; display: none; align-items: center; justify-content: center; border: 1.5px solid #0b1640;
+        }
+        .og-card .micb svg { width: 10px; height: 10px; stroke-width: 2.6; }
+        .og-card.mic-on .micb { display: flex; }
+        .og-card.muted .micb { display: flex; background: #64748b; }
+        .og-card.speaking .av img { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,0.55), 0 0 18px 4px rgba(56,189,248,0.65); }
+        .og-card .tx { min-width: 0; flex: 1; line-height: 1.25; }
+        .og-card .nm { font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .og-card .st { font-size: 10.5px; font-weight: 700; color: #a5b4fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
+        .og-card .sc {
+            min-width: 28px; height: 26px; padding: 0 7px; border-radius: 13px; flex-shrink: 0;
+            background: linear-gradient(180deg, #ffe066, #f59e0b); color: #5a3300; font: 900 13px/26px Vazirmatn, sans-serif; text-align: center;
+        }
+        .og-card.turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(252,211,77,0.35), 0 0 22px rgba(252,211,77,0.35), 0 8px 20px rgba(0,0,0,0.45); }
+        .og-card.turn .st { color: #fde68a; }
+        .og-card.away { opacity: 0.55; }
+        .og-card.bot .av img { filter: saturate(0.6); }
+
+        /* دوگمەکانی تەنیشت تەختە */
+        .og-side { position: absolute; z-index: 4; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+        .og-side.row { flex-direction: row; gap: 8px; }
+        .og-side button {
+            flex: 1; max-height: 52px; min-height: 38px; border-radius: 999px; padding: 0 8px;
+            background: linear-gradient(180deg, #ffffff, #f1f5f9); color: #0f172a; font-size: 14px; font-weight: 900;
+            box-shadow: 0 4px 0 #cbd5e1, 0 8px 16px rgba(0,0,0,0.42); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        #okCount { font-family: Vazirmatn, sans-serif; color: #334155; direction: ltr; unicode-bidi: isolate; }
+        #okCount.full { color: #16a34a; box-shadow: 0 4px 0 #86efac, 0 0 0 2px #4ade80, 0 8px 16px rgba(0,0,0,0.42); }
+        #okFinish.ready { background: linear-gradient(180deg, #fef08a, #facc15); box-shadow: 0 4px 0 #ca8a04, 0 0 18px rgba(250,204,21,0.7); animation: okPulse 1s ease-in-out infinite alternate; }
+        @keyframes okPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+        .og-toast {
+            position: absolute; z-index: 8; left: 50%; top: 60%; transform: translate(-50%, -8px);
+            max-width: min(92vw, 480px); padding: 8px 16px; border-radius: 999px; background: rgba(2, 6, 23, 0.9);
+            border: 1px solid rgba(252,211,77,0.4); color: #fff; font-size: 13px; font-weight: 800; text-align: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+        }
+        .og-toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .og-splash {
+            position: absolute; z-index: 7; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.85);
+            text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.3s cubic-bezier(.3,1.5,.6,1);
+            background: rgba(9, 6, 30, 0.78); border-radius: 22px; padding: 12px 26px; border: 1.5px solid rgba(252,211,77,0.5);
+        }
+        .og-splash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .og-splash .t { font-size: 24px; font-weight: 900; color: var(--gold); }
+        .og-splash .s { font-size: 13.5px; font-weight: 800; color: #e0e7ff; margin-top: 2px; }
+        .og-rotate {
+            position: absolute; z-index: 6; left: 50%; bottom: 42%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px;
+            background: rgba(2,6,23,0.86); font-size: 12.5px; font-weight: 800; opacity: 0; pointer-events: none; transition: opacity 0.3s; white-space: nowrap;
+        }
+        .og-rotate.show { opacity: 1; }
+
+        .ok-bubble {
+            position: absolute; z-index: 6; width: max-content; max-width: 190px; padding: 6px 12px; border-radius: 14px;
+            background: #fff; color: #0f172a; font-size: 13px; font-weight: 800; line-height: 1.5; pointer-events: none;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.2s, transform 0.25s;
+            overflow-wrap: anywhere;
+        }
+        .ok-bubble.big { background: none; box-shadow: none; padding: 0; font-size: 36px; line-height: 1; }
+        .ok-bubble.r0 { transform: translate(6px, -145%) scale(0.8); }
+        .ok-bubble.r1 { transform: translate(calc(-100% - 160px), -50%) scale(0.8); }
+        .ok-bubble.r2 { transform: translate(-50%, 34px) scale(0.8); }
+        .ok-bubble.r3 { transform: translate(160px, -50%) scale(0.8); }
+        .ok-bubble.show.r0 { opacity: 1; transform: translate(6px, -145%) scale(1); }
+        .ok-bubble.show.r1 { opacity: 1; transform: translate(calc(-100% - 160px), -50%) scale(1); }
+        .ok-bubble.show.r2 { opacity: 1; transform: translate(-50%, 34px) scale(1); }
+        .ok-bubble.show.r3 { opacity: 1; transform: translate(160px, -50%) scale(1); }
+        .ok-bubble.r0c { transform: translate(-50%, -150%) scale(0.8); }
+        .ok-bubble.show.r0c { opacity: 1; transform: translate(-50%, -150%) scale(1); }
+
+        /* =====================================================================
+           ٣. پەنجەرەکان
+           ===================================================================== */
+        .ok-modal {
+            position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+            padding: calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));
+            background: rgba(3, 6, 20, 0.62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+        }
+        .ok-modal.open { display: flex; }
+        .ok-sheet {
+            position: relative; width: 100%; max-width: 430px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            border-radius: 22px; padding: 16px; background: linear-gradient(180deg, #1e2a6b, #121a48);
+            border: 1.5px solid rgba(252, 211, 77, 0.35); box-shadow: 0 24px 50px rgba(0,0,0,0.6);
+            display: flex; flex-direction: column; gap: 12px; animation: okIn 0.22s ease-out;
+        }
+        @keyframes okIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+        .ok-sheet h3 { font-size: 17px; font-weight: 900; color: var(--gold); text-align: center; }
+        .ok-sheet p, .ok-sheet li { font-size: 13.5px; line-height: 1.85; color: #e2e8f0; font-weight: 600; }
+        .ok-x {
+            position: absolute; top: 10px; left: 10px; width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(255,255,255,0.1); color: #fff; display: flex; align-items: center; justify-content: center;
+        }
+        .ok-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .ok-btn {
+            flex: 1; min-width: 120px; padding: 11px 14px; border-radius: 15px; font-size: 14.5px; font-weight: 900;
+            background: rgba(255,255,255,0.14); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+        }
+        .ok-btn.gold { background: linear-gradient(180deg, #ffe066, #fbbf24); color: #5a3300; }
+        .ok-btn.red { background: linear-gradient(180deg, #f87171, #dc2626); color: #fff; }
+        .ok-rules { padding-right: 18px; display: flex; flex-direction: column; gap: 4px; }
+        .ok-rules b { color: #fde68a; }
+
+        .ok-sheet.result { max-width: 580px; }
+        .res-title { font-size: 21px; font-weight: 900; text-align: center; color: var(--gold); }
+        .res-sub { font-size: 13px; font-weight: 800; text-align: center; color: #c7d2fe; margin-top: -6px; }
+        #okResHand { align-self: center; max-width: 100%; }
+        .res-row {
+            display: grid; grid-template-columns: 1fr 52px 52px; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 12px; background: rgba(255,255,255,0.06); font-size: 13.5px; font-weight: 800;
+        }
+        .res-row + .res-row { margin-top: 5px; }
+        .res-row.me { background: rgba(56,189,248,0.16); }
+        .res-row.champ { box-shadow: inset 0 0 0 1.5px var(--gold); }
+        .res-row .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .res-row .g { color: #4ade80; text-align: center; direction: ltr; unicode-bidi: isolate; }
+        .res-row .t { text-align: center; color: var(--gold); font-size: 16px; font-weight: 900; }
+        #okResCount { text-align: center; font-size: 13px; font-weight: 800; color: #bae6fd; min-height: 18px; }
+
+        .cl-log {
+            max-height: 30vh; min-height: 70px; overflow-y: auto; border-radius: 14px; padding: 8px 10px;
+            background: rgba(2,6,23,0.35); display: flex; flex-direction: column; gap: 5px; user-select: text; -webkit-user-select: text;
+        }
+        .cl-row { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+        .cl-row b { color: #93c5fd; margin-left: 6px; font-weight: 900; }
+        .cl-row.me b { color: var(--gold); }
+        .cl-empty { font-size: 12.5px; color: #94a3b8; text-align: center; padding: 14px 4px; }
+        .cl-emojis { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+        .ce { font-size: 25px; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: rgba(255,255,255,0.08); }
+        .cl-phrases { display: flex; flex-wrap: wrap; gap: 6px; }
+        .cp { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; font-weight: 800; }
+        .cl-input { display: flex; gap: 8px; }
+        .cl-input input, .pv-join input {
+            flex: 1; min-width: 0; height: 44px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.2);
+            background: rgba(2,6,23,0.4); color: #fff; padding: 0 14px; font: 700 15px Vazirmatn, sans-serif; outline: none;
+            user-select: text; -webkit-user-select: text;
+        }
+        .cl-input input:focus, .pv-join input:focus { border-color: var(--gold); }
+        .cl-send { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(180deg, #ffe066, #fbbf24); color: #5a3300; display: flex; align-items: center; justify-content: center; }
+        .cl-voice { display: flex; gap: 8px; }
+        .cl-voice button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+        .pv-code { font: 900 34px 'Arial Black', sans-serif; letter-spacing: 6px; text-align: center; color: var(--gold); direction: ltr; }
+        .pv-names { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+        .pv-names span { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.12); font-size: 13px; font-weight: 800; }
+        .pv-join { display: flex; gap: 8px; }
+        .pv-join input { text-align: center; letter-spacing: 3px; direction: ltr; }
+        .pv-or { text-align: center; font-size: 12px; color: #94a3b8; font-weight: 700; }
+        .op-head { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .op-head img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: #1e3a8a; }
+        .op-head b { font-size: 18px; font-weight: 900; }
+        .op-head span { font-size: 13px; color: #a5b4fc; font-weight: 700; }
+        .op-score { font-size: 13px; font-weight: 800; text-align: center; color: #fde68a; }
+
+        @media (max-height: 430px) {
+            .og-ic { width: 32px; height: 32px; }
+            .og-ic svg { width: 16px; height: 16px; }
+            .og-pill { height: 32px; font-size: 12px; padding: 0 12px; }
+            .og-side button { font-size: 13px; }
+            .ok-sheet { padding: 12px; gap: 9px; }
+            .cl-log { max-height: 24vh; }
+            .res-row { padding: 5px 10px; }
+        }
+        @media (max-width: 600px) {
+            .og-top .hide-sm { display: none; }
+        }
+        @media (max-width: 380px) {
+            .og-card .st { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #okFinish.ready { animation: none; }
+            .ok-sheet { animation: none; }
         }
     </style>
 </head>
 <body>
+    <div id="okSafe"></div>
 
-    <!-- ئاگادارکردنەوەی سووڕاندنی مۆبایل بۆ باری لار -->
-    <div id="portraitWarning" dir="rtl" class="active-warn fixed inset-0 z-[100] bg-[#080d1e]/95 backdrop-blur-xl flex-col items-center justify-center p-6 text-center">
-        <div class="w-20 h-20 rounded-3xl glass-dark flex items-center justify-center text-4xl text-amber-400 mb-4 animate-bounce">
-            <i class="fa-solid fa-mobile-screen-button rotate-90"></i>
-        </div>
-        <h2 class="text-xl font-black text-amber-400 mb-2">مۆبایلەکەت بخەرە سەر باری لار</h2>
-        <p class="text-xs text-slate-200 max-w-xs leading-relaxed mb-5">
-            بۆ ئەوەی تەختە و پوولەکان بە گەورەیی و ڕوونی ببینیت، تکایە مۆبایلەکەت بخەرە سەر باری لار (Landscape).
-        </p>
-        <button onclick="document.getElementById('portraitWarning').classList.remove('active-warn')"
-            class="px-6 py-2.5 rounded-full pill-white text-xs font-black">
-            بەردەوامبوون
-        </button>
-    </div>
+    <svg style="display:none" aria-hidden="true">
+        <symbol id="i-back" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+        <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+        <symbol id="i-mic-off" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+        <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol>
+        <symbol id="i-vol-x" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/><line x1="2" y1="2" x2="22" y2="22"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+        <symbol id="i-bell-x" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+        <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    </svg>
 
-    <!-- شریتی سەرەوەی یاری (هاوشێوەی دیزاینی مۆدێرن) -->
-    <div class="top-hud-bar fixed top-2.5 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
-        <!-- لای چەپ: کاتژمێری نۆرە + پیشاندەری جۆکەر + فول سکرین -->
-        <div class="flex items-center gap-2 pointer-events-auto">
-            <div id="turnTimerBadge" class="w-10 h-10 rounded-full bg-sky-600 border-2 border-white shadow-lg flex items-center justify-center text-sm font-black text-white">
-                28
+    <!-- ========================= لۆبی ========================= -->
+    <div id="okLobby" class="ol-screen">
+        <div class="ol-shell">
+            <div class="ol-top">
+                <a class="ol-icon" href="index.html" aria-label="گەڕانەوە"><svg><use href="#i-back"/></svg></a>
+                <div class="ol-title">ئۆکەی</div>
+                <button type="button" class="ol-icon" onclick="Okey.open('okRules')" aria-label="یاساکان"><svg><use href="#i-help"/></svg></button>
             </div>
-            <div class="pill-white rounded-full px-3.5 py-1.5 flex items-center gap-2.5">
-                <div class="flex items-center gap-1 font-black text-xs">
-                    <span id="hudJokerNumber">7</span>
-                    <span id="hudJokerDot" class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span>
-                </div>
-                <span class="text-slate-300">|</span>
-                <div class="text-[11px] font-extrabold text-rose-600 flex items-center gap-1" dir="rtl">
-                    <span>دەست</span>
-                    <span id="hudRoundText" dir="ltr">1/5</span>
-                </div>
-            </div>
-            <button onclick="openOkeyOnlineLobby()" class="px-3.5 h-9 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-lg flex items-center gap-1.5 active:scale-95 transition">
-                <i class="fa-solid fa-globe"></i>
-                <span>ئۆنڵاین</span>
-            </button> 
-            <button onclick="toggleFullScreen()"  title="پڕکردنی شاشە" class="w-9 h-9 rounded-full pill-white flex items-center justify-center text-slate-700 hover:scale-105 active:scale-95 transition">
-                <i class="fa-solid fa-expand text-xs"></i>
-            </button>
-            <button onclick="okeyStartNewRound()" title="دەستێکی نوێ" class="w-9 h-9 rounded-full pill-white flex items-center justify-center text-amber-600 hover:scale-105 active:scale-95 transition">
-                <i class="fa-solid fa-rotate-right text-xs"></i>
-            </button>
-            <button onclick="document.getElementById('rulesModal').classList.remove('hidden')" title="یاسا و یارمەتی" class="w-9 h-9 rounded-full pill-white flex items-center justify-center text-indigo-700 hover:scale-105 active:scale-95 transition">
-                <i class="fa-solid fa-question text-xs"></i>
-            </button>
-        </div>
+            <div class="ol-me"><img id="olMeAv" alt=""><span id="olMeName">یاریزان</span></div>
 
-        <!-- لای ڕاست: کارتی نۆرە + دوگمەی دەرچوون -->
-        <div class="flex items-center gap-2 pointer-events-auto" dir="rtl">
-            <a href="index.html" title="گەڕانەوە" class="w-10 h-10 rounded-full pill-white flex items-center justify-center text-rose-600 hover:scale-105 active:scale-95 transition">
-                <i class="fa-solid fa-flag text-sm"></i>
-            </a>
-            <div class="pill-white rounded-full pl-4 pr-2 py-1 flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-500 flex items-center justify-center text-emerald-700 text-xs font-black">
-                    تۆ
-                </div>
-                <div class="text-right leading-tight">
-                    <div id="turnTitleText" class="text-[11px] font-black text-emerald-600">نۆرەی تۆیە!</div>
-                    <div id="turnSubText" class="text-[10px] font-bold text-slate-500">پوولێک فڕێ بدە</div>
+            <div class="ol-rejoin" id="olRejoin" style="display:none">
+                <b>یارییەکی ئۆنڵاینت بەردەوامە</b>
+                <span id="olRejoinText"></span>
+                <div>
+                    <button type="button" class="ok-btn gold" onclick="Okey.rejoin()">گەڕانەوە بۆ یاری</button>
+                    <button type="button" class="ok-btn" onclick="Okey.dropRejoin()">وازهێنان</button>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- گۆڕەپانی PixiJS 120FPS -->
-    <div id="okeyPixiStage"></div>
-
-    <!-- پەنجەرەی کۆتایی یاری -->
-    <div id="okeyWinModal" dir="rtl" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="glass-dark rounded-3xl p-6 max-w-md w-full text-center flex flex-col items-center gap-3 border-2 border-amber-400">
-            <div id="winModalIcon" class="text-5xl">🏆</div>
-            <h2 id="winModalTitle" class="text-2xl font-black text-amber-400">ئۆکەی شاهانە!</h2>
-            <p id="winModalDesc" class="text-xs text-slate-200 leading-relaxed">هەموو پوولەکانت کردە سێتی تەواو و یارییەکەت بردەوە!</p>
-            <div class="flex gap-3 w-full mt-3">
-                <button onclick="document.getElementById('okeyWinModal').classList.add('hidden'); okeyStartNewRound();"
-                    class="flex-1 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-sm shadow-lg">
-                    دەستێکی نوێ
-                </button>
-                <a href="index.html" class="px-5 py-2.5 rounded-full pill-white font-bold text-sm flex items-center justify-center">
-                    سەرەکی
-                </a>
+            <div class="ol-hero">
+                <div class="ol-rack" dir="ltr">
+                    <div class="ol-tile" style="color:#dc2626">7</div>
+                    <div class="ol-tile" style="color:#dc2626">8</div>
+                    <div class="ol-tile jk" style="color:#0284c7">4<span>👑</span></div>
+                    <div class="ol-tile" style="color:#dc2626">10</div>
+                </div>
+                <h1>ئۆکەی</h1>
+                <p>106 پوول • 4 یاریزان • سێت و زنجیرە</p>
             </div>
+
+            <div class="ol-seg">
+                <button type="button" id="olTabOnline" onclick="Okey.setOpponent('online')"><svg><use href="#i-globe"/></svg>ئۆنڵاین</button>
+                <button type="button" id="olTabBot" onclick="Okey.setOpponent('bot')"><svg><use href="#i-cpu"/></svg>دژی کۆمپیوتەر</button>
+            </div>
+
+            <div class="ol-card">
+                <div class="ol-label">ژمارەی دەستەکان</div>
+                <div class="ol-rounds">
+                    <button type="button" data-rounds="3" onclick="Okey.setRounds(3)"><b>3</b><span>خێرا</span></button>
+                    <button type="button" data-rounds="5" onclick="Okey.setRounds(5)"><b>5</b><span>ئاسایی</span></button>
+                    <button type="button" data-rounds="7" onclick="Okey.setRounds(7)"><b>7</b><span>درێژ</span></button>
+                </div>
+            </div>
+
+            <div class="ol-note" id="olOnlineNote"><svg><use href="#i-mic"/></svg><span>مایک و چات لەگەڵ یاریزانەکان. کورسیی بەتاڵ بە بۆت پڕ دەکرێتەوە.</span></div>
+
+            <button type="button" class="ol-start" onclick="Okey.start()"><span id="olStartLbl">گەڕان بۆ یاریزان</span></button>
+            <button type="button" class="ol-private" id="olPrivateBtn" onclick="Okey.openPrivate()"><svg><use href="#i-users"/></svg>یاری لەگەڵ هاوڕێکانت بە کۆد</button>
         </div>
     </div>
 
-    <!-- پەنجەرەی یاسای یاری -->
-    <div id="rulesModal" dir="rtl" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="glass-dark rounded-3xl p-5 max-w-md w-full text-right flex flex-col gap-3">
-            <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
-                <h3 class="text-sm font-black text-amber-400">تایبەتمەندییەکان و یاسای ئۆکەی</h3>
-                <button onclick="document.getElementById('rulesModal').classList.add('hidden')" class="text-rose-400 text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+    <!-- ========================= یاری ========================= -->
+    <div id="okGame" class="og">
+        <canvas id="okCanvas"></canvas>
+
+        <div class="og-top">
+            <div class="og-grp">
+                <button type="button" class="og-ic danger" onclick="Okey.askLeave()" aria-label="دەرچوون"><svg><use href="#i-exit"/></svg></button>
+                <div class="og-pill">
+                    <span id="okRound">دەست 1/5</span>
+                    <span class="sep"></span>
+                    <span class="okey-chip">ئۆکەی <b id="okOkeyNum">-</b><i id="okOkeyDot"></i></span>
+                </div>
             </div>
-            <ul class="text-xs text-slate-100 space-y-2 leading-relaxed list-disc pr-4">
-                <li><strong>یاریپێکردنی ئازاد بە پوولەکان:</strong> لە هەر کاتێکدا دەتوانیت پوولەکانت ڕابکێشیتە ناوەڕاستی مێزەکە و بە خێرایی بە چەپ و ڕاستدا ڕایانبوەشێنیت تا لە حەوادا تەقڵە لێبدەن و بسووڕێنەوە! کە پەنجەت لابرد خۆکارانە دەگەڕێنەوە ناو تەختەکە.</li>
-                <li><strong>خلیسکانی ئۆتۆماتیکی (Auto-Shift):</strong> کاتێک پوولێک دەخەیتە نێوان دوو پوولی ناو تەختەکە، پوولەکانی تەنیشتی خۆکارانە دەخلیسکێن و جێگەی بۆ دەکەنەوە.</li>
-                <li><strong>فڕێدان و هەڵگرتنەوە:</strong> لە نۆرەی خۆتدا پەنجە بنێ بە دەستە پوولی سووری ناوەڕاست (یان پوولی فڕێدراوی لای ڕاست). بۆ فڕێدانیش پوولەکە بخەرە خانەی فڕێدانی لای چەپ یان دووجار پەنجەی پێدا بنێ.</li>
+            <div class="og-grp">
+                <button type="button" class="og-ic" id="okChatBtn" onclick="Okey.openChat()" aria-label="چات"><svg><use href="#i-chat"/></svg><span class="badge" id="okChatBadge"></span></button>
+                <button type="button" class="og-ic" id="okMicBtn" onclick="Okey.toggleMic()" aria-label="مایک"></button>
+                <button type="button" class="og-ic" id="okSpkBtn" onclick="Okey.toggleSpeaker()" aria-label="دەنگی یاریزانەکان"></button>
+                <button type="button" class="og-ic" id="okSndBtn" onclick="Okey.toggleSound()" aria-label="دەنگی یاری"></button>
+                <button type="button" class="og-ic hide-sm" onclick="Okey.open('okRules')" aria-label="یاساکان"><svg><use href="#i-help"/></svg></button>
+                <button type="button" class="og-ic hide-sm" onclick="Okey.toggleFull()" aria-label="پڕکردنی شاشە"><svg><use href="#i-expand"/></svg></button>
+            </div>
+        </div>
+
+        <div class="og-card al-l" id="okP0" onclick="Okey.openPlayer(0)"><div class="av"><img alt=""><i class="micb"><svg><use href="#i-mic"/></svg></i></div><div class="tx"><div class="nm"></div><div class="st"></div></div><div class="sc">0</div></div>
+        <div class="og-card al-r" id="okP1" onclick="Okey.openPlayer(1)"><div class="av"><img alt=""><i class="micb"><svg><use href="#i-mic"/></svg></i></div><div class="tx"><div class="nm"></div><div class="st"></div></div><div class="sc">0</div></div>
+        <div class="og-card" id="okP2" onclick="Okey.openPlayer(2)"><div class="av"><img alt=""><i class="micb"><svg><use href="#i-mic"/></svg></i></div><div class="tx"><div class="nm"></div><div class="st"></div></div><div class="sc">0</div></div>
+        <div class="og-card al-l" id="okP3" onclick="Okey.openPlayer(3)"><div class="av"><img alt=""><i class="micb"><svg><use href="#i-mic"/></svg></i></div><div class="tx"><div class="nm"></div><div class="st"></div></div><div class="sc">0</div></div>
+
+        <div class="og-side" id="okSideL">
+            <button type="button" onclick="Okey.sortPairs()">جووتەکان</button>
+            <button type="button" id="okFinish" onclick="Okey.finish()">👑 تەواوکردن</button>
+        </div>
+        <div class="og-side" id="okSideR">
+            <button type="button" id="okCount" onclick="Okey.sortRuns()">0 / 14</button>
+            <button type="button" onclick="Okey.sortRuns()">ڕیزکردن</button>
+        </div>
+
+        <div id="okToast" class="og-toast"></div>
+        <div id="okSplash" class="og-splash"><div class="t"></div><div class="s"></div></div>
+        <div id="okRotate" class="og-rotate">بۆ پوولی گەورەتر مۆبایلەکەت بخەوێنە ↻</div>
+    </div>
+
+    <!-- ========================= پەنجەرەکان ========================= -->
+    <div id="okResult" class="ok-modal">
+        <div class="ok-sheet result">
+            <div class="res-title" id="okResTitle"></div>
+            <div class="res-sub" id="okResSub"></div>
+            <canvas id="okResHand"></canvas>
+            <div id="okResTable"></div>
+            <div id="okResCount"></div>
+            <div class="ok-btns" id="okResBtns"></div>
+        </div>
+    </div>
+
+    <div id="okLeave" class="ok-modal" onclick="if(event.target===this)Okey.close('okLeave')">
+        <div class="ok-sheet">
+            <h3>دەرچوون لە یاری؟</h3>
+            <p id="okLeaveText" style="text-align:center"></p>
+            <div class="ok-btns">
+                <button type="button" class="ok-btn red" onclick="Okey.leave()">بەڵێ، دەرچوون</button>
+                <button type="button" class="ok-btn" onclick="Okey.close('okLeave')">بەردەوامبوون</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="okChat" class="ok-modal" onclick="if(event.target===this)Okey.close('okChat')">
+        <div class="ok-sheet">
+            <button type="button" class="ok-x" onclick="Okey.close('okChat')" aria-label="داخستن"><svg><use href="#i-x"/></svg></button>
+            <h3>چات</h3>
+            <div class="cl-log" id="okChatLog"></div>
+            <div class="cl-emojis" id="okChatEmojis"></div>
+            <div class="cl-phrases" id="okChatPhrases"></div>
+            <div class="cl-input">
+                <input id="okChatInput" maxlength="80" autocomplete="off" placeholder="پەیامێک بنووسە...">
+                <button type="button" class="cl-send" onclick="Okey.sendInput()" aria-label="ناردن"><svg><use href="#i-send"/></svg></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="okPlayer" class="ok-modal" onclick="if(event.target===this)Okey.close('okPlayer')">
+        <div class="ok-sheet" style="max-width:340px">
+            <button type="button" class="ok-x" onclick="Okey.close('okPlayer')" aria-label="داخستن"><svg><use href="#i-x"/></svg></button>
+            <div class="op-head"><img id="opAv" alt=""><b id="opName"></b><span id="opStatus"></span></div>
+            <div class="op-score">خاڵ: <span id="opScore">0</span></div>
+            <button type="button" class="ok-btn" id="opMute" onclick="Okey.mutePlayer()"></button>
+            <button type="button" class="ok-btn gold" id="opMic" onclick="Okey.micFromSheet()"></button>
+        </div>
+    </div>
+
+    <div id="okMicHelp" class="ok-modal" onclick="if(event.target===this)Okey.close('okMicHelp')">
+        <div class="ok-sheet" style="max-width:360px">
+            <h3>🎙️ مایکرۆفۆن</h3>
+            <p id="okMicHelpText" style="text-align:center"></p>
+            <div class="ok-btns">
+                <button type="button" class="ok-btn gold" onclick="location.reload()">نوێکردنەوە</button>
+                <button type="button" class="ok-btn" onclick="Okey.close('okMicHelp')">داخستن</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="okPrivate" class="ok-modal">
+        <div class="ok-sheet" style="max-width:380px">
+            <h3>یاری لەگەڵ هاوڕێکانت</h3>
+            <div id="okPrivMain" style="display:flex;flex-direction:column;gap:12px">
+                <p style="text-align:center">ژوورێک دروست بکە و کۆدەکەی بنێرە بۆ هاوڕێکانت، یان کۆدی هاوڕێکەت بنووسە.</p>
+                <button type="button" class="ok-btn gold" onclick="Okey.createPrivate()">دروستکردنی ژوور</button>
+                <div class="pv-or">یان</div>
+                <div class="pv-join">
+                    <input id="okPrivInput" inputmode="numeric" maxlength="6" placeholder="------">
+                    <button type="button" class="ok-btn" style="flex:0 0 auto;min-width:90px" onclick="Okey.joinPrivate()">چوونە ژوور</button>
+                </div>
+                <button type="button" class="ok-btn" onclick="Okey.cancelPrivate()">داخستن</button>
+            </div>
+            <div id="okPrivWait" style="display:none;flex-direction:column;gap:12px">
+                <div class="pv-code" id="okPrivCode">······</div>
+                <button type="button" class="ok-btn" style="flex:0 0 auto;align-self:center;display:flex;gap:6px;align-items:center" onclick="Okey.copyCode()"><svg><use href="#i-copy"/></svg>کۆپیکردنی کۆد</button>
+                <div class="pv-names" id="okPrivNames"></div>
+                <p id="okPrivStatus" style="text-align:center"></p>
+                <button type="button" class="ok-btn gold" id="okPrivStart" style="display:none" onclick="Okey.startPrivateNow()">دەستپێکردن ئێستا (بۆت بۆ کورسیی بەتاڵ)</button>
+                <button type="button" class="ok-btn" onclick="Okey.cancelPrivate()">هەڵوەشاندنەوە</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="okRules" class="ok-modal" onclick="if(event.target===this)Okey.close('okRules')">
+        <div class="ok-sheet">
+            <button type="button" class="ok-x" onclick="Okey.close('okRules')" aria-label="داخستن"><svg><use href="#i-x"/></svg></button>
+            <h3>یاساکانی ئۆکەی</h3>
+            <ul class="ok-rules">
+                <li><b>ئامانج:</b> هەموو ١٤ پوولەکەت بکە بە کۆمەڵە: <b>زنجیرە</b> (هەمان ڕەنگ، ژمارەی یەک لەدوای یەک وەک ٥-٦-٧، و ١٢-١٣-١ ڕێگەپێدراوە) یان <b>سێت</b> (هەمان ژمارە بە ٣ یان ٤ ڕەنگی جیاواز). یان <b>٧ جووت</b>ی وەک یەک.</li>
+                <li><b>ئۆکەی (جۆکەر):</b> پوولی پیشاندەری ناوەڕاست + ١ بە هەمان ڕەنگ (تاجی 👑 لەسەرە). لە جیاتی هەر پوولێک بەکاردێت. ئۆکەیی ساختە (تاجی شین) نرخی ئۆکەی وەردەگرێت.</li>
+                <li><b>نۆرە:</b> پوولێک لە دەستەی ناوەڕاست یان پوولی فڕێدراوی یاریزانی لای چەپت ڕابکێشە، پاشان پوولێک ڕابکێشە بۆ خانەی زەردی خۆت. ٣٠ چرکەت هەیە، دواتر بە خۆکاری دەکرێت.</li>
+                <li><b>تەواوکردن:</b> کاتێک ١٤ پوولت دەبنە کۆمەڵە، پوولی پانزەیەم فڕێ بدە یان <b>👑 تەواوکردن</b> دابگرە.</li>
+                <li><b>خاڵ:</b> تەواوکردن ٢ • بە فڕێدانی ئۆکەی ×٢ • بە جووتەکان ×٢ • هەبوونی پوولی وەک پیشاندەر لە دەستپێکدا +١. دوای کۆتا دەست زۆرترین خاڵ دەباتەوە.</li>
+                <li><b>یارمەتی:</b> «ڕیزکردن» کۆمەڵەکان بە خۆکاری ڕێک دەخات، «جووتەکان» جووتەکان. پوول ڕابکێشە بۆ گۆڕینی شوێن، یان دەستی لێبدە و پاشان دەست لە شوێنێکی تر بدە. دووجار لێدان = تەقڵەلێدان 😄</li>
+                <li><b>ئۆنڵاین:</b> مایک 🎤 و چات 💬 لە سەرەوەن. دەست لە کارتی یاریزانێک بدە بۆ کپکردنی دەنگی. ئەگەر کەسێک دەرچوو بۆت جێگای دەگرێتەوە و دەتوانێت بگەڕێتەوە.</li>
             </ul>
         </div>
     </div>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="sound-engine.js"></script>
     <script src="online-engine.js"></script>
-    
     <script src="okay-engine.js"></script>
 </body>
 </html>
