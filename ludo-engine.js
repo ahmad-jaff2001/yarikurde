@@ -2112,11 +2112,22 @@ function updateLudoHUD(statusMsg) {
   });
   renderDiceQueueTrays();
   updateRerollButtonUI();
-  if (statusMsg) {
-    // ڕاگەیاندنە گرنگەکان لە ناوەڕاستی تەختە؛ نۆرەی یاریزانانی تر لە ڕووناکبوونی کورسییەکەیان دیارە
-    const quiet = !isMyTurn && (/^نۆرەی /.test(statusMsg) || /زاری هەڵدا/.test(statusMsg));
-    if (!quiet) ludoToast(statusMsg);
+    if (statusMsg) {
+    const short = ludoShortToast(statusMsg, isMyTurn);
+    if (short) ludoToast(short);
   }
+}
+// تەنها ڕاگەیاندنی کورت و گرنگ بۆ خۆت؛ زاری ٦، زارە ماوەکان و نۆرەی کەسانی تر لە کورسی و زارەکان دیارن
+function ludoShortToast(msg, isMyTurn) {
+  if (!isMyTurn || ludoState.winner) return null;
+  if (/^نۆرەی تۆیە/.test(msg)) return 'نۆرەی تۆیە';
+  if (/^🏹/.test(msg)) return '🏹 تیر! دووبارە هەڵبدە';
+  if (/^🎁/.test(msg)) return '🎁 نۆرەی زیادە';
+  if (/^🚀/.test(msg)) { const m = msg.match(/\+(\d+)/); return m ? `🚀 ساروخ +${m[1]}` : '🚀 ساروخ'; }
+  if (/^🎲 زاری شەشت گرت/.test(msg)) return '🎲 ٦ی دڵنیات گرت';
+  if (/٣ شەشی لەسەریەک سووتا/.test(msg)) return '٣ شەش سووتا';
+  if (/زار سووتا/.test(msg)) return 'جووڵەت نییە';
+  return null;
 }
 function updateTimerPills() {
   ludoTimerTickAt = performance.now();
@@ -3002,3 +3013,600 @@ window.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('beforeunload', () => {
   if (isLudoOnline && window.YariOnline) YariOnline.leaveRoom();
 });
+// ============================================================================
+// مایک و چاتی لودۆ (تەنها ئۆنلاین) — هەمان مەکینەی دەنگی هالۆ و ئۆکەی
+//   • مایک: WebRTC بۆ هەر کورسییەک، Opus بە FEC، TURN کاتێک پەیوەندی لاوازە
+//   • دەست لە وێنەی یاریزانێک بدە بۆ کپکردن یان کردنەوەی دەنگەکەی
+//   • چات: نامە لە سەر کورسی یاریزانەکە دەردەکەوێت و لە لیستی چاتیش دەمێنێت
+// Firebase: <ژوور>/mic/<کورسی> ، rtc ، rtcA ، rtcC ، rtcD ، rtcR ، chat
+// ============================================================================
+(function () {
+  const RTC_CFG = {
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+      {
+        urls: ['turn:a.relay.metered.ca:80', 'turn:a.relay.metered.ca:80?transport=tcp', 'turn:a.relay.metered.ca:443', 'turns:a.relay.metered.ca:443?transport=tcp'],
+        username: 'e8dd65b92f6dde431467e46c',
+        credential: 'uWdWNmkhvyqTEAcO'
+      }
+    ],
+    iceCandidatePoolSize: 0,
+    bundlePolicy: 'max-bundle'
+  };
+  function mungeOpus(sdp) {
+    const m = sdp.match(/a=rtpmap:(\d+) opus\/48000(\/2)?/i);
+    if (!m) return sdp;
+    const pt = m[1];
+    const want = { minptime: '10', useinbandfec: '1', usedtx: '0', maxaveragebitrate: '40000', maxplaybackrate: '48000' };
+    const re = new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);
+    const line = (kv) => `a=fmtp:${pt} ` + Object.entries(kv).map(([k, v]) => `${k}=${v}`).join(';');
+    if (re.test(sdp)) {
+      return sdp.replace(re, (_, p) => {
+        const kv = {};
+        p.split(';').forEach((x) => { const [k, v] = x.split('='); if (k && k.trim()) kv[k.trim()] = (v || '').trim(); });
+        return line(Object.assign(kv, want));
+      });
+    }
+    return sdp.replace(m[0], m[0] + '\r\n' + line(want));
+  }
+  const inApp = () => /FBAN|FBAV|Instagram|Telegram|Snapchat|WhatsApp|Line\/|MicroMessenger/i.test(navigator.userAgent || '');
+  const online = () => !!(isLudoOnline && ludoRoomBase && ludoDb());
+  const colorOf = (s) => ludoColorOfSeat(Number(s));
+  const nameOf = (s) => (ludoPlayerOf(colorOf(s)) || {}).name || 'یاریزان';
+  const seatEl = (s) => ludoSeatOf[colorOf(s)];
+  const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+  const MIC_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9.5V6a3 3 0 00-5.8-1M9 9v2a3 3 0 004.6 2.5M5 11a7 7 0 0011.2 5.6M19 11a7 7 0 01-.6 2.8M12 18v3M3 3l18 18"/></svg>';
+
+  const VX = {
+    raw: null, track: null, meter: null, ctx: null, micOn: false, offSince: 0,
+    tx: {}, rx: {}, fails: {}, rxTs: {}, loud: {}, streams: {}, offs: [], timers: [],
+    muted: new Set(), base: null, flags: {},
+
+    audioCtx() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    hasMic() { return !!(this.track && this.track.readyState === 'live'); },
+    me() { return String(ludoMySeat); },
+    present() {
+      if (!online()) return [];
+      return ludoState.activeColors
+        .filter((c) => c !== ludoState.myColor && !ludoGone[c] && ludoPlayersByColor[c] && typeof ludoPlayersByColor[c].seat === 'number')
+        .map((c) => String(ludoPlayersByColor[c].seat));
+    },
+
+    async ensureMic() {
+      if (this.hasMic()) return true;
+      if (inApp() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        openLudoInfoModal('مایک', 'ئەم براوزەرە ڕێگە بە مایک نادات. لە سەرەوە دوگمەی ••• دابگرە و «Open in browser» هەڵبژێرە (Chrome یان Safari).');
+        return false;
+      }
+      let st = null;
+      try {
+        try {
+          st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true }, channelCount: { ideal: 1 } } });
+        } catch (e) {
+          if (e && (e.name === 'OverconstrainedError' || e.name === 'TypeError')) st = await navigator.mediaDevices.getUserMedia({ audio: true });
+          else throw e;
+        }
+      } catch (e) {
+        openLudoInfoModal('مایک', 'ڕێگە بە مایکرۆفۆن بدە: لە تەنیشت ناونیشانی ماڵپەڕ دەست لە 🔒 بدە، Microphone بکە بە Allow، پاشان پەڕەکە نوێ بکەرەوە.');
+        return false;
+      }
+      if (!online()) { st.getTracks().forEach((t) => t.stop()); return false; }
+      this.raw = st;
+      this.track = st.getAudioTracks()[0];
+      try { this.track.contentHint = 'speech'; } catch (e) {}
+      this.track.enabled = this.micOn;
+      this.track.onended = () => {
+        if (this.raw !== st) return;
+        this.raw = null; this.track = null; this.meter = null;
+        if (this.micOn) { this.micOn = false; setMicFlag(false); ludoToast('مایک ڕاگیرا'); updateVoiceUI(); }
+        this.sync();
+      };
+      this.startMeter();
+      return true;
+    },
+    startMeter() {
+      this.meter = null;
+      const c = this.audioCtx();
+      if (!c || !this.raw) return;
+      try {
+        const src = c.createMediaStreamSource(this.raw);
+        const an = c.createAnalyser();
+        an.fftSize = 512;
+        src.connect(an);
+        const buf = new Float32Array(an.fftSize);
+        this.meter = () => {
+          an.getFloatTimeDomainData(buf);
+          let s = 0;
+          for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+          return Math.sqrt(s / buf.length);
+        };
+      } catch (e) { this.meter = null; }
+    },
+    releaseMic() {
+      Object.keys(this.tx).forEach((s) => this.closeTx(s, true));
+      if (this.raw) this.raw.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
+      this.raw = null; this.track = null; this.meter = null;
+    },
+
+    start() {
+      this.stop();
+      if (!online() || !window.RTCPeerConnection) return;
+      this.base = ludoDb().ref(ludoRoomBase);
+      const me = this.me();
+      ['rtc', 'rtcA', 'rtcC', 'rtcD', 'rtcR'].forEach((p) => { const r = this.base.child(`${p}/${me}`); r.remove().catch(() => {}); r.onDisconnect().remove(); });
+      const inbox = this.base.child(`rtc/${me}`);
+      const onOffer = (snap) => { const d = snap.val(); if (d && d.sdp && d.f !== undefined) this.answer(String(d.f), d); };
+      const onGone = (snap) => this.closeRx(snap.key);
+      inbox.on('child_added', onOffer);
+      inbox.on('child_changed', onOffer);
+      inbox.on('child_removed', onGone);
+      this.offs.push(() => { inbox.off('child_added', onOffer); inbox.off('child_changed', onOffer); inbox.off('child_removed', onGone); });
+      const micRef = this.base.child('mic');
+      let first = true;
+      const onMic = (snap) => {
+        const f = snap.val() || {};
+        const prev = this.flags;
+        this.flags = f;
+        if (!first) Object.keys(f).forEach((s) => { if (s !== me && f[s] === true && prev[s] !== true) ludoToast(`🎤 ${nameOf(s)} مایکی کردەوە`); });
+        first = false;
+        updateVoiceUI();
+      };
+      micRef.on('value', onMic);
+      this.offs.push(() => micRef.off('value', onMic));
+      this.base.child('mic/' + me).onDisconnect().remove();
+      this.timers.push(setInterval(() => this.watchdog(), 4000), setInterval(() => this.levelsTick(), 150));
+      updateVoiceUI();
+    },
+    stop() {
+      if (this.base) { try { this.base.child('mic/' + this.me()).remove().catch(() => {}); } catch (e) {} }
+      this.micOn = false;
+      this.releaseMic();
+      Object.keys(this.rx).forEach((s) => this.closeRx(s));
+      this.offs.forEach((f) => { try { f(); } catch (e) {} });
+      this.timers.forEach((t) => clearInterval(t));
+      this.offs = []; this.timers = [];
+      this.base = null;
+      this.flags = {}; this.fails = {}; this.rxTs = {}; this.loud = {};
+      this.muted.clear();
+      document.querySelectorAll('audio[id^="lx-audio-"]').forEach((a) => { a.srcObject = null; a.remove(); });
+      updateVoiceUI();
+    },
+
+    sync() {
+      if (!this.base) return;
+      const present = new Set(this.present());
+      const live = this.hasMic();
+      if (live) present.forEach((s) => { if (!this.tx[s]) this.call(s); });
+      Object.keys(this.tx).forEach((s) => { if (!present.has(s) || !live) this.closeTx(s, true); });
+      Object.keys(this.rx).forEach((s) => { if (!present.has(s)) this.closeRx(s); });
+    },
+    streamFor(track) {
+      if (!this.streams[track.id]) this.streams[track.id] = new MediaStream([track]);
+      return this.streams[track.id];
+    },
+    preferCodecs(tr) {
+      try {
+        if (!tr.setCodecPreferences) return;
+        const src = (window.RTCRtpReceiver && RTCRtpReceiver.getCapabilities) ? RTCRtpReceiver : RTCRtpSender;
+        const caps = src.getCapabilities('audio');
+        if (!caps || !caps.codecs) return;
+        const red = caps.codecs.filter((c) => /audio\/red/i.test(c.mimeType));
+        const opus = caps.codecs.filter((c) => /audio\/opus/i.test(c.mimeType));
+        const rest = caps.codecs.filter((c) => !/audio\/(red|opus)/i.test(c.mimeType));
+        if (opus.length) tr.setCodecPreferences([...red, ...opus, ...rest]);
+      } catch (e) {}
+    },
+    applyBitrate(t) {
+      const s = t && t.sender;
+      if (!s || !s.getParameters || !s.setParameters) return;
+      try {
+        const p = s.getParameters();
+        if (!p.encodings || !p.encodings.length) return;
+        p.encodings[0].maxBitrate = 40000;
+        p.encodings[0].priority = 'high';
+        p.encodings[0].networkPriority = 'high';
+        s.setParameters(p).catch(() => {});
+      } catch (e) {}
+    },
+
+    // ناردنی دەنگی من بۆ یەک کورسی
+    async call(seat) {
+      this.closeTx(seat, false);
+      const track = this.track;
+      if (!track || !this.base) return;
+      const me = this.me();
+      const relay = (this.fails[seat] || 0) >= 2;
+      const pc = new RTCPeerConnection(relay ? { ...RTC_CFG, iceTransportPolicy: 'relay' } : RTC_CFG);
+      const ts = Date.now();
+      const t = { pc, ts, at: Date.now(), sender: null, offs: [] };
+      this.tx[seat] = t;
+      let tr;
+      try { tr = pc.addTransceiver(track, { direction: 'sendonly', streams: [this.streamFor(track)] }); }
+      catch (e) { pc.addTrack(track, this.streamFor(track)); tr = pc.getTransceivers()[0]; }
+      t.sender = tr.sender;
+      this.preferCodecs(tr);
+      const offRef = this.base.child(`rtc/${seat}/${me}`);
+      const iceOut = this.base.child(`rtcC/${seat}/${me}`);
+      const ansRef = this.base.child(`rtcA/${me}/${seat}`);
+      const iceIn = this.base.child(`rtcD/${me}/${seat}`);
+      const rqRef = this.base.child(`rtcR/${me}/${seat}`);
+      try { await Promise.all([ansRef.remove(), iceOut.remove(), iceIn.remove()]); } catch (e) {}
+      if (this.tx[seat] !== t) { try { pc.close(); } catch (e) {} return; }
+      offRef.onDisconnect().remove();
+      iceOut.onDisconnect().remove();
+      const q = [];
+      pc.onicecandidate = (e) => { if (e.candidate && this.tx[seat] === t) iceOut.child(String(ts)).push(e.candidate.toJSON()); };
+      const iceTs = iceIn.child(String(ts));
+      const onIce = (s) => {
+        const c = s.val();
+        if (!c || this.tx[seat] !== t) return;
+        if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {}); else q.push(c);
+      };
+      iceTs.on('child_added', onIce);
+      t.offs.push(() => iceTs.off('child_added', onIce));
+      const onAns = async (s) => {
+        const a = s.val();
+        if (!a || a.ts !== ts || pc.remoteDescription || this.tx[seat] !== t) return;
+        try {
+          await pc.setRemoteDescription({ type: 'answer', sdp: a.sdp });
+          while (q.length) await pc.addIceCandidate(q.shift()).catch(() => {});
+          this.applyBitrate(t);
+        } catch (e) { this.retry(seat); }
+      };
+      ansRef.on('value', onAns);
+      t.offs.push(() => ansRef.off('value', onAns));
+      let firstRq = true;
+      const onRq = (s) => { if (firstRq) { firstRq = false; return; } if (s.val() && this.tx[seat] === t) this.retry(seat); };
+      rqRef.on('value', onRq);
+      t.offs.push(() => rqRef.off('value', onRq));
+      const watch = () => this.watch(seat, t);
+      pc.onconnectionstatechange = watch;
+      pc.oniceconnectionstatechange = watch;
+      try {
+        const offer = await pc.createOffer();
+        const sdp = mungeOpus(offer.sdp);
+        await pc.setLocalDescription({ type: 'offer', sdp });
+        if (this.tx[seat] !== t) return;
+        await offRef.set({ f: me, sdp, ts });
+        this.applyBitrate(t);
+      } catch (e) { this.retry(seat); }
+    },
+    watch(seat, t) {
+      if (this.tx[seat] !== t) return;
+      const st = t.pc.connectionState || t.pc.iceConnectionState;
+      if (st === 'connected' || st === 'completed') { this.fails[seat] = 0; clearTimeout(t.dt); t.ok = true; return; }
+      if (st === 'disconnected') {
+        clearTimeout(t.dt);
+        t.dt = setTimeout(() => { if (this.tx[seat] === t && t.pc.connectionState !== 'connected') this.retry(seat); }, 3500);
+      } else if (st === 'failed') this.retry(seat);
+    },
+    retry(seat) {
+      const t = this.tx[seat];
+      if (t && t.retrying) return;
+      if (t) t.retrying = true;
+      this.fails[seat] = (this.fails[seat] || 0) + 1;
+      setTimeout(() => {
+        if (this.tx[seat] !== t) return;
+        if (!this.hasMic() || !this.present().includes(seat)) { this.closeTx(seat, true); return; }
+        this.call(seat);
+      }, Math.min(8000, 400 * this.fails[seat]));
+    },
+    closeTx(seat, rm) {
+      const t = this.tx[seat];
+      if (t) {
+        delete this.tx[seat];
+        clearTimeout(t.dt);
+        t.offs.forEach((f) => { try { f(); } catch (e) {} });
+        try { t.pc.close(); } catch (e) {}
+      }
+      if (rm && this.base) {
+        const o = this.base.child(`rtc/${seat}/${this.me()}`);
+        o.onDisconnect().cancel();
+        o.remove().catch(() => {});
+        this.base.child(`rtcC/${seat}/${this.me()}`).remove().catch(() => {});
+      }
+    },
+
+    // وەرگرتنی دەنگی کورسییەکی تر
+    async answer(from, d) {
+      if (this.rxTs[from] === d.ts || !this.base) return;
+      this.rxTs[from] = d.ts;
+      this.closeRx(from, true);
+      const me = this.me();
+      const pc = new RTCPeerConnection(RTC_CFG);
+      const r = { pc, ts: d.ts, at: Date.now(), offs: [], receiver: null, rqAt: 0 };
+      this.rx[from] = r;
+      pc.ontrack = (e) => {
+        r.receiver = e.receiver;
+        try {
+          if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 120;
+          else if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0.12;
+        } catch (er) {}
+        const stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+        let el = document.getElementById('lx-audio-' + from);
+        if (!el) {
+          el = document.createElement('audio');
+          el.id = 'lx-audio-' + from;
+          el.autoplay = true;
+          el.setAttribute('playsinline', '');
+          el.style.display = 'none';
+          document.body.appendChild(el);
+        }
+        el.srcObject = stream;
+        el.muted = this.muted.has(from);
+        el.play().catch(() => {});
+      };
+      const iceOut = this.base.child(`rtcD/${from}/${me}/${d.ts}`);
+      this.base.child(`rtcD/${from}/${me}`).onDisconnect().remove();
+      pc.onicecandidate = (e) => { if (e.candidate && this.rx[from] === r) iceOut.push(e.candidate.toJSON()); };
+      const q = [];
+      const iceIn = this.base.child(`rtcC/${me}/${from}/${d.ts}`);
+      const onIce = (s) => {
+        const c = s.val();
+        if (!c || this.rx[from] !== r) return;
+        if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {}); else q.push(c);
+      };
+      iceIn.on('child_added', onIce);
+      r.offs.push(() => iceIn.off('child_added', onIce));
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') r.ok = true; };
+      try {
+        await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+        while (q.length) await pc.addIceCandidate(q.shift()).catch(() => {});
+        const ans = await pc.createAnswer();
+        const sdp = mungeOpus(ans.sdp);
+        await pc.setLocalDescription({ type: 'answer', sdp });
+        if (this.rx[from] !== r || !this.base) return;
+        await this.base.child(`rtcA/${from}/${me}`).set({ sdp, ts: d.ts });
+      } catch (e) {}
+    },
+    closeRx(from, keepEl) {
+      const r = this.rx[from];
+      if (r) {
+        delete this.rx[from];
+        r.offs.forEach((f) => { try { f(); } catch (e) {} });
+        try { r.pc.close(); } catch (e) {}
+      }
+      if (!keepEl) {
+        const el = document.getElementById('lx-audio-' + from);
+        if (el) { el.srcObject = null; el.remove(); }
+        delete this.rxTs[from];
+        this.loud[from] = 0;
+      }
+    },
+
+    // هەر ٤ چرکە: پەیوەندیی خراپ چاک دەکرێتەوە
+    watchdog() {
+      if (!this.base) return;
+      const now = Date.now();
+      Object.keys(this.tx).forEach((s) => {
+        const t = this.tx[s];
+        if (!t.retrying && t.pc.connectionState !== 'connected' && now - t.at > 15000) this.retry(s);
+      });
+      Object.keys(this.rx).forEach((s) => {
+        const r = this.rx[s];
+        const st = r.pc.connectionState;
+        const bad = st === 'failed' || st === 'closed' || (st !== 'connected' && now - r.at > 15000);
+        if (bad && now - r.rqAt > 10000) { r.rqAt = now; r.at = now; this.base.child(`rtcR/${s}/${this.me()}`).set(now).catch(() => {}); }
+      });
+      // دوای ٦٠ چرکە بێدەنگی مایکەکە ئازاد دەکرێت (ئایکۆنی تۆمارکردن نامێنێت)
+      if (!this.micOn && this.raw && this.offSince && now - this.offSince > 60000) this.releaseMic();
+      this.sync();
+    },
+    levelsTick() {
+      if (!this.base) return;
+      const now = performance.now();
+      Object.keys(this.rx).forEach((s) => {
+        const rc = this.rx[s].receiver;
+        if (!rc || !rc.getSynchronizationSources) return;
+        let lv = 0;
+        try { const src = rc.getSynchronizationSources(); if (src && src[0]) lv = src[0].audioLevel || 0; } catch (e) {}
+        if (lv > 0.03) this.loud[s] = now;
+      });
+      if (this.micOn && this.meter && this.meter() > 0.02) this.loud[this.me()] = now;
+      const seats = [this.me(), ...this.present()];
+      seats.forEach((s) => {
+        const el = seatEl(s);
+        if (!el) return;
+        const on = now - (this.loud[s] || 0) < 450 && !(s !== this.me() && this.muted.has(s));
+        if (el.classList.contains('speaking') !== on) el.classList.toggle('speaking', on);
+      });
+    }
+  };
+
+  function unlockAudio() {
+    if (VX.ctx && VX.ctx.state === 'suspended') VX.ctx.resume().catch(() => {});
+    document.querySelectorAll('audio[id^="lx-audio-"]').forEach((a) => { if (a.paused) a.play().catch(() => {}); });
+  }
+  document.addEventListener('touchstart', unlockAudio, { passive: true });
+  document.addEventListener('click', unlockAudio);
+
+  function setMicFlag(on) {
+    if (!VX.base) return;
+    VX.base.child('mic/' + VX.me()).set(!!on).catch(() => {});
+  }
+  async function ludoToggleMic() {
+    if (!online()) { ludoToast('مایک تەنها لە ئۆنلاین'); return; }
+    if (!VX.base) VX.start();
+    if (!VX.micOn) {
+      const ok = await VX.ensureMic();
+      if (!ok || !online()) return;
+      VX.micOn = true;
+      VX.track.enabled = true;
+      VX.offSince = 0;
+      VX.sync();
+      setMicFlag(true);
+      ludoToast('🎤 مایک کرایەوە');
+    } else {
+      VX.micOn = false;
+      if (VX.track) VX.track.enabled = false;
+      VX.offSince = Date.now();
+      VX.loud[VX.me()] = 0;
+      setMicFlag(false);
+      ludoToast('🔇 مایک داخرا');
+    }
+    updateVoiceUI();
+  }
+  function ludoToggleMutePlayer(seat) {
+    const s = String(seat);
+    if (VX.muted.has(s)) VX.muted.delete(s); else VX.muted.add(s);
+    const a = document.getElementById('lx-audio-' + s);
+    if (a) { a.muted = VX.muted.has(s); if (!a.muted) a.play().catch(() => {}); }
+    ludoToast(VX.muted.has(s) ? `🔇 ${nameOf(s)} کپ کرا` : `🔊 ${nameOf(s)} کرایەوە`);
+    updateVoiceUI();
+  }
+  function updateVoiceUI() {
+    const on = online();
+    const mb = document.getElementById('ludoMicBtn');
+    if (mb) {
+      mb.classList.toggle('on', VX.micOn);
+      mb.classList.toggle('na', !on);
+      mb.innerHTML = VX.micOn ? MIC_SVG : MIC_OFF_SVG;
+      mb.setAttribute('aria-label', VX.micOn ? 'داخستنی مایک' : 'کردنەوەی مایک');
+    }
+    document.getElementById('ludoChatBtn')?.classList.toggle('na', !on);
+    Object.keys(ludoSeatOf).forEach((col) => {
+      const el = ludoSeatOf[col];
+      const ava = el && el.querySelector('.lx-ava');
+      if (!ava) return;
+      const mine = col === ludoState.myColor;
+      const p = mine ? null : ludoPlayersByColor[col];
+      const seat = mine ? VX.me() : (p && typeof p.seat === 'number' ? String(p.seat) : null);
+      const micOn = on && seat !== null && (mine ? VX.micOn : VX.flags[seat] === true);
+      const muted = on && !mine && seat !== null && VX.muted.has(seat);
+      let ic = ava.querySelector('.lx-mic');
+      if (!ic) { ic = document.createElement('span'); ic.className = 'lx-mic'; ava.appendChild(ic); }
+      ic.hidden = !(micOn || muted);
+      ic.classList.toggle('mute', muted);
+      ic.innerHTML = muted ? MIC_OFF_SVG : MIC_SVG;
+      el.classList.toggle('can-mute', on && !mine && seat !== null);
+      if (!on) el.classList.remove('speaking');
+    });
+  }
+
+  // ---------- چات ----------
+  const CH = { ref: null, fn: null, unread: 0, lastAt: 0, base: '' };
+  function chatStart() {
+    chatStop();
+    if (!online()) return;
+    CH.base = ludoRoomBase;
+    CH.ref = ludoDb().ref(`${ludoRoomBase}/chat`).limitToLast(30);
+    const startedAt = Date.now() - 2000;
+    CH.fn = (snap) => {
+      const m = snap.val();
+      if (!m || typeof m.t !== 'string' || CH.base !== ludoRoomBase) return;
+      chatAppend(m);
+      const mine = String(m.s) === VX.me();
+      if (!mine && (m.at || 0) >= startedAt) {
+        ludoSeatBubble(colorOf(m.s), m.t.length > 40 ? m.t.slice(0, 39) + '…' : m.t);
+        if (document.getElementById('ludoChatBox')?.classList.contains('hidden')) { CH.unread++; chatBadge(); }
+        if (typeof playLudoSfx === 'function') playLudoSfx('hop');
+      }
+    };
+    CH.ref.on('child_added', CH.fn);
+  }
+  function chatStop() {
+    if (CH.ref && CH.fn) CH.ref.off('child_added', CH.fn);
+    CH.ref = null; CH.fn = null; CH.unread = 0;
+    const list = document.getElementById('ludoChatList');
+    if (list) list.innerHTML = '<p class="lx-chat-empty">هێشتا نامە نییە</p>';
+    document.getElementById('ludoChatBox')?.classList.add('hidden');
+    chatBadge();
+  }
+  function chatBadge() {
+    const b = document.getElementById('ludoChatDot');
+    if (b) { b.hidden = CH.unread <= 0; b.textContent = CH.unread > 9 ? '9+' : String(CH.unread); }
+  }
+  function chatAppend(m) {
+    const list = document.getElementById('ludoChatList');
+    if (!list) return;
+    list.querySelector('.lx-chat-empty')?.remove();
+    const row = document.createElement('div');
+    const mine = String(m.s) === VX.me();
+    row.className = 'lx-msg' + (mine ? ' me' : '');
+    row.style.setProperty('--c', (LUDO_PAL[colorOf(m.s)] || LUDO_PAL.red).main);
+    const n = document.createElement('b');
+    n.textContent = mine ? 'تۆ' : String(m.n || nameOf(m.s)).slice(0, 20);
+    const t = document.createElement('span');
+    t.textContent = m.t;
+    row.append(n, t);
+    list.appendChild(row);
+    while (list.children.length > 30) list.firstChild.remove();
+    list.scrollTop = list.scrollHeight;
+  }
+  function ludoToggleChat() {
+    if (!online()) { ludoToast('چات تەنها لە ئۆنلاین'); return; }
+    if (!CH.ref) chatStart();
+    document.getElementById('magicDicePicker')?.classList.add('hidden');
+    document.getElementById('iceReactionsPopup')?.classList.add('hidden');
+    const box = document.getElementById('ludoChatBox');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      CH.unread = 0; chatBadge();
+      const list = document.getElementById('ludoChatList');
+      if (list) list.scrollTop = list.scrollHeight;
+      setTimeout(() => document.getElementById('ludoChatInput')?.focus(), 60);
+    }
+  }
+  function ludoSendChat() {
+    const inp = document.getElementById('ludoChatInput');
+    const text = String(inp?.value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!text || !online()) return;
+    const now = Date.now();
+    if (now - CH.lastAt < 1000) return;
+    CH.lastAt = now;
+    inp.value = '';
+    const me = ludoPlayerOf(ludoState.myColor) || {};
+    ludoDb().ref(`${ludoRoomBase}/chat`).push({ s: ludoMySeat, n: String(me.name || 'یاریزان').slice(0, 20), t: text, at: now }).catch(() => ludoToast('نامەکە نەنێردرا'));
+    ludoSeatBubble(ludoState.myColor, text.length > 40 ? text.slice(0, 39) + '…' : text);
+  }
+
+  // دەست لە وێنەی یاریزانێک: کپکردن یان کردنەوەی دەنگەکەی
+  document.addEventListener('click', (e) => {
+    const ava = e.target.closest && e.target.closest('.lx-seat.can-mute .lx-ava');
+    if (!ava) return;
+    const col = ava.closest('.lx-seat').dataset.color;
+    const p = ludoPlayersByColor[col];
+    if (p && typeof p.seat === 'number') ludoToggleMutePlayer(p.seat);
+  });
+  // داخستنی چات کاتێک لە دەرەوەی دەست دەدەیت
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest || e.target.closest('#ludoChatBox') || e.target.closest('#ludoChatBtn')) return;
+    document.getElementById('ludoChatBox')?.classList.add('hidden');
+  });
+
+  // بەستنەوە بە دەستپێک و کۆتایی یاریی ئۆنلاین (بێ دەستکاریکردنی فەنکشنەکانی تر)
+  const baseStart = window.startLudoOnlineSession;
+  window.startLudoOnlineSession = function () {
+    const r = baseStart.apply(this, arguments);
+    VX.start();
+    chatStart();
+    return r;
+  };
+  const baseStop = window.ludoPresenceStop;
+  window.ludoPresenceStop = function () {
+    baseStop.apply(this, arguments);
+    if (VX.base || VX.raw) VX.stop();
+    if (CH.ref) chatStop();
+    updateVoiceUI();
+  };
+  const baseSeats = window.renderLudoSeats;
+  window.renderLudoSeats = function () {
+    const r = baseSeats.apply(this, arguments);
+    updateVoiceUI();
+    return r;
+  };
+
+  window.ludoToggleMic = ludoToggleMic;
+  window.ludoToggleChat = ludoToggleChat;
+  window.ludoSendChat = ludoSendChat;
+  window.ludoVoice = VX;
+})();
