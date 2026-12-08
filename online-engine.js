@@ -91,6 +91,16 @@ window.YariOnline = (function () {
         };
     }
 
+    // کاتی سێرڤەر: کاتژمێری مۆبایلەکان جیاوازن، بۆیە بۆ زیندووبوونی ژوورەکان کاتی Firebase بەکاردێت
+    let serverOffset = 0;
+    try { ykDB.ref('.info/serverTimeOffset').on('value', (s) => { serverOffset = Number(s.val()) || 0; }); } catch (e) {}
+    const serverNow = () => Date.now() + serverOffset;
+    const TS = () => (firebase.database && firebase.database.ServerValue ? firebase.database.ServerValue.TIMESTAMP : Date.now());
+    let lobbyBeat = null;
+    let rescanTimer = null;
+    let botTimer = null;
+    let switching = false;
+
     function stopHeartbeatLoops() {
         clearInterval(heartbeatInterval);
         clearInterval(disconnectCheckInterval);
@@ -98,19 +108,27 @@ window.YariOnline = (function () {
         disconnectCheckInterval = null;
         opponentForfeitFired = false;
     }
+    function stopLobbyLoops() {
+        clearInterval(lobbyBeat);
+        clearInterval(rescanTimer);
+        clearTimeout(botTimer);
+        lobbyBeat = null;
+        rescanTimer = null;
+        botTimer = null;
+    }
 
-    // ترپەی زیندوو (Heartbeat): هەموو ٣ چرکە جارێک نیشانەی زیندووبوون دەنێرێت و دەرچوونی ڕکابەر دەپشکنێت
+    // ترپەی زیندوو (Heartbeat): هەموو ٣ چرکە جارێک نیشانەی زیندووبوون دەنێرێت و دەرچوونی ڕکابەر دەپشکنێت.
+    // بەراوردی کاتژمێری دوو ئامێر ناکرێت (لەوانەیە چەند خولەک جیاواز بن)؛ تەنها سەیر دەکرێت ئایا
+    // نیشانەی ڕکابەر نوێ دەبێتەوە یان نا
     function startHeartbeatMonitor(onOpponentLeft) {
         stopHeartbeatLoops();
         if (!currentRoomRef) return;
         const me = getPlayer();
+        const seen = {};
 
         const beat = () => {
             if (!currentRoomRef) return;
-            currentRoomRef.child(`players/${me.uid}`).update({
-                online: true,
-                lastSeen: Date.now()
-            }).catch(() => {});
+            currentRoomRef.child(`players/${me.uid}`).update({ online: true, lastSeen: TS() }).catch(() => {});
         };
         beat();
         heartbeatInterval = setInterval(beat, 3000);
@@ -119,34 +137,38 @@ window.YariOnline = (function () {
             if (!currentRoomRef || !matchStarted || opponentForfeitFired) return;
             try {
                 const snap = await currentRoomRef.child('players').once('value');
-                const playersObj = snap.val() || {};
                 const now = Date.now();
-                const allPlayers = Object.values(playersObj);
-                const opponents = allPlayers.filter(p => p && p.uid !== me.uid);
-
-                if (opponents.length > 0) {
-                    const activeOpps = opponents.filter(p => p.online !== false && (now - (p.lastSeen || now) < 13500));
-                    if (activeOpps.length === 0) {
-                        opponentForfeitFired = true;
-                        stopHeartbeatLoops();
-                        if (typeof onOpponentLeft === 'function') {
-                            onOpponentLeft(opponents[0]);
-                        }
-                    }
+                const opponents = Object.values(snap.val() || {}).filter((p) => p && p.uid !== me.uid);
+                if (!opponents.length) return;
+                const active = opponents.filter((p) => {
+                    const rec = seen[p.uid] || (seen[p.uid] = { v: p.lastSeen, at: now });
+                    if (rec.v !== p.lastSeen) { rec.v = p.lastSeen; rec.at = now; }
+                    return p.online !== false && now - rec.at < 15000;
+                });
+                if (active.length === 0) {
+                    opponentForfeitFired = true;
+                    stopHeartbeatLoops();
+                    if (typeof onOpponentLeft === 'function') onOpponentLeft(opponents[0]);
                 }
             } catch (e) {}
         }, 3500);
     }
 
     async function leaveRoom() {
-        clearInterval(reelNameTimer);
         stopHeartbeatLoops();
+        // تەنها ترپەی ژوورەکە دەوەستێت؛ کاتژمێرەکانی لۆبی (گەڕانەوە و دوگمەی بۆت) هی پەنجەرەکەن
+        // و تەنها بە داخستنی لۆبی یان دەستپێکردنی یاری دەوەستن (پێشتر createRoom/joinRoom دەیانکوشتن)
+        clearInterval(lobbyBeat);
+        lobbyBeat = null;
 
         if (currentRoomRef) {
             const refToClean = currentRoomRef;
             if (roomListener) refToClean.off('value', roomListener);
             if (stateListener) refToClean.child('state').off('value', stateListener);
             const me = getPlayer();
+            currentRoomRef = null;
+            roomListener = null;
+            stateListener = null;
 
             try {
                 const snap = await refToClean.once('value');
@@ -158,8 +180,13 @@ window.YariOnline = (function () {
                     // ئەگەر هیچ کەسێکی تر لە ژوورەکە نەمابوو، تەواوی ژوورەکە دەسڕێتەوە تا ژووری مردوو دروست نەبێت
                     // (ژووری تایبەت لە ڕێگەی lobby ـەوە دەست پێناکات، بۆیە status یش دەپشکنرێت نەک تەنها matchStarted)
                     const started = matchStarted || room.status === 'playing' || room.status === 'over';
-                    if (othersOnline.length === 0 || !started) {
+                    if (othersOnline.length === 0 || (!started && room.hostId === me.uid)) {
+                        refToClean.onDisconnect().cancel();
                         await refToClean.remove();
+                    } else if (!started) {
+                        // ژوورێکی چاوەڕوان کە خاوەنی کەسێکی ترە: تەنها خۆم لێی دەردەچم و کورسییەکە بەتاڵ دەبێتەوە
+                        refToClean.child(`players/${me.uid}`).onDisconnect().cancel();
+                        await refToClean.child(`players/${me.uid}`).remove();
                     } else {
                         await refToClean.child(`players/${me.uid}/online`).set(false);
                     }
@@ -200,7 +227,8 @@ window.YariOnline = (function () {
             status: 'waiting',
             maxPlayers: maxPlayers,
             hostId: me.uid,
-            createdAt: now,
+            createdAt: TS(),
+            bornAt: TS(),
             players: {
                 [me.uid]: {
                     uid: me.uid,
@@ -209,7 +237,7 @@ window.YariOnline = (function () {
                     seat: 0,
                     online: true,
                     joinedAt: now,
-                    lastSeen: now
+                    lastSeen: TS()
                 }
             },
             state: initialState
@@ -231,12 +259,12 @@ window.YariOnline = (function () {
         let assignedSeat = 0;
         let hostFlag = false;
 
-        // بەکارهێنانی Transaction تا دوو یاریزان لە یەک چرکەدا نەچنە سەر هەمان کورسی
-        await ref.transaction((room) => {
-            if (!room) {
-                joinError = 'ژوورەکە نەدۆزرایەوە!';
-                return;
-            }
+        // بەکارهێنانی Transaction تا دوو یاریزان لە یەک چرکەدا نەچنە سەر هەمان کورسی.
+        // تێبینی: Firebase یەکەم جار null دەنێرێت ئەگەر ژوورەکە لە بیرگەی ناوخۆدا نەبێت؛ پێشتر ئەمە
+        // وەک «ژوورەکە نەدۆزرایەوە» دادەنرا و یاریزان ژووری خۆی دروست دەکرد لە جیاتی چوونە ژوورەوە
+        const res = await ref.transaction((room) => {
+            joinError = null;
+            if (room === null || room === undefined) return null;
             if (room.status !== 'waiting') {
                 joinError = 'ئەم یارییە پێشتر دەستی پێکردووە!';
                 return;
@@ -272,8 +300,11 @@ window.YariOnline = (function () {
             return room;
         });
 
-        if (joinError) {
-            throw new Error(joinError);
+        if (!res || !res.snapshot || !res.snapshot.exists()) {
+            throw new Error('ژوورەکە نەدۆزرایەوە!');
+        }
+        if (joinError || res.committed === false) {
+            throw new Error(joinError || 'چوونە ژوورەوە سەرکەوتوو نەبوو!');
         }
 
         currentGame = gameType;
@@ -283,15 +314,33 @@ window.YariOnline = (function () {
         matchStarted = false;
         currentRoomRef = ref;
 
+        ref.child(`players/${me.uid}/lastSeen`).set(TS()).catch(() => {});
         ref.child(`players/${me.uid}/online`).onDisconnect().set(false);
         return { code: cleanCode, seat: mySeat, isHost };
     }
 
-    async function quickMatch(gameType, maxPlayers = 2, initialState = {}) {
+    // ئایا ژوورێکی چاوەڕوان هێشتا خاوەنێکی زیندووی هەیە؟ (کۆتا نیشانەی زیندووبوون بە کاتی سێرڤەر)
+    function roomAge(r, now) {
+        const list = Object.values(r.players || {}).filter(Boolean);
+        let newest = 0;
+        list.forEach((p) => { if (p.online !== false) newest = Math.max(newest, Number(p.lastSeen) || 0); });
+        newest = Math.max(newest, Number(r.createdAt) || 0);
+        return now - newest;
+    }
+    function joinable(r, me, maxPlayers, accept) {
+        if (!r || !r.players || r.status !== 'waiting' || r.players[me.uid] || r.hostId === me.uid) return false;
+        const max = Number(r.maxPlayers) || 2;
+        if (max !== Number(maxPlayers)) return false;
+        if (Object.values(r.players).filter(Boolean).length >= max) return false;
+        if (accept) { try { if (!accept(r)) return false; } catch (e) { return false; } }
+        return true;
+    }
+
+    async function quickMatch(gameType, maxPlayers = 2, initialState = {}, accept = null) {
         const me = getPlayer();
         const snap = await ykDB.ref(`rooms/${gameType}`).orderByChild('status').equalTo('waiting').once('value');
-        const now = Date.now();
-        let targetCode = null;
+        const now = serverNow();
+        let target = null;
         const staleDeletes = {};
 
         if (snap.exists()) {
@@ -301,20 +350,18 @@ window.YariOnline = (function () {
                     staleDeletes[child.key] = null;
                     return;
                 }
-                const roomMax = Number(r.maxPlayers) || 2;
-                const playerList = Object.values(r.players);
-                const onlineCount = playerList.filter(p => p && p.online !== false && (now - (p.lastSeen || r.createdAt || now) < 35000)).length;
-                const isFresh = !r.createdAt || (now - r.createdAt < 45000);
-
-                // پاککردنەوەی خۆکاری ژوورە مردوو و کۆنەکان
-                if (onlineCount === 0 || !isFresh) {
+                const age = roomAge(r, now);
+                // ژووری مردوو (هیچ نیشانەیەک بۆ ماوەی ٩٠ چرکە) دەسڕێتەوە
+                if (age > 90000) {
                     staleDeletes[child.key] = null;
                     return;
                 }
-
-                if (!targetCode && roomMax === Number(maxPlayers) && playerList.length < roomMax && r.hostId !== me.uid) {
-                    targetCode = child.key;
-                }
+                // لەوانەیە خاوەنەکەی تەنها مۆبایلەکەی بۆ چەند چرکەیەک لە پشتەوە بووبێت: بەکاری ناهێنین بەڵام نایسڕینەوە
+                if (age > 30000) return;
+                if (!joinable(r, me, maxPlayers, accept)) return;
+                // کۆنترین ژوور یەکەم جار پڕ دەکرێتەوە (ئەوەی زیاتر چاوەڕێی کردووە)
+                const born = Number(r.bornAt || r.createdAt) || 0;
+                if (!target || born < target.born) target = { code: child.key, born };
             });
         }
 
@@ -322,16 +369,14 @@ window.YariOnline = (function () {
             ykDB.ref(`rooms/${gameType}`).update(staleDeletes).catch(() => {});
         }
 
-        if (targetCode) {
+        if (target) {
             try {
-                return await joinRoom(gameType, targetCode);
-            } catch (e) {
-                return await createRoom(gameType, maxPlayers, initialState);
-            }
-        } else {
-            return await createRoom(gameType, maxPlayers, initialState);
+                return await joinRoom(gameType, target.code);
+            } catch (e) {}
         }
+        return await createRoom(gameType, maxPlayers, initialState);
     }
+
 
     async function startMatch(initialState = null) {
         if (!currentRoomRef || !isHost) return;
@@ -582,6 +627,7 @@ window.YariOnline = (function () {
                 transform: translateY(3px) scale(0.96);
                 border-bottom-width: 2px;
             }
+.yk-mm-btn-bot { background: linear-gradient(180deg, #a5b4fc 0%, #6366f1 100%) !important; border-color: #e0e7ff !important; border-bottom-color: #312e81 !important; color: #fff !important; box-shadow: 0 10px 24px rgba(99, 102, 241, 0.45) !important; }
             .yk-mm-btn-start {
                 background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
                 border: 2px solid #bbf7d0;
@@ -611,14 +657,80 @@ window.YariOnline = (function () {
 
     function closeLobby() {
         clearInterval(reelNameTimer);
+        clearInterval(rescanTimer);
+        clearTimeout(botTimer);
+        rescanTimer = null;
+        botTimer = null;
         const modal = document.getElementById('ykOnlineModal');
         if (modal) modal.remove();
     }
 
-    async function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart, onCancel, onOpponentLeft }) {
+    function setLobbyStatus(text) {
+        const st = document.getElementById('ykMmStatus');
+        if (st) st.textContent = text;
+    }
+
+    // گەڕان: ژوورێکی گونجاو دەدۆزێتەوە یان دروستی دەکات، پاشان چاودێری دەکات
+    async function lobbySearch() {
+        const cb = lobbyCallbacks;
+        if (!cb) return;
+        try {
+            const res = await quickMatch(cb.gameType, cb.maxPlayers, cb.initialState, cb.accept);
+            if (cancelSearchFlag || lobbyCallbacks !== cb) {
+                await leaveRoom();
+                return;
+            }
+            watchMatchmakingRoom(res.code, cb.maxPlayers);
+        } catch (err) {
+            setLobbyStatus('⚠️ کێشەیەک لە پەیوەندیی سێرڤەر ڕوویدا، دووبارە هەوڵبدەرەوە.');
+            if (!cancelSearchFlag) setTimeout(() => { if (!cancelSearchFlag && lobbyCallbacks === cb && !currentRoomRef) lobbySearch(); }, 4000);
+        }
+    }
+
+    // ئەگەر دوو کەس لە هەمان کاتدا گەڕان و هەریەکەیان ژووری خۆی دروست کرد، ژوورە نوێترەکە
+    // دەچێتە ناو ژوورە کۆنترەکە (پێشتر هەردووکیان بۆ هەمیشە چاوەڕێی یەکتر دەمانەوە)
+    async function rescanForOlderRoom() {
+        const cb = lobbyCallbacks;
+        if (!cb || !currentRoomRef || matchStarted || cancelSearchFlag || !isHost || switching) return;
+        const me = getPlayer();
+        const myCode = currentCode;
+        try {
+            const mineSnap = await currentRoomRef.once('value');
+            const mine = mineSnap.val();
+            if (!mine || mine.status !== 'waiting' || Object.keys(mine.players || {}).length > 1) return;
+            const myBorn = Number(mine.bornAt || mine.createdAt) || 0;
+            const snap = await ykDB.ref(`rooms/${cb.gameType}`).orderByChild('status').equalTo('waiting').once('value');
+            const now = serverNow();
+            let best = null;
+            snap.forEach((ch) => {
+                const r = ch.val();
+                if (!r || ch.key === myCode) return;
+                if (roomAge(r, now) > 20000 || !joinable(r, me, cb.maxPlayers, cb.accept)) return;
+                const born = Number(r.bornAt || r.createdAt) || 0;
+                const older = born < myBorn || (born === myBorn && ch.key < myCode);
+                if (older && (!best || born < best.born)) best = { code: ch.key, born };
+            });
+            if (!best || matchStarted || cancelSearchFlag || lobbyCallbacks !== cb || currentCode !== myCode) return;
+            switching = true;
+            await leaveRoom();
+            try {
+                await joinRoom(cb.gameType, best.code);
+                if (cancelSearchFlag || lobbyCallbacks !== cb) { await leaveRoom(); return; }
+                watchMatchmakingRoom(best.code, cb.maxPlayers);
+            } catch (e) {
+                await lobbySearch();
+            }
+        } catch (e) {
+        } finally {
+            switching = false;
+        }
+    }
+
+    async function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart, onCancel, onOpponentLeft, accept = null, botAfter = 0, botLabel = 'یاری لەگەڵ بۆت', botIcon = '🤖', onBot = null }) {
         injectLobbyStyles();
         cancelSearchFlag = false;
-        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart, onCancel, onOpponentLeft };
+        stopLobbyLoops();
+        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart, onCancel, onOpponentLeft, accept, onBot };
 
         closeLobby();
 
@@ -627,6 +739,7 @@ window.YariOnline = (function () {
         const modal = document.createElement('div');
         modal.id = 'ykOnlineModal';
         modal.className = 'yk-mm-backdrop';
+        const botBtn = typeof onBot === 'function' ? `<button class="yk-mm-btn-start yk-mm-btn-bot" id="ykMmBotBtn">${escapeHtml(botIcon)} ${escapeHtml(botLabel)}</button>` : '';
 
         if (!is4P) {
             modal.innerHTML = `
@@ -658,6 +771,7 @@ window.YariOnline = (function () {
                 <div class="yk-mm-status" id="ykMmStatus">🔍 بەدوای ڕکابەرێکی ئۆنڵایندا دەگەڕێت...</div>
 
                 <div class="yk-mm-actions">
+                    ${botBtn}
                     <button class="yk-mm-btn-cancel" id="ykMmCancelBtn">هەڵوەشاندنەوە ✖</button>
                 </div>
             `;
@@ -695,6 +809,7 @@ window.YariOnline = (function () {
 
                 <div class="yk-mm-actions">
                     <button class="yk-mm-btn-start" id="ykMmStartNowBtn">▶ دەستپێکردن ئێستا</button>
+                    ${botBtn}
                     <button class="yk-mm-btn-cancel" id="ykMmCancelBtn">هەڵوەشاندنەوە ✖</button>
                 </div>
             `;
@@ -740,50 +855,78 @@ window.YariOnline = (function () {
             startBtn.onclick = () => startMatch();
         }
 
-        try {
-            const res = await quickMatch(gameType, maxPlayers, initialState);
-            if (cancelSearchFlag) {
+        // ئەگەر ماوەیەک کەس نەدۆزرایەوە، دەتوانێت لەگەڵ بۆت یاری بکات
+        const bb = document.getElementById('ykMmBotBtn');
+        if (bb) {
+            bb.onclick = async () => {
+                cancelSearchFlag = true;
                 await leaveRoom();
-                return;
+                closeLobby();
+                onBot();
+            };
+            if (botAfter > 0) {
+                botTimer = setTimeout(() => {
+                    if (!matchStarted && !cancelSearchFlag && document.getElementById('ykMmBotBtn')) {
+                        document.getElementById('ykMmBotBtn').style.display = 'inline-block';
+                        setLobbyStatus(`⏳ کەس نەدۆزرایەوە — چاوەڕێ بکە یان ${botLabel}`);
+                    }
+                }, botAfter * 1000);
             }
-            watchMatchmakingRoom(res.code, maxPlayers);
-        } catch (err) {
-            const st = document.getElementById('ykMmStatus');
-            if (st) st.textContent = '⚠️ کێشەیەک لە پەیوەندیی سێرڤەر ڕوویدا، دووبارە هەوڵبدەرەوە.';
         }
+
+        await lobbySearch();
+        clearInterval(rescanTimer);
+        rescanTimer = setInterval(rescanForOlderRoom, 4000);
     }
 
     function watchMatchmakingRoom(code, maxPlayers) {
         if (!currentRoomRef) return;
         const me = getPlayer();
         const is4P = Number(maxPlayers) > 2;
+        const myRef = currentRoomRef;
+        if (roomListener) myRef.off('value', roomListener);
 
-        roomListener = currentRoomRef.on('value', snap => {
+        // ترپەی زیندوو لە کاتی چاوەڕوانیدا: پێشتر ژوورێک کە زیاتر لە ٤٥ چرکە چاوەڕێی کردبوو
+        // لەلایەن گەڕانی کەسێکی ترەوە بە مردوو دادەنرا و دەسڕایەوە
+        clearInterval(lobbyBeat);
+        const lobbyPing = () => {
+            if (currentRoomRef !== myRef || matchStarted) return;
+            const up = { [`players/${me.uid}/lastSeen`]: TS(), [`players/${me.uid}/online`]: true };
+            if (isHost) up.createdAt = TS();
+            myRef.update(up).catch(() => {});
+        };
+        lobbyBeat = setInterval(lobbyPing, 5000);
+
+        const listener = myRef.on('value', snap => {
+            if (currentRoomRef !== myRef) return;
             if (!snap.exists()) {
-                if (!matchStarted) {
-                    closeLobby();
-                    if (lobbyCallbacks && typeof lobbyCallbacks.onCancel === 'function') {
-                        lobbyCallbacks.onCancel();
-                    }
+                if (!matchStarted && !cancelSearchFlag && !switching) {
+                    // ژوورەکە سڕایەوە (خاوەنەکەی ڕۆیشت یان مۆبایلەکەی لە پشتەوە بوو): دووبارە دەگەڕێین
+                    myRef.off('value', listener);
+                    clearInterval(lobbyBeat);
+                    currentRoomRef = null;
+                    roomListener = null;
+                    currentCode = null;
+                    setLobbyStatus('🔍 دووبارە دەگەڕێت...');
+                    lobbySearch();
                 }
                 return;
             }
 
             const room = snap.val();
-            const players = Object.values(room.players || {}).sort((a, b) => a.seat - b.seat);
+            const players = Object.values(room.players || {}).filter(Boolean).sort((a, b) => a.seat - b.seat);
             const opponents = players.filter(p => p.uid !== me.uid);
             const statusEl = document.getElementById('ykMmStatus');
 
             if (!is4P) {
-                if (opponents.length > 0) {
-                    const opp = opponents[0];
-                    const oppCard = document.getElementById('ykMmOppCard');
-                    const oppReel = document.getElementById('ykMmOppReel');
-                    const oppName = document.getElementById('ykMmOppName');
-                    const oppTag = document.getElementById('ykMmOppTag');
-
+                const opp = opponents[0];
+                const oppCard = document.getElementById('ykMmOppCard');
+                const oppReel = document.getElementById('ykMmOppReel');
+                const oppName = document.getElementById('ykMmOppName');
+                const oppTag = document.getElementById('ykMmOppTag');
+                if (opp) {
                     if (oppCard) oppCard.classList.add('found');
-                    if (oppReel) {
+                    if (oppReel && oppReel.classList.contains('spinning')) {
                         oppReel.classList.remove('spinning');
                         oppReel.innerHTML = `<div class="yk-mm-reel-cell"><img src="${escapeHtml(opp.avatar || 'images.png/controller.png')}" onerror="this.src='images.png/controller.png'" alt=""></div>`;
                     }
@@ -792,6 +935,12 @@ window.YariOnline = (function () {
                         oppTag.classList.remove('searching');
                         oppTag.textContent = 'دۆزرایەوە';
                     }
+                } else if (oppReel && !oppReel.classList.contains('spinning')) {
+                    // ڕکابەرەکە پێش دەستپێکردن ڕۆیشت
+                    oppReel.classList.add('spinning');
+                    oppReel.innerHTML = buildReelMarkup();
+                    if (oppCard) oppCard.classList.remove('found');
+                    if (oppTag) { oppTag.classList.add('searching'); oppTag.textContent = 'گەڕان...'; }
                 }
             } else {
                 for (let i = 1; i < maxPlayers; i++) {
@@ -832,28 +981,33 @@ window.YariOnline = (function () {
             if (room.status === 'playing' && !matchStarted) {
                 matchStarted = true;
                 clearInterval(reelNameTimer);
+                stopLobbyLoops();
                 const startedRef = currentRoomRef;
                 startedRef.onDisconnect().cancel();
                 // cancel() هەموو onDisconnect ـەکانی خوارەوەشی دەسڕێتەوە، بۆیە نیشانەی ئۆفلاین دووبارە دادەنرێتەوە
                 startedRef.child(`players/${me.uid}/online`).onDisconnect().set(false);
                 // دوای دەستپێکردن چیتر گوێ لە هەموو ژوورەکە ناگیرێت: پێشتر هەر جووڵەیەک و هەر ترپەیەکی
                 // زیندووبوون (هەر ٣ چرکە) هەموو ژوورەکەی (لەگەڵ دۆخی یاری) بۆ هەموو یاریزانێک دادەبەزاند
-                if (roomListener) { startedRef.off('value', roomListener); roomListener = null; }
+                startedRef.off('value', listener);
+                roomListener = null;
 
                 // چالاککردنی ترپەی زیندوو بۆ ئەوەی هەر کە ڕکابەر دەرچوو یان ئینتەرنێتی بڕا یەکسەر بزانین
                 startHeartbeatMonitor(lobbyCallbacks ? lobbyCallbacks.onOpponentLeft : null);
 
                 const cancelBtn = document.getElementById('ykMmCancelBtn');
                 const startBtn = document.getElementById('ykMmStartNowBtn');
+                const botBtnEl = document.getElementById('ykMmBotBtn');
                 if (cancelBtn) cancelBtn.style.display = 'none';
                 if (startBtn) startBtn.style.display = 'none';
+                if (botBtnEl) botBtnEl.style.display = 'none';
                 if (statusEl) statusEl.textContent = '🔥 ڕکابەر دۆزرایەوە! یاری دەستپێدەکات...';
                 playMatchFoundSfx();
 
+                const cb = lobbyCallbacks;
                 setTimeout(() => {
                     closeLobby();
-                    if (lobbyCallbacks && lobbyCallbacks.onGameStart) {
-                        lobbyCallbacks.onGameStart({
+                    if (cb && cb.onGameStart) {
+                        cb.onGameStart({
                             roomCode: code,
                             isHost: isHost,
                             mySeat: mySeat,
@@ -864,6 +1018,8 @@ window.YariOnline = (function () {
                 }, 850);
             }
         });
+        roomListener = listener;
+        lobbyPing();
     }
 
     return {
@@ -881,6 +1037,7 @@ window.YariOnline = (function () {
         closeLobby,
         startHeartbeatMonitor,
         stopHeartbeatLoops,
+        serverNow,
         getInfo: () => ({ currentCode, mySeat, isHost, currentGame })
     };
 })();
