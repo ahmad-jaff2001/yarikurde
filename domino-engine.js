@@ -2242,13 +2242,20 @@
         if (!onl || nSeats() !== 2) return;
         const meP = getMe();
         const ses = session;
+        const seen = {};
         onl.mon = setInterval(() => {
             if (!onl || ses !== session || phase === 'over') return;
             ykDB.ref(onl.base + '/players').once('value').then((snap) => {
                 if (!onl || ses !== session) return;
                 const ps = Object.values(snap.val() || {}).filter((p) => p && p.uid !== meP.uid);
                 const now = Date.now();
-                if (ps.length && ps.every((p) => p.online === false || now - (p.lastSeen || now) > 16000)) onOppLeft();
+                // کاتژمێری دوو مۆبایل بەراورد ناکرێت؛ تەنها سەیر دەکرێت ئایا نیشانەی زیندووبوونی ڕکابەر نوێ دەبێتەوە
+                const gone = ps.length && ps.every((p) => {
+                    const rec = seen[p.uid] || (seen[p.uid] = { v: p.lastSeen, at: now });
+                    if (rec.v !== p.lastSeen) { rec.v = p.lastSeen; rec.at = now; }
+                    return p.online === false || now - rec.at > 16000;
+                });
+                if (gone) onOppLeft();
             }).catch(() => {});
         }, 4000);
     }
@@ -2271,7 +2278,11 @@
         }
     }
 
-    const onlineKey = () => `domino_${cfg.style}_${cfg.players}p_${cfg.target}_${matchBet}`;
+    // پێشتر هەر ئامانج (٥١/١٠١/١٥١) و هەر گرەوێک (١٠ ئاست) ڕیزێکی جیای هەبوو، واتە ١٢٠ ڕیز:
+    // دوو یاریزان بە دەگمەن هەمان هەڵبژاردنیان دەکرد و یەکتریان نەدەدۆزییەوە.
+    // ئێستا تەنها جۆری یاری و ژمارەی یاریزان جیان؛ ئامانج و گرەو لە دروستکەری ژوورەوە وەردەگیرێن
+    // (تەنها ژوورێک کە گرەوەکەی یەکسان یان کەمتر بێت لە گرەوی تۆ)
+    const onlineKey = () => `domino_${cfg.style}_${cfg.players}p`;
     function startOnline() {
         if (!window.YariOnline || !window.ykDB) { alert('پەیوەندی ئۆنڵاین بەردەست نییە، دواتر هەوڵبدەرەوە.'); return; }
         matchBet = betOf();
@@ -2279,12 +2290,31 @@
         let started = false;
         const key = onlineKey();
         const n = cfg.players;
+        const style = cfg.style;
+        const myBet = matchBet;
         YariOnline.openLobby({
             gameType: key,
             gameTitle: n === 4 ? 'دۆمینە • ٢ بەرامبەر ٢' : 'دۆمینە',
             maxPlayers: n,
-            initialState: { started: false },
-            onGameStart: (info) => { started = true; beginOnline(info, key, n); },
+            initialState: { started: false, cfg: { style, target: cfg.target, bet: myBet, n } },
+            accept: (room) => {
+                const c = room.state && room.state.cfg;
+                return !!c && Number(c.n) === n && c.style === style && Number(c.bet) <= myBet;
+            },
+            botAfter: 25,
+            botLabel: 'یاری لەگەڵ بۆت',
+            onBot: () => { if (!started) { refundFee(); startBot(); } },
+            onGameStart: (info) => {
+                started = true;
+                const rc = (info.state && info.state.cfg) || {};
+                const roomBet = BET_LEVELS.includes(Number(rc.bet)) ? Number(rc.bet) : myBet;
+                if (!info.isHost && roomBet < myBet && window.YariWallet) YariWallet.addGold(myBet - roomBet);
+                matchBet = roomBet;
+                beginOnline(info, key, n);
+                if (!info.isHost && (roomBet !== myBet || (rc.target && rc.target !== cfg.target))) {
+                    setTimeout(() => toast(`مێزی یاری: گرەو ${fmtFull(roomBet)} • ئامانج ${rc.target || cfg.target}`, 2600), 1400);
+                }
+            },
             onCancel: () => { if (!started) refundFee(); },
             onOpponentLeft: () => onOppLeft()
         });
