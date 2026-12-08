@@ -1,5 +1,5 @@
 // ============================================================================
-// YARI KURDI - CENTRAL 3D ONLINE MATCHMAKING & MULTIPLAYER ENGINE
+// YARI KURDI - ULTRA-STABLE 3D ONLINE ENGINE v2.0 (HEARTBEAT + AUTO-CLEANUP)
 // ============================================================================
 
 const firebaseConfig = {
@@ -32,6 +32,9 @@ window.YariOnline = (function () {
     let matchStarted = false;
     let reelNameTimer = null;
     let cancelSearchFlag = false;
+    let heartbeatInterval = null;
+    let disconnectCheckInterval = null;
+    let opponentForfeitFired = false;
 
     const SCROLL_NAMES = [
         'کوردۆ', 'شێرکۆ', 'ئاریان', 'ژیار', 'ڕێبین', 'کاروان',
@@ -50,14 +53,15 @@ window.YariOnline = (function () {
     function escapeHtml(str) {
         const div = document.createElement('div');
         div.textContent = String(str || '');
-        return div.innerHTML.replace(/"/g, '&quot;');
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function playMatchFoundSfx() {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            const ctx = new AudioCtx();
+            if (window.YariSound && !YariSound.sfxOn()) return;
+            const ctx = (window.YariSound && YariSound.ctx()) || new AudioCtx();
             const now = ctx.currentTime;
             [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
                 const osc = ctx.createOscillator();
@@ -87,20 +91,82 @@ window.YariOnline = (function () {
         };
     }
 
+    function stopHeartbeatLoops() {
+        clearInterval(heartbeatInterval);
+        clearInterval(disconnectCheckInterval);
+        heartbeatInterval = null;
+        disconnectCheckInterval = null;
+        opponentForfeitFired = false;
+    }
+
+    // ترپەی زیندوو (Heartbeat): هەموو ٣ چرکە جارێک نیشانەی زیندووبوون دەنێرێت و دەرچوونی ڕکابەر دەپشکنێت
+    function startHeartbeatMonitor(onOpponentLeft) {
+        stopHeartbeatLoops();
+        if (!currentRoomRef) return;
+        const me = getPlayer();
+
+        const beat = () => {
+            if (!currentRoomRef) return;
+            currentRoomRef.child(`players/${me.uid}`).update({
+                online: true,
+                lastSeen: Date.now()
+            }).catch(() => {});
+        };
+        beat();
+        heartbeatInterval = setInterval(beat, 3000);
+
+        disconnectCheckInterval = setInterval(async () => {
+            if (!currentRoomRef || !matchStarted || opponentForfeitFired) return;
+            try {
+                const snap = await currentRoomRef.child('players').once('value');
+                const playersObj = snap.val() || {};
+                const now = Date.now();
+                const allPlayers = Object.values(playersObj);
+                const opponents = allPlayers.filter(p => p && p.uid !== me.uid);
+
+                if (opponents.length > 0) {
+                    const activeOpps = opponents.filter(p => p.online !== false && (now - (p.lastSeen || now) < 13500));
+                    if (activeOpps.length === 0) {
+                        opponentForfeitFired = true;
+                        stopHeartbeatLoops();
+                        if (typeof onOpponentLeft === 'function') {
+                            onOpponentLeft(opponents[0]);
+                        }
+                    }
+                }
+            } catch (e) {}
+        }, 3500);
+    }
+
     async function leaveRoom() {
         clearInterval(reelNameTimer);
+        stopHeartbeatLoops();
+
         if (currentRoomRef) {
-            if (roomListener) currentRoomRef.off('value', roomListener);
-            if (stateListener) currentRoomRef.child('state').off('value', stateListener);
+            const refToClean = currentRoomRef;
+            if (roomListener) refToClean.off('value', roomListener);
+            if (stateListener) refToClean.child('state').off('value', stateListener);
             const me = getPlayer();
+
             try {
-                if (isHost && !matchStarted) {
-                    await currentRoomRef.remove();
-                } else {
-                    await currentRoomRef.child('players/' + me.uid + '/online').set(false);
+                const snap = await refToClean.once('value');
+                if (snap.exists()) {
+                    const room = snap.val();
+                    const pMap = room.players || {};
+                    const othersOnline = Object.values(pMap).filter(p => p && p.uid !== me.uid && p.online !== false);
+
+                    // ئەگەر هیچ کەسێکی تر لە ژوورەکە نەمابوو، تەواوی ژوورەکە دەسڕێتەوە تا ژووری مردوو دروست نەبێت
+                    // (ژووری تایبەت لە ڕێگەی lobby ـەوە دەست پێناکات، بۆیە status یش دەپشکنرێت نەک تەنها matchStarted)
+                    const started = matchStarted || room.status === 'playing' || room.status === 'over';
+                    if (othersOnline.length === 0 || !started) {
+                        await refToClean.remove();
+                    } else {
+                        await refToClean.child(`players/${me.uid}/online`).set(false);
+                    }
                 }
             } catch (e) {}
         }
+
         currentRoomRef = null;
         currentCode = null;
         roomListener = null;
@@ -127,13 +193,14 @@ window.YariOnline = (function () {
         matchStarted = false;
         currentRoomRef = ykDB.ref(`rooms/${gameType}/${code}`);
 
+        const now = Date.now();
         const roomData = {
             code: code,
             game: gameType,
             status: 'waiting',
             maxPlayers: maxPlayers,
             hostId: me.uid,
-            createdAt: firebase.database.ServerValue.TIMESTAMP,
+            createdAt: now,
             players: {
                 [me.uid]: {
                     uid: me.uid,
@@ -141,7 +208,8 @@ window.YariOnline = (function () {
                     avatar: me.avatar,
                     seat: 0,
                     online: true,
-                    joinedAt: Date.now()
+                    joinedAt: now,
+                    lastSeen: now
                 }
             },
             state: initialState
@@ -156,47 +224,64 @@ window.YariOnline = (function () {
         await leaveRoom();
         const cleanCode = String(code || '').trim();
         const ref = ykDB.ref(`rooms/${gameType}/${cleanCode}`);
-        const snap = await ref.once('value');
-
-        if (!snap.exists()) {
-            throw new Error('ژوورەکە نەدۆزرایەوە!');
-        }
-
-        const room = snap.val();
-        if (room.status !== 'waiting') {
-            throw new Error('ئەم یارییە پێشتر دەستی پێکردووە!');
-        }
-
-        const playersObj = room.players || {};
         const me = getPlayer();
-        const takenSeats = Object.values(playersObj).map(p => p.seat);
+        const now = Date.now();
 
-        if (playersObj[me.uid]) {
-            mySeat = playersObj[me.uid].seat;
-        } else {
-            if (Object.keys(playersObj).length >= (room.maxPlayers || 2)) {
-                throw new Error('ئەم ژوورە پڕ بووەتەوە!');
+        let joinError = null;
+        let assignedSeat = 0;
+        let hostFlag = false;
+
+        // بەکارهێنانی Transaction تا دوو یاریزان لە یەک چرکەدا نەچنە سەر هەمان کورسی
+        await ref.transaction((room) => {
+            if (!room) {
+                joinError = 'ژوورەکە نەدۆزرایەوە!';
+                return;
             }
-            mySeat = 0;
-            while (takenSeats.includes(mySeat)) {
-                mySeat++;
+            if (room.status !== 'waiting') {
+                joinError = 'ئەم یارییە پێشتر دەستی پێکردووە!';
+                return;
             }
+
+            if (!room.players) room.players = {};
+            const playersList = Object.values(room.players);
+            const takenSeats = playersList.map(p => p.seat);
+
+            if (room.players[me.uid]) {
+                assignedSeat = room.players[me.uid].seat;
+            } else {
+                if (playersList.length >= (room.maxPlayers || 2)) {
+                    joinError = 'ئەم ژوورە پڕ بووەتەوە!';
+                    return;
+                }
+                assignedSeat = 0;
+                while (takenSeats.includes(assignedSeat)) {
+                    assignedSeat++;
+                }
+            }
+
+            hostFlag = (room.hostId === me.uid);
+            room.players[me.uid] = {
+                uid: me.uid,
+                name: me.name,
+                avatar: me.avatar,
+                seat: assignedSeat,
+                online: true,
+                joinedAt: now,
+                lastSeen: now
+            };
+            return room;
+        });
+
+        if (joinError) {
+            throw new Error(joinError);
         }
 
         currentGame = gameType;
         currentCode = cleanCode;
-        isHost = (room.hostId === me.uid);
+        isHost = hostFlag;
+        mySeat = assignedSeat;
         matchStarted = false;
         currentRoomRef = ref;
-
-        await ref.child(`players/${me.uid}`).set({
-            uid: me.uid,
-            name: me.name,
-            avatar: me.avatar,
-            seat: mySeat,
-            online: true,
-            joinedAt: Date.now()
-        });
 
         ref.child(`players/${me.uid}/online`).onDisconnect().set(false);
         return { code: cleanCode, seat: mySeat, isHost };
@@ -207,22 +292,34 @@ window.YariOnline = (function () {
         const snap = await ykDB.ref(`rooms/${gameType}`).orderByChild('status').equalTo('waiting').once('value');
         const now = Date.now();
         let targetCode = null;
+        const staleDeletes = {};
 
         if (snap.exists()) {
             snap.forEach(child => {
-                if (targetCode) return;
                 const r = child.val();
-                if (!r || !r.players) return;
+                if (!r || !r.players) {
+                    staleDeletes[child.key] = null;
+                    return;
+                }
                 const roomMax = Number(r.maxPlayers) || 2;
                 const playerList = Object.values(r.players);
-                const onlineCount = playerList.filter(p => p && p.online !== false).length;
-                const isFresh = !r.createdAt || (now - r.createdAt < 5 * 60 * 1000);
-                const notMine = r.hostId !== me.uid;
+                const onlineCount = playerList.filter(p => p && p.online !== false && (now - (p.lastSeen || r.createdAt || now) < 35000)).length;
+                const isFresh = !r.createdAt || (now - r.createdAt < 45000);
 
-                if (roomMax === Number(maxPlayers) && playerList.length < roomMax && onlineCount > 0 && isFresh && notMine) {
+                // پاککردنەوەی خۆکاری ژوورە مردوو و کۆنەکان
+                if (onlineCount === 0 || !isFresh) {
+                    staleDeletes[child.key] = null;
+                    return;
+                }
+
+                if (!targetCode && roomMax === Number(maxPlayers) && playerList.length < roomMax && r.hostId !== me.uid) {
                     targetCode = child.key;
                 }
             });
+        }
+
+        if (Object.keys(staleDeletes).length > 0) {
+            ykDB.ref(`rooms/${gameType}`).update(staleDeletes).catch(() => {});
         }
 
         if (targetCode) {
@@ -242,7 +339,7 @@ window.YariOnline = (function () {
         const me = getPlayer();
         currentRoomRef.child(`players/${me.uid}/online`).onDisconnect().set(false);
 
-        const updates = { status: 'playing' };
+        const updates = { status: 'playing', startedAt: Date.now() };
         if (initialState) updates.state = initialState;
         await currentRoomRef.update(updates);
     }
@@ -518,10 +615,10 @@ window.YariOnline = (function () {
         if (modal) modal.remove();
     }
 
-    async function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart, onCancel }) {
+    async function openLobby({ gameType, gameTitle, maxPlayers = 2, initialState = {}, onGameStart, onCancel, onOpponentLeft }) {
         injectLobbyStyles();
         cancelSearchFlag = false;
-        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart, onCancel };
+        lobbyCallbacks = { gameType, gameTitle, maxPlayers, initialState, onGameStart, onCancel, onOpponentLeft };
 
         closeLobby();
 
@@ -605,7 +702,6 @@ window.YariOnline = (function () {
 
         document.body.appendChild(modal);
 
-        // جووڵەی خێرای ناوەکان هاوشێوەی 8 Ball Pool
         let tick = 0;
         clearInterval(reelNameTimer);
         reelNameTimer = setInterval(() => {
@@ -736,7 +832,16 @@ window.YariOnline = (function () {
             if (room.status === 'playing' && !matchStarted) {
                 matchStarted = true;
                 clearInterval(reelNameTimer);
-                currentRoomRef.onDisconnect().cancel();
+                const startedRef = currentRoomRef;
+                startedRef.onDisconnect().cancel();
+                // cancel() هەموو onDisconnect ـەکانی خوارەوەشی دەسڕێتەوە، بۆیە نیشانەی ئۆفلاین دووبارە دادەنرێتەوە
+                startedRef.child(`players/${me.uid}/online`).onDisconnect().set(false);
+                // دوای دەستپێکردن چیتر گوێ لە هەموو ژوورەکە ناگیرێت: پێشتر هەر جووڵەیەک و هەر ترپەیەکی
+                // زیندووبوون (هەر ٣ چرکە) هەموو ژوورەکەی (لەگەڵ دۆخی یاری) بۆ هەموو یاریزانێک دادەبەزاند
+                if (roomListener) { startedRef.off('value', roomListener); roomListener = null; }
+
+                // چالاککردنی ترپەی زیندوو بۆ ئەوەی هەر کە ڕکابەر دەرچوو یان ئینتەرنێتی بڕا یەکسەر بزانین
+                startHeartbeatMonitor(lobbyCallbacks ? lobbyCallbacks.onOpponentLeft : null);
 
                 const cancelBtn = document.getElementById('ykMmCancelBtn');
                 const startBtn = document.getElementById('ykMmStartNowBtn');
@@ -756,7 +861,7 @@ window.YariOnline = (function () {
                             state: room.state || {}
                         });
                     }
-                }, 900);
+                }, 850);
             }
         });
     }
@@ -774,6 +879,8 @@ window.YariOnline = (function () {
         submitScore,
         openLobby,
         closeLobby,
+        startHeartbeatMonitor,
+        stopHeartbeatLoops,
         getInfo: () => ({ currentCode, mySeat, isHost, currentGame })
     };
 })();
