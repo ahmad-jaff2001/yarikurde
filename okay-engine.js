@@ -2776,6 +2776,9 @@
             gameTitle: 'ئۆکەی',
             maxPlayers: 4,
             initialState: { started: false },
+            botAfter: 25,
+            botLabel: 'یاری لەگەڵ بۆت',
+            onBot: () => { if (!started) startBot(); },
             onGameStart: (info) => { started = true; beginOnline(info, key, { rounds: cfg.rounds }); },
             onCancel: () => { if (!started) showLobby(); },
             onOpponentLeft: () => {}
