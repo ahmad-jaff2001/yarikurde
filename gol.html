@@ -202,7 +202,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .meb::before { top: auto; bottom: -6px; right: auto; left: calc(50% - 6px); }
 
 /* پەیامەکان */
-.toast { bottom: auto; top: 50%; transform: translate(-50%, -30%); }
+.toast { bottom: auto; top: 64%; transform: translate(-50%, -30%); }
 .toast.show { transform: translate(-50%, -50%); }
 .banner { top: 44%; font-family: 'Marhey', 'Vazirmatn', sans-serif; font-weight: 700; }
 .banner.count { font-size: clamp(96px, 26vw, 170px); }
@@ -924,7 +924,7 @@ const GLink = (function () {
     const CFG = { GAME: 'gol', SAVE: 'yk_gol_v1', STAKES: [0, 100, 500, 1000], HALF: 45000, BRK: 3500, GOLD: 30000, GRACE: 1300 };
     // ئەندازەی یاریگا
     const HL = 0.8, GW = 0.16, GD = 0.075, BR = 0.033, DR = 0.078, POST = 0.013, CR = 0.07;
-    const BMAX = 3.3, FIREV = 4.7, DMAX = 8.5, ROCK = 0.072;
+    const BMAX = 2.35, FIREV = 3.5, DMAX = 5.6, ROCK = 0.072;
     const PW = { wall: { n: 'دیواری بەرد', c1: '#c9b48a', c2: '#6b5a3a' }, giant: { n: 'زەبەلاح', c1: '#b48cff', c2: '#5b2fc9' }, fire: { n: 'شووتی ئاگرین', c1: '#ffb347', c2: '#e8380d' }, ice: { n: 'سەهۆڵ', c1: '#a8ecff', c2: '#2b8fd6' } };
     const PWK = ['wall', 'giant', 'fire', 'ice'];
     const EMOJI = ['😂', '😎', '🔥', '😮', '😡', '👏', '😭', '👑'];
@@ -1017,98 +1017,188 @@ const GLink = (function () {
     let parts = [], pops = [], cam = { z: 1, tz: 1, fx: 0, fy: 0, shake: 0 }, slow = 0, time = 0, nets = { me: { a: 0, x: 0 }, op: { a: 0, x: 0 } };
     let lastSend = 0, botBrain = null, demo = false;
 
-    /* ----------------------------- شاشە ----------------------------- */
+    /* ----------------------------- شاشە و کامێرای 3D ----------------------------- */
     const cv = $('cv'), cx = cv.getContext('2d', { alpha: false });
     const bg = document.createElement('canvas');
-    let vw = 0, vh = 0, dpr = 1, W = 0, H = 0, S = 300, K = 300, OX = 0, OY = 0;
+    const GH = 0.105, DH = 0.024, BH = 0.042;          // بەرزیی گۆڵ، ئەستووریی دیسک، بەرزیی تابلۆ
+    let vw = 0, vh = 0, dpr = 1, W = 0, H = 0, F = 1, OXs = 0, OYs = 0, K = 300;
+    const CAMV = { th: 1.15, dist: 3.0, ty: 0.04, c: 0, s: 0, C: { x: 0, y: 0, h: 0 } };
+    function camSetup() { CAMV.c = Math.cos(CAMV.th); CAMV.s = Math.sin(CAMV.th); CAMV.C = { x: 0, y: CAMV.ty + CAMV.c * CAMV.dist, h: CAMV.s * CAMV.dist }; }
+    function rawP(x, y, h) { const C = CAMV.C, c = CAMV.c, s = CAMV.s, dy = y - C.y, dh = h - C.h; const zc = Math.max(0.05, -c * dy - s * dh); return [(x - C.x) / zc, (-s * dy + c * dh) / zc, zc]; }
+    // پڕۆجێکشن: جیهان (x, y, بەرزی) ← شاشە (پیکسڵی ئامێر) و s = پیکسڵ بۆ هەر یەکەیەک لەو قووڵاییەدا
+    function P(x, y, h) { const r = rawP(x, y, h || 0); return { x: OXs + F * r[0], y: OYs - F * r[1], s: F / r[2] }; }
+    // پێچەوانە: شاشە ← زەوی (بۆ پەنجە)
+    function unP(sx, sy, h) {
+        const C = CAMV.C, c = CAMV.c, s = CAMV.s, a = (sx - OXs) / F, b = -(sy - OYs) / F;
+        const dirY = -s * b - c, dirH = c * b - s; if (dirH > -0.02) return null;
+        const t = ((h || 0) - C.h) / dirH; return { x: C.x + t * a, y: C.y + t * dirY };
+    }
     function resize() {
         vw = window.innerWidth; vh = window.innerHeight;
-        dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(5200000 / Math.max(1, vw * vh))));
+        dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.6, Math.sqrt(4200000 / Math.max(1, vw * vh))));
         W = cv.width = Math.round(vw * dpr); H = cv.height = Math.round(vh * dpr);
         cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
         const playing = state !== 'lobby';
-        let top = 18; if (playing) { const t = $('top').getBoundingClientRect(); top = Math.max(18, t.bottom + 10); }
-        const bottom = 14, availH = vh - top - bottom;
-        S = Math.min((vw - 16) / 1.1, availH / (2 * HL + 2 * GD + 0.07));
-        OX = vw / 2; OY = top + availH / 2; K = S * dpr;
+        let top = 14; if (playing) { const t = $('top').querySelector('.board').getBoundingClientRect(); top = Math.max(14, t.bottom + 10); }
+        camSetup();
+        // یاریگا و گۆڵەکان بخە ناو شاشەکەوە
+        const pts = [];
+        for (const sy of [-1, 1]) for (const sx of [-1, 1]) { pts.push(rawP(sx * 0.52, sy * (HL + 0.02), 0)); pts.push(rawP(sx * GW, sy * (HL + GD), 0)); pts.push(rawP(sx * GW, sy * HL, GH)); }
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+        const aw = (vw - 12) * dpr, ah = (vh - top - 8) * dpr;
+        F = Math.min(aw / (x1 - x0), ah / (y1 - y0));
+        OXs = W / 2 - F * (x0 + x1) / 2;
+        OYs = top * dpr + (ah - F * (y1 - y0)) / 2 + F * y1;
+        K = P(0, 0, 0).s;
         try { cx.imageSmoothingQuality = 'high'; } catch (e) { }
-        buildBg(); spriteCache = {};
+        buildBg(); spriteCache = {}; rockSprite = null;
         $('rotate').classList.toggle('show', vw > vh && vh < 500 && matchMedia('(pointer:coarse)').matches && state !== 'lobby' && !$('rotate').dataset.dismissed);
     }
-    const X = x => OX * dpr + x * K, Y = y => OY * dpr + y * K;
     window.addEventListener('resize', resize);
+    // وێنەکێشانی پارچەیەکی تێکستەر لەسەر ڕووکارێکی چوارگۆشە (affine)
+    function texQuad(c, img, sx, sy, sw, sh, p0, p1, p2) {
+        // p0 = گۆشەی سەرەوە-چەپ، p1 = سەرەوە-ڕاست، p2 = خوارەوە-چەپ
+        c.save();
+        c.setTransform((p1.x - p0.x) / sw, (p1.y - p0.y) / sw, (p2.x - p0.x) / sh, (p2.y - p0.y) / sh, p0.x, p0.y);
+        c.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        c.restore();
+    }
 
-    /* ----------------------------- یاریگا و یاریگای تەماشاکەران (یەک جار) ----------------------------- */
+    /* ----------------------------- ستادیۆم (یەک جار دروست دەکرێت) ----------------------------- */
     function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+    const GX = 0.66, GYT = 1.3;                        // قەبارەی تێکستەری زەوی
+    function groundTex() {
+        const R = Math.round(clamp(K * 1.15, 500, 1500)), tw = Math.round(GX * 2 * R), th = Math.round(GYT * 2 * R);
+        const t = document.createElement('canvas'); t.width = tw; t.height = th; const c = t.getContext('2d'), r = rng(11);
+        const U = v => v * R, TX = x => (x + GX) * R, TY = y => (y + GYT) * R;
+        c.fillStyle = '#1d3a2a'; c.fillRect(0, 0, tw, th);
+        // چیمەن بە خەتی بڕین
+        const bands = 22, by0 = TY(-0.96), bh = (TY(0.96) - by0) / bands;
+        for (let i = 0; i < bands; i++) { c.fillStyle = i % 2 ? '#3aa845' : '#45b850'; c.fillRect(TX(-0.6), by0 + i * bh, U(1.2), bh + 1); }
+        for (let i = 0; i < 9000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,40,0,.06)'; c.fillRect(TX(-0.6) + r() * U(1.2), by0 + r() * bh * bands, Math.max(1, U(0.004)), Math.max(1, U(0.009))); }
+        // ڕووناکی گڵۆپەکان لەسەر چیمەن
+        c.globalCompositeOperation = 'lighter';
+        [[-0.6, -0.95], [0.6, -0.95], [-0.6, 0.95], [0.6, 0.95]].forEach(([x, y]) => { const g = c.createRadialGradient(TX(x), TY(y), 0, TX(x), TY(y), U(0.9)); g.addColorStop(0, 'rgba(255,250,220,.16)'); g.addColorStop(1, 'rgba(255,250,220,0)'); c.fillStyle = g; c.fillRect(0, 0, tw, th); });
+        c.globalCompositeOperation = 'source-over';
+        const vg = c.createRadialGradient(TX(0), TY(0), U(0.3), TX(0), TY(0), U(1.15)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,15,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, tw, th);
+        // هێڵەکان
+        c.strokeStyle = 'rgba(255,255,255,.93)'; c.fillStyle = '#fff'; c.lineWidth = Math.max(2, U(0.0075)); c.lineCap = 'round';
+        c.strokeRect(TX(-0.5), TY(-HL), U(1), U(2 * HL));
+        c.beginPath(); c.moveTo(TX(-0.5), TY(0)); c.lineTo(TX(0.5), TY(0)); c.stroke();
+        c.beginPath(); c.arc(TX(0), TY(0), U(0.14), 0, TAU); c.stroke();
+        c.beginPath(); c.arc(TX(0), TY(0), U(0.01), 0, TAU); c.fill();
+        [-1, 1].forEach(s => {
+            const ey = s * HL;
+            c.strokeRect(TX(-0.3), Math.min(TY(ey), TY(ey - s * 0.24)), U(0.6), U(0.24));
+            c.strokeRect(TX(-0.17), Math.min(TY(ey), TY(ey - s * 0.09)), U(0.34), U(0.09));
+            c.beginPath(); c.arc(TX(0), TY(ey - s * 0.17), U(0.009), 0, TAU); c.fill();
+            c.beginPath(); const a0 = s > 0 ? Math.PI + 0.64 : 0.64, a1 = s > 0 ? TAU - 0.64 : Math.PI - 0.64; c.arc(TX(0), TY(ey - s * 0.17), U(0.12), a0, a1); c.stroke();
+            [-1, 1].forEach(sx => { c.beginPath(); const st = Math.atan2(-s, -sx); c.arc(TX(sx * 0.5), TY(ey), U(0.035), st - Math.PI / 4 - 0.01, st + Math.PI / 4 + 0.01); c.stroke(); });
+        });
+        c.save(); c.globalAlpha = 0.16; c.font = '700 ' + Math.round(U(0.1)) + 'px Marhey, Vazirmatn, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('گۆڵ!', TX(0), TY(0)); c.restore();
+        return { t, R };
+    }
+    const boardTex = (() => {
+        const c = document.createElement('canvas'); c.width = 1536; c.height = 96; const g = c.getContext('2d');
+        const gr = g.createLinearGradient(0, 0, 0, 96); gr.addColorStop(0, '#5b2fc9'); gr.addColorStop(0.5, '#3b2c8e'); gr.addColorStop(1, '#241a63'); g.fillStyle = gr; g.fillRect(0, 0, 1536, 96);
+        g.fillStyle = 'rgba(250,204,21,.85)'; g.fillRect(0, 0, 1536, 5); g.fillRect(0, 91, 1536, 5);
+        g.font = '900 52px Vazirmatn, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+        ['یاری کوردی', 'گۆڵ!', 'یاری کوردی', 'گۆڵ!'].forEach((t, i) => { g.fillStyle = i % 2 ? '#ffe066' : '#ffffff'; g.shadowColor = 'rgba(255,220,120,.8)'; g.shadowBlur = 14; g.fillText(t, 192 + i * 384, 50); });
+        g.shadowBlur = 0; g.fillStyle = '#ffd23a'; [384, 768, 1152].forEach(x => { g.beginPath(); g.arc(x, 48, 9, 0, TAU); g.fill(); });
+        return c;
+    })();
     function buildBg() {
         bg.width = W; bg.height = H;
         const c = bg.getContext('2d'), r = rng(7);
-        // ئاسمانی شەو و یاریگای تەماشاکەران
-        const g0 = c.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#0b1030'); g0.addColorStop(0.5, '#171246'); g0.addColorStop(1, '#0b1030');
-        c.fillStyle = g0; c.fillRect(0, 0, W, H);
-        const fx0 = X(-0.5 - 0.06), fy0 = Y(-HL - GD - 0.05), fw = K * 1.12, fh = K * (2 * HL + 2 * GD + 0.1);
-        // ڕیزەکانی تەماشاکەران
-        const cols = ['#ffd23a', '#ff5a6e', '#ffffff', '#5ad8ff', '#a78bfa', '#ff9a3c', '#7ae8ac'];
-        for (let tier = 0; tier < 7; tier++) {
-            const m = (tier + 1) * K * 0.075;
-            c.fillStyle = tier % 2 ? 'rgba(40,30,100,.55)' : 'rgba(28,22,80,.65)';
-            rrect(c, fx0 - m, fy0 - m, fw + 2 * m, fh + 2 * m, K * 0.06 + m * 0.6); c.fill();
+        // ئاسمانی شەو
+        const hz = P(0, -40, 0).y;
+        const sk = c.createLinearGradient(0, 0, 0, Math.max(10, hz + H * 0.1)); sk.addColorStop(0, '#070a24'); sk.addColorStop(0.6, '#1a1452'); sk.addColorStop(1, '#3b2470');
+        c.fillStyle = sk; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 90; i++) { c.globalAlpha = 0.2 + r() * 0.6; c.fillStyle = '#fff'; c.fillRect(r() * W, r() * Math.max(0, hz) * 0.8, 1.3 * dpr, 1.3 * dpr); }
+        c.globalAlpha = 1;
+        // زەوی بە پێرسپێکتیڤ (ڕیز بە ڕیز)
+        const G = groundTex(), C = CAMV.C, cc = CAMV.c, ss = CAMV.s;
+        { const hy = Math.max(0, P(0, -GYT - 0.6, 0).y); c.fillStyle = '#151a3c'; c.fillRect(0, hy, W, H - hy); }
+        const yTop = Math.max(0, Math.floor(P(0, -GYT, 0).y)), yBot = Math.min(H, Math.ceil(P(0, GYT, 0).y));
+        for (let y = yTop; y < yBot; y++) {
+            const g0 = unP(W / 2, y, 0), g1 = unP(W / 2, y + 1, 0); if (!g0 || !g1) continue;
+            if (g0.y < -GYT || g0.y > GYT) continue;
+            const t = (0 - C.h) / (cc * (-(y - OYs) / F) - ss);
+            const v0 = (g0.y + GYT) * G.R, v1 = Math.max(v0 + 0.5, (g1.y + GYT) * G.R);
+            const xL = OXs + F * (-GX) / t, xR = OXs + F * GX / t;
+            c.drawImage(G.t, 0, v0, G.t.width, Math.min(v1 - v0, G.t.height - v0), xL, y, xR - xL, 1.02);
         }
-        const crowd = (x0, y0, x1, y1) => {
-            const n = Math.min(2600, ((x1 - x0) * (y1 - y0)) / (K * K * 0.0009));
-            for (let i = 0; i < n; i++) {
-                const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0);
-                if (x > fx0 - K * 0.02 && x < fx0 + fw + K * 0.02 && y > fy0 - K * 0.02 && y < fy0 + fh + K * 0.02) continue;
-                c.globalAlpha = 0.25 + r() * 0.5; c.fillStyle = cols[(r() * cols.length) | 0];
-                const s = K * (0.008 + r() * 0.007); c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill();
-                c.globalAlpha *= 0.6; c.fillRect(x - s * 0.8, y + s * 0.6, s * 1.6, s * 1.4);
+        // پاشبنەمای دەرەوەی زەوی (کۆنکرێتی تاریک) بۆ ئەو ڕیزانەی تێکستەریان نییە
+        // سەکۆکانی تەماشاکەران
+        const cols = ['#ffd23a', '#ff5a6e', '#ffffff', '#5ad8ff', '#a78bfa', '#ff9a3c', '#7ae8ac', '#ef4444'];
+        const poly = (ps, fill) => { c.beginPath(); ps.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath(); c.fillStyle = fill; c.fill(); };
+        const tiers = 12, td = 0.055, tz = 0.042;
+        // سەکۆی دوور (پشت گۆڵی ڕکابەر)
+        const standFar = () => {
+            for (let k = tiers - 1; k >= 0; k--) {
+                const y0 = -(GYT + 0.02) - k * td, h0 = 0.05 + k * tz, xw = GX + 0.05 + k * td;
+                poly([P(-xw, y0, h0), P(xw, y0, h0), P(xw, y0, h0 + tz), P(-xw, y0, h0 + tz)], k % 2 ? '#2a1f66' : '#231a58');
+                poly([P(-xw, y0, h0 + tz), P(xw, y0, h0 + tz), P(xw + td, y0 - td, h0 + tz), P(-xw - td, y0 - td, h0 + tz)], '#1a1446');
+                // خەڵک
+                const n = Math.round(xw * 2 / 0.019);
+                for (let i = 0; i < n; i++) { if (r() < 0.08) continue; const x = -xw + (i + 0.5) * (xw * 2 / n) + (r() - 0.5) * 0.006; person(c, P(x, y0 - td * 0.35, h0 + tz), r, cols); }
             }
-            c.globalAlpha = 1;
         };
-        crowd(0, 0, W, H);
-        // تیشکی ڕووناکی گۆشەکان
-        [[0, 0], [W, 0], [0, H], [W, H]].forEach(([x, y]) => {
-            const g = c.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(255,245,210,.22)'); g.addColorStop(1, 'rgba(255,245,210,0)');
-            c.fillStyle = g; c.fillRect(0, 0, W, H);
+        const standSide = sx => {
+            for (let k = tiers - 1; k >= 0; k--) {
+                const x0 = sx * (GX + 0.03 + k * td), h0 = 0.05 + k * tz, ya = -(GYT + 0.02) - k * td, yb = 1.6;
+                poly([P(x0, ya, h0), P(x0, yb, h0), P(x0, yb, h0 + tz), P(x0, ya, h0 + tz)], k % 2 ? '#2a1f66' : '#231a58');
+                poly([P(x0, ya, h0 + tz), P(x0, yb, h0 + tz), P(x0 + sx * td, yb, h0 + tz), P(x0 + sx * td, ya - td, h0 + tz)], '#1a1446');
+                const n = Math.round((yb - ya) / 0.019);
+                for (let i = 0; i < n; i++) { if (r() < 0.08) continue; const y = ya + (i + 0.5) * ((yb - ya) / n); person(c, P(x0 + sx * td * 0.35, y, h0 + tz), r, cols); }
+            }
+        };
+        standFar(); standSide(-1); standSide(1);
+        // دیواری پشت سەکۆی دوور و سەقف
+        // گڵۆپە گەورەکان
+        [[-1, 1], [1, 1]].forEach(([sx]) => {
+            const base = P(sx * (GX + 0.75), -(GYT + 0.75), 0.65), top = P(sx * (GX + 0.75), -(GYT + 0.75), 1.35);
+            c.strokeStyle = '#3a3470'; c.lineWidth = Math.max(2, base.s * 0.02); c.beginPath(); c.moveTo(base.x, base.y); c.lineTo(top.x, top.y); c.stroke();
+            const pw = top.s * 0.22, ph = top.s * 0.1;
+            c.fillStyle = '#2b2766'; c.fillRect(top.x - pw / 2, top.y - ph, pw, ph);
+            for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(top.x - pw / 2 + pw * (i + 0.5) / 4, top.y - ph + ph * (j + 0.5) / 2, ph * 0.18, 0, TAU); c.fill(); }
+            c.save(); c.globalCompositeOperation = 'lighter';
+            const gl = c.createRadialGradient(top.x, top.y - ph / 2, 0, top.x, top.y - ph / 2, pw * 2.2); gl.addColorStop(0, 'rgba(255,250,220,.75)'); gl.addColorStop(0.3, 'rgba(255,240,200,.2)'); gl.addColorStop(1, 'rgba(255,240,200,0)');
+            c.fillStyle = gl; c.beginPath(); c.arc(top.x, top.y - ph / 2, pw * 2.2, 0, TAU); c.fill();
+            const tg = P(-sx * 0.1, 0.1, 0);
+            const bm = c.createLinearGradient(top.x, top.y, tg.x, tg.y); bm.addColorStop(0, 'rgba(255,250,220,.16)'); bm.addColorStop(1, 'rgba(255,250,220,0)');
+            c.fillStyle = bm; c.beginPath(); c.moveTo(top.x - pw * 0.4, top.y); c.lineTo(top.x + pw * 0.4, top.y); c.lineTo(tg.x + W * 0.35, tg.y); c.lineTo(tg.x - W * 0.35, tg.y); c.closePath(); c.fill();
+            c.restore();
         });
-        // تابلۆی ڕیکلام لە دەوری یاریگا
-        const ad = K * 0.032, ax = fx0 - ad, ay = fy0 - ad;
-        c.save(); rrect(c, ax, ay, fw + ad * 2, fh + ad * 2, K * 0.05); const ga = c.createLinearGradient(0, ay, 0, ay + fh); ga.addColorStop(0, '#3b2c8e'); ga.addColorStop(0.5, '#5b2fc9'); ga.addColorStop(1, '#3b2c8e'); c.fillStyle = ga; c.fill();
-        c.lineWidth = Math.max(1, K * 0.004); c.strokeStyle = 'rgba(250,204,21,.7)'; c.stroke(); c.restore();
-        c.save(); c.fillStyle = 'rgba(255,230,120,.92)'; c.font = '900 ' + Math.round(ad * 0.62) + 'px Vazirmatn, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        const txt = 'یاری کوردی  ⚽  گۆڵ!  ⚽  ', tw = Math.max(1, c.measureText(txt).width);
-        const band = (x0, y0, len, rot) => { c.save(); c.translate(x0, y0); c.rotate(rot); for (let s = -len / 2 + tw / 2; s < len / 2; s += tw) c.fillText(txt, s, 0); c.restore(); };
-        c.beginPath(); rrect(c, ax, ay, fw + ad * 2, fh + ad * 2, K * 0.05); c.clip();
-        band(ax + (fw + ad * 2) / 2, ay + ad / 2, fw, 0); band(ax + (fw + ad * 2) / 2, ay + fh + ad * 1.5, fw, 0);
-        band(ax + ad / 2, ay + (fh + ad * 2) / 2, fh, -Math.PI / 2); band(ax + fw + ad * 1.5, ay + (fh + ad * 2) / 2, fh, Math.PI / 2);
-        c.restore();
-        // چیمەن
-        c.save(); rrect(c, fx0, fy0, fw, fh, K * 0.03); c.clip();
-        const bands = 18, bh = fh / bands;
-        for (let i = 0; i < bands; i++) { c.fillStyle = i % 2 ? '#3da944' : '#47b84b'; c.fillRect(fx0, fy0 + i * bh, fw, bh + 1); }
-        // نەخشی چیمەن
-        for (let i = 0; i < 2400; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,40,0,.05)'; c.fillRect(fx0 + r() * fw, fy0 + r() * fh, K * 0.006, K * 0.012); }
-        const gl = c.createRadialGradient(X(0), Y(-0.25), K * 0.1, X(0), Y(0), K * 1.2); gl.addColorStop(0, 'rgba(255,255,220,.12)'); gl.addColorStop(1, 'rgba(0,20,0,.32)');
-        c.fillStyle = gl; c.fillRect(fx0, fy0, fw, fh);
-        c.restore();
-        // هێڵەکان
-        c.save(); c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = Math.max(1.5, K * 0.0065); c.lineCap = 'round'; c.shadowColor = 'rgba(255,255,255,.35)'; c.shadowBlur = K * 0.01;
-        c.strokeRect(X(-0.5), Y(-HL), K, K * 2 * HL);
-        c.beginPath(); c.moveTo(X(-0.5), Y(0)); c.lineTo(X(0.5), Y(0)); c.stroke();
-        c.beginPath(); c.arc(X(0), Y(0), K * 0.14, 0, TAU); c.stroke();
-        c.fillStyle = '#fff'; c.beginPath(); c.arc(X(0), Y(0), K * 0.009, 0, TAU); c.fill();
-        [-1, 1].forEach(s => {
-            const ey = s * HL;
-            c.strokeRect(X(-0.3), Math.min(Y(ey), Y(ey - s * 0.24)), K * 0.6, K * 0.24);
-            c.strokeRect(X(-0.17), Math.min(Y(ey), Y(ey - s * 0.09)), K * 0.34, K * 0.09);
-            c.beginPath(); c.arc(X(0), Y(ey - s * 0.17), K * 0.008, 0, TAU); c.fill();
-            c.beginPath(); const a0 = s > 0 ? Math.PI + 0.64 : 0.64, a1 = s > 0 ? TAU - 0.64 : Math.PI - 0.64; c.arc(X(0), Y(ey - s * 0.17), K * 0.12, a0, a1); c.stroke();
-            [-1, 1].forEach(sx => { c.beginPath(); const cxp = X(sx * 0.5), cyp = Y(ey); const st = Math.atan2(-s, -sx); c.arc(cxp, cyp, K * 0.035, st - Math.PI / 4 - 0.01, st + Math.PI / 4 + 0.01); c.stroke(); });
-        });
-        c.restore();
-        // ناوی یاری لە ناوەڕاست
-        c.save(); c.globalAlpha = 0.13; c.fillStyle = '#fff'; c.font = '700 ' + Math.round(K * 0.09) + 'px Marhey, Vazirmatn, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('گۆڵ!', X(0), Y(0) + K * 0.005); c.restore();
+        // تابلۆکانی ڕیکلام (سێ ڕەهەندی)
+        const board = (a, b, len) => {
+            // a ، b = دوو سەری تابلۆ لەسەر زەوی
+            const seg = Math.max(1, Math.ceil(len / 0.06)), bw = boardTex.width;
+            for (let i = 0; i < seg; i++) {
+                const u0 = i / seg, u1 = (i + 1) / seg, xa = a.x + (b.x - a.x) * u0, ya = a.y + (b.y - a.y) * u0, xb = a.x + (b.x - a.x) * u1, yb = a.y + (b.y - a.y) * u1;
+                const sw = (len / seg) / 0.75 * bw, s0 = ((len * u0) / 0.75 * bw) % bw;
+                const w = Math.min(sw, bw - s0);
+                texQuad(c, boardTex, s0, 0, Math.max(4, w), boardTex.height, P(xa, ya, BH), P(xb, yb, BH), P(xa, ya, 0));
+            }
+        };
+        const by = HL + 0.13, bx = 0.58;
+        board({ x: -bx, y: -by }, { x: bx, y: -by }, bx * 2);
+        board({ x: -bx, y: 1.0 }, { x: -bx, y: -by }, 1.0 + by);
+        board({ x: bx, y: -by }, { x: bx, y: 1.0 }, 1.0 + by);
+        // سێبەری بنی تابلۆکان
+        c.save(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = Math.max(1, K * 0.006);
+        c.beginPath(); const q0 = P(-bx, -by, 0), q1 = P(bx, -by, 0); c.moveTo(q0.x, q0.y + 1); c.lineTo(q1.x, q1.y + 1); c.stroke(); c.restore();
+        // تاریکی لێوارەکان
+        const vg = c.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.4, W / 2, H * 0.55, Math.max(W, H) * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,3,25,.45)');
+        c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    }
+    function person(c, p, r, cols) {
+        const s = p.s * 0.0075; if (s < 0.6) { c.fillStyle = cols[(r() * cols.length) | 0]; c.globalAlpha = 0.6; c.fillRect(p.x, p.y - s, Math.max(1, s * 1.6), Math.max(1, s * 2)); c.globalAlpha = 1; return; }
+        c.globalAlpha = 0.55 + r() * 0.4;
+        c.fillStyle = cols[(r() * cols.length) | 0]; c.beginPath(); c.ellipse(p.x, p.y - s * 1.2, s * 1.1, s * 1.4, 0, 0, TAU); c.fill();
+        c.fillStyle = r() < 0.5 ? '#f1c7a0' : '#c98f62'; c.beginPath(); c.arc(p.x, p.y - s * 3.1, s * 0.75, 0, TAU); c.fill();
+        if (r() < 0.18) { c.strokeStyle = c.fillStyle; c.lineWidth = s * 0.5; c.beginPath(); c.moveTo(p.x + s, p.y - s * 2); c.lineTo(p.x + s * 1.6, p.y - s * 4); c.stroke(); }
+        c.globalAlpha = 1;
     }
 
     /* ----------------------------- وێنەی تۆپ و دیسک ----------------------------- */
@@ -1124,20 +1214,8 @@ const GLink = (function () {
         [[16, 16, 48, 64], [80, 16, 48, 64], [80, 16, 112, 64], [48, 64, 16, 112], [48, 64, 80, 112], [112, 64, 80, 112]].forEach(([a, b, c2, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); });
         return c;
     })();
-    function drawBall(x, y, rad, alpha) {
-        const px = X(x), py = Y(y), R = rad * K;
-        cx.save(); cx.globalAlpha = alpha == null ? 1 : alpha;
-        cx.beginPath(); cx.arc(px, py, R, 0, TAU); cx.clip();
-        const T = ballTile.width, sc2 = (R * 2.3) / T, ox = ((ball.rx * K * 1.2) % (T * sc2) + T * sc2) % (T * sc2), oy = ((ball.ry * K * 1.2) % (T * sc2) + T * sc2) % (T * sc2);
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) cx.drawImage(ballTile, px - R + ox + i * T * sc2 - T * sc2 * 0.15, py - R + oy + j * T * sc2 - T * sc2 * 0.15, T * sc2, T * sc2);
-        const g = RG(px - R * 0.38, py - R * 0.42, R * 0.05, px, py, R * 1.05);
-        g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(0.8, 'rgba(20,30,70,.18)'); g.addColorStop(1, 'rgba(10,15,40,.55)');
-        cx.fillStyle = g; cx.fillRect(px - R, py - R, R * 2, R * 2);
-        cx.restore();
-        cx.save(); cx.globalAlpha = alpha == null ? 1 : alpha; cx.lineWidth = Math.max(1, R * 0.08); cx.strokeStyle = 'rgba(15,20,50,.45)'; cx.beginPath(); cx.arc(px, py, R, 0, TAU); cx.stroke(); cx.restore();
-    }
     function discSprite(d, isMe, rad) {
-        const R = Math.max(8, Math.round(rad * K)), key = (isMe ? 'm' : 'o') + R + (d.img && d.img.complete && d.img.naturalWidth ? 'i' : 'n');
+        const R = Math.max(8, Math.round(rad / 3) * 3), key = (isMe ? 'm' : 'o') + R + (d.img && d.img.complete && d.img.naturalWidth ? 'i' : 'n');
         if (spriteCache[key]) return spriteCache[key];
         const pad = Math.ceil(R * 0.12), c = document.createElement('canvas'); c.width = c.height = (R + pad) * 2; const g = c.getContext('2d'), m = R + pad;
         // ئەڵقەی ڕەنگاوڕەنگ
@@ -1159,7 +1237,7 @@ const GLink = (function () {
         g.restore();
         g.lineWidth = Math.max(1, R * 0.035); g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(m, m, inner, 0, TAU); g.stroke();
         g.lineWidth = Math.max(1, R * 0.03); g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(m, m, R - g.lineWidth / 2, 0, TAU); g.stroke();
-        spriteCache[key] = { c, m };
+        spriteCache[key] = { c, m, R };
         return spriteCache[key];
     }
     function pwIcon(g, type, x, y, s) {
@@ -1236,7 +1314,7 @@ const GLink = (function () {
         b.x = d.x + nx * m; b.y = d.y + ny * m;
         const rvx = b.vx - d.vx, rvy = b.vy - d.vy, vn = rvx * nx + rvy * ny;
         if (vn >= 0) return false;
-        b.vx -= 1.78 * vn * nx; b.vy -= 1.78 * vn * ny;
+        b.vx -= 1.72 * vn * nx; b.vy -= 1.72 * vn * ny;
         const imp = -vn;
         if (d.fire && imp > 0.4) {
             const sp = hyp(b.vx, b.vy) || 1; b.vx = b.vx / sp * FIREV; b.vy = b.vy / sp * FIREV; b.fire = 1; d.fire = false;
@@ -1248,30 +1326,37 @@ const GLink = (function () {
         const tn = pnow(); if (tn - (d.fxT || 0) < 110) return true; d.fxT = tn;
         if (imp > 0.25) {
             SND.play('kick', Math.min(1, imp / 3)); if (isMe) SND.vib(Math.min(40, 8 + imp * 10));
-            burst(b.x, b.y, Math.min(14, 3 + imp * 4), 'grass'); if (imp > 1.8) { burst(b.x, b.y, 6, 'spark'); cam.shake = Math.max(cam.shake, imp * 0.18); flashRing(b.x, b.y, '#ffffff'); }
+            burst(b.x, b.y, Math.min(14, 3 + imp * 4), 'grass'); if (imp > 1.5) { burst(b.x, b.y, 6, 'spark'); cam.shake = Math.max(cam.shake, imp * 0.18); flashRing(b.x, b.y, '#ffffff'); }
         }
         return true;
     }
     function physBall(h, sound, withDiscs) {
         const b = ball;
         if (b.dead) { b.vx *= Math.exp(-6 * h); b.vy *= Math.exp(-6 * h); b.x += b.vx * h; b.y += b.vy * h; wallsBall(b, false); return; }
-        const fr = b.fire ? 0.12 : 0.42; b.vx *= Math.exp(-fr * h); b.vy *= Math.exp(-fr * h);
+        const fr = b.fire ? 0.15 : 0.55; b.vx *= Math.exp(-fr * h); b.vy *= Math.exp(-fr * h);
         b.x += b.vx * h; b.y += b.vy * h;
         b.rx += b.vx * h; b.ry += b.vy * h;
         if (withDiscs === true) { discHit(b, meD, true); discHit(b, opD, false); } else if (withDiscs === 'op') discHit(b, opD, false);
         wallsBall(b, sound);
-        if (b.fire && hyp(b.vx, b.vy) < 1.5) b.fire = 0;
+        if (withDiscs === true) { unpin(meD); if (mode !== 'online') unpin(opD); }
+        if (b.fire && hyp(b.vx, b.vy) < 1.2) b.fire = 0;
         // تۆپی گیرخواردوو لە گۆشەدا: پاڵێکی بچووک بەرەو ناوەڕاست
         if (hyp(b.vx, b.vy) < 0.18 && Math.abs(b.x) > 0.36 && Math.abs(b.y) > 0.6 && Math.abs(b.y) < HL) { b.still = (b.still || 0) + h; if (b.still > 1.8) { b.still = 0; b.vx = -Math.sign(b.x) * 0.7; b.vy = -Math.sign(b.y) * 0.5; } } else b.still = 0;
     }
+    // ئەگەر تۆپ بە دیوارەوە نووسا، دیسک ناتوانێت بە ناویدا تێپەڕێت (بێ لەرزین)
+    function unpin(d) {
+        const b = ball, dx = d.x - b.x, dy = d.y - b.y, dist = hyp(dx, dy), m = BR + d.r;
+        if (dist < m - 0.001 && dist > 1e-6) { d.x = b.x + dx / dist * m; d.y = b.y + dy / dist * m; d.vx *= 0.3; d.vy *= 0.3; b.vx *= 0.6; b.vy *= 0.6; }
+    }
     function moveDisc(d, h, isMe) {
         const r = d.r, now = pnow();
-        if (d.freeze > now) { d.vx = d.vy = 0; return; }
+        if (d.freeze > now) return;
         const sgn = isMe ? 1 : -1;
         let tx = clamp(d.tx, -0.5 + r, 0.5 - r), ty = sgn * clamp(sgn * d.ty, r, HL - r * 0.5);
-        let dx = tx - d.x, dy = ty - d.y; const dist = hyp(dx, dy), maxS = (d.maxS || DMAX) * h;
+        const fol = 1 - Math.exp(-h * (d.maxS ? 40 : 26));
+        let dx = (tx - d.x) * (d.maxS ? 1 : fol), dy = (ty - d.y) * (d.maxS ? 1 : fol); const dist = hyp(dx, dy), maxS = (d.maxS || DMAX) * h;
         if (dist > maxS) { dx *= maxS / dist; dy *= maxS / dist; }
-        d.x += dx; d.y += dy; d.vx = d.vx * 0.5 + (dx / h) * 0.5; d.vy = d.vy * 0.5 + (dy / h) * 0.5;
+        d.x += dx; d.y += dy;
         // بەردەکان بەربەستن بۆ دیسکیش
         for (const [k, s] of [['me', 1], ['op', -1]]) { if (rocks[k] < now) continue; const ry = s * (HL - 0.045), ddx = d.x, ddy = d.y - ry, dd = hyp(ddx, ddy), m = r + ROCK; if (dd < m && dd > 1e-6) { d.x = ddx / dd * m; d.y = ry + ddy / dd * m; } }
     }
@@ -1339,7 +1424,7 @@ const GLink = (function () {
         const net = sgn > 0 ? nets.me : nets.op; net.a = 1; net.x = ball.x;
         kickoffT = { owner: conceder, at: ev.at, be: ev.be, resetAt: ev.at - 900 };
         // جوانکاری
-        slow = 0.9; cam.tz = 1.22; cam.fx = X(ball.x); cam.fy = Y(sgn * HL); cam.shake = 1.3;
+        slow = 0.9; cam.tz = 1.25; { const fp = P(ball.x, sgn * HL, GH * 0.5); cam.fx = fp.x; cam.fy = fp.y; } cam.shake = 1.3;
         const el = $('goalfx'); el.className = 'goalfx' + (mine ? '' : ' op'); void el.offsetWidth; el.classList.add('show');
         $('goalWord').textContent = mine ? 'گۆڵ!' : 'گۆڵ!';
         $('goalSub').textContent = mine ? (ph.k === 'gold' ? 'گۆڵی زێڕین! 🏆' : 'نایاب بوو! ⚽🔥') : ((opD.name || 'ڕکابەر') + ' گۆڵی کرد');
@@ -1380,7 +1465,7 @@ const GLink = (function () {
     function botThink(B, d, dt) {
         B.t -= dt; if (B.t > 0) return; B.t = B.react + Math.random() * 0.05;
         const sk = B.skill, b = ball, home = { x: 0, y: -0.6 };
-        d.maxS = 2.1 + sk * 3.6 + (B.strike > 0 ? 1.6 : 0);
+        d.maxS = 1.5 + sk * 2.4 + (B.strike > 0 ? 1.1 : 0);
         if (d.freeze > pnow()) return;
         const t = now();
         if (b.dead || t < kickAt) { if (kickOwner !== mySeat && t > kickAt - 1200 && !b.dead) { d.tx = b.x + (Math.random() - 0.5) * 0.04; d.ty = b.y - 0.25; } else { d.tx = home.x; d.ty = home.y; } return; }
@@ -1477,6 +1562,7 @@ const GLink = (function () {
         if (demo && demo.me) botThinkMirror(demo.me, dt);
         const sub = 4, h = dt / sub, frozen = t < kickAt || !active(ph) || !live;
         for (let i = 0; i < sub; i++) {
+            const mpx = meD.x, mpy = meD.y, opx = opD.x, opy = opD.y;
             moveDisc(meD, h, true);
             if (mode === 'online') {
                 // ڕکابەر: ڕاکێشانی نەرم بەرەو شوێنی پێشبینیکراو
@@ -1486,6 +1572,9 @@ const GLink = (function () {
                 if (own) physBall(h, true, true);
                 else { physBall(h, false, 'op'); const k = Math.min(1, h * 14); ball.x += ball.cx * k; ball.y += ball.cy * k; ball.cx *= 1 - k; ball.cy *= 1 - k; }
             }
+            // خێرایی ڕاستەقینەی دیسک (دوای ڕێگرییەکان)
+            meD.vx = meD.vx * 0.5 + (meD.x - mpx) / h * 0.5; meD.vy = meD.vy * 0.5 + (meD.y - mpy) / h * 0.5;
+            if (mode !== 'online') { opD.vx = opD.vx * 0.5 + (opD.x - opx) / h * 0.5; opD.vy = opD.vy * 0.5 + (opD.y - opy) / h * 0.5; }
             if (playing && !frozen) checkGoal();
             if (mode === 'online' && own && !ball.dead && !frozen && ball.y < -0.004) handoff();
         }
@@ -1502,17 +1591,18 @@ const GLink = (function () {
         // شوێنپێی تۆپ
         const sp = hyp(ball.vx, ball.vy);
         ball.trail.push([ball.x, ball.y, sp]); if (ball.trail.length > 12) ball.trail.shift();
-        if (ball.fire && Math.random() < 0.9) parts.push({ x: ball.x + (Math.random() - 0.5) * 0.02, y: ball.y + (Math.random() - 0.5) * 0.02, vx: -ball.vx * 0.08 + (Math.random() - 0.5) * 0.2, vy: -ball.vy * 0.08 + (Math.random() - 0.5) * 0.2, life: 0, max: 0.35, s: 0.04, type: 'flame' });
+        if (ball.fire && Math.random() < 0.9) parts.push({ x: ball.x + (Math.random() - 0.5) * 0.02, y: ball.y + (Math.random() - 0.5) * 0.02, vx: -ball.vx * 0.08 + (Math.random() - 0.5) * 0.2, vy: -ball.vy * 0.08 + (Math.random() - 0.5) * 0.2, h: BR, vh: 0.12, g: -0.3, life: 0, max: 0.35, s: 0.04, type: 'flame' });
         if (meD.fire && Math.random() < 0.5) parts.push(auraFlame(meD)); if (opD.fire && Math.random() < 0.5) parts.push(auraFlame(opD));
         sendState();
     }
-    const auraFlame = d => { const a = Math.random() * TAU; return { x: d.x + Math.cos(a) * d.r, y: d.y + Math.sin(a) * d.r, vx: Math.cos(a) * 0.1, vy: Math.sin(a) * 0.1 - 0.15, life: 0, max: 0.4, s: 0.03, type: 'flame' }; };
+    const auraFlame = d => { const a = Math.random() * TAU; return { x: d.x + Math.cos(a) * d.r, y: d.y + Math.sin(a) * d.r, vx: Math.cos(a) * 0.05, vy: Math.sin(a) * 0.05, h: DH, vh: 0.2, g: -0.3, life: 0, max: 0.4, s: 0.03, type: 'flame' }; };
 
     /* ----------------------------- پارتیکڵ ----------------------------- */
     function burst(x, y, n, type) {
         for (let i = 0; i < n; i++) {
             const a = Math.random() * TAU, v = type === 'spark' ? 0.8 + Math.random() * 1.6 : type === 'star' ? 0.3 + Math.random() * 0.6 : 0.2 + Math.random() * 0.6;
-            parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: type === 'spark' ? 0.3 : type === 'flame' ? 0.5 : 0.7, s: type === 'dust' ? 0.025 + Math.random() * 0.02 : 0.012, type, rot: Math.random() * TAU });
+            const up = type === 'spark' ? 0.6 + Math.random() * 0.8 : type === 'grass' ? 0.3 + Math.random() * 0.5 : type === 'star' ? 0.4 + Math.random() * 0.5 : type === 'ice' ? 0.2 + Math.random() * 0.4 : 0;
+            parts.push({ x, y, h: type === 'flame' ? 0.02 : 0.01, vh: up, g: type === 'star' ? 1.2 : 2.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: type === 'spark' ? 0.35 : type === 'flame' ? 0.5 : 0.7, s: type === 'dust' ? 0.025 + Math.random() * 0.02 : 0.012, type, rot: Math.random() * TAU });
         }
     }
     function flashRing(x, y, col) { parts.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.35, s: 0.05, type: 'ring', col }); }
@@ -1520,12 +1610,13 @@ const GLink = (function () {
         const cols = ['#ffd23a', '#ff5a6e', '#5ad8ff', '#7ae8ac', '#fff', '#a78bfa'];
         for (let i = 0; i < 110; i++) {
             const a = -Math.PI / 2 * sgn + (Math.random() - 0.5) * 2.4, v = 0.6 + Math.random() * 1.6;
-            parts.push({ x: ball.x, y: sgn * HL, vx: Math.cos(a) * v * 0.7, vy: -sgn * Math.abs(Math.sin(a)) * v, life: 0, max: 1.6 + Math.random() * 0.8, s: 0.012 + Math.random() * 0.01, type: 'conf', col: cols[i % cols.length], rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14 });
+            parts.push({ x: ball.x + (Math.random() - 0.5) * 0.2, y: sgn * (HL - 0.05), h: 0.1 + Math.random() * 0.1, vh: 0.6 + Math.random() * 0.9, g: 0.9, vx: Math.cos(a) * v * 0.5, vy: -sgn * Math.abs(Math.sin(a)) * v * 0.6, life: 0, max: 2.2 + Math.random() * 1, s: 0.012 + Math.random() * 0.01, type: 'conf', col: cols[i % cols.length], rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14 });
         }
     }
     function stepFx(dt) {
         for (const p of parts) {
             p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+            if (p.vh !== undefined) { p.h += p.vh * dt; p.vh -= p.g * dt; if (p.type === 'conf') p.vh *= Math.exp(-1.2 * dt); if (p.h < 0) { p.h = 0; p.vh = -p.vh * 0.25; p.vx *= 0.5; p.vy *= 0.5; } }
             if (p.type === 'conf') { p.vx *= Math.exp(-1.5 * dt); p.vy *= Math.exp(-1.5 * dt); p.vy += 0.25 * dt; p.rot += p.vr * dt; }
             else if (p.type === 'grass' || p.type === 'dust') { p.vx *= Math.exp(-4 * dt); p.vy *= Math.exp(-4 * dt); }
             else if (p.type === 'flame') { p.vx *= Math.exp(-2 * dt); p.vy *= Math.exp(-2 * dt); }
@@ -1540,127 +1631,187 @@ const GLink = (function () {
         if (ball.pop) ball.pop = Math.max(0, ball.pop - dt * 2);
     }
 
-    /* ----------------------------- وێنەکێشان ----------------------------- */
-    function drawNet(sgn, net) {
-        const x0 = -GW, x1 = GW, y0 = sgn * HL, depth = GD, cols = 12, rows = 5, amp = net.a * 0.035, bx = net.x;
-        const pt = (u, v) => { const x = x0 + (x1 - x0) * u, bulge = amp * Math.exp(-Math.pow((x - bx) / 0.07, 2)) * Math.sin(net.a * 18) * v; return [X(x), Y(y0 + sgn * (depth * v + bulge))]; };
+    /* ----------------------------- وێنەکێشان (3D) ----------------------------- */
+    const SHADOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(0,18,6,.62)'); gr.addColorStop(0.55, 'rgba(0,18,6,.4)'); gr.addColorStop(1, 'rgba(0,18,6,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c; })();
+    const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c; })();
+    // نیوەتیرەی بازنەیەک لەسەر زەوی بە پێرسپێکتیڤ: rx ، ry
+    function ell(x, y, h, r) { const c = P(x, y, h), a = P(x, y - r, h), b = P(x, y + r, h); return { x: c.x, y: c.y, rx: r * c.s, ry: Math.max(1, Math.abs(b.y - a.y) / 2), s: c.s }; }
+    function shadowAt(x, y, r, a) { const e = ell(x + 0.012, y + 0.01, 0, r * 1.2); cx.globalAlpha = a; cx.drawImage(SHADOW, e.x - e.rx, e.y - e.ry, e.rx * 2, e.ry * 2); cx.globalAlpha = 1; }
+    function line3(pts, w, col) { cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1], p[2]); i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); }); cx.stroke(); }
+    // گۆڵ: تۆڕ (پشت و لاکان و سەقف) و چوارچێوە
+    function goalNet(sgn, net) {
+        const y0 = sgn * HL, amp = net.a * 0.045, bx = net.x, wob = Math.sin(net.a * 16);
+        const bul = (x, v) => amp * Math.exp(-Math.pow((x - bx) / 0.08, 2)) * wob * v;
+        const pt = (x, v, hh) => { const d = GD * v + bul(x, v); return P(x, y0 + sgn * d, hh); };
+        // سەقف: لە تیرەوە (h=GH) بۆ قووڵایی ٤٥٪ ؛ پشت: لە ٤٥٪ بەرەو خوار بۆ ١٠٠٪
+        const surf = (x, u) => u < 0.4 ? [x, u / 0.4 * 0.45, GH] : [x, 0.45 + (u - 0.4) / 0.6 * 0.55, GH * (1 - (u - 0.4) / 0.6)];
         cx.save();
-        // سێبەری ناو گۆڵ
-        cx.fillStyle = 'rgba(5,20,10,.45)'; cx.fillRect(X(x0), Math.min(Y(y0), Y(y0 + sgn * depth)), (x1 - x0) * K, depth * K);
+        // سێبەری ناوەوەی گۆڵ لەسەر زەوی
+        const g0 = P(-GW, y0, 0), g1 = P(GW, y0, 0), g2 = P(GW, y0 + sgn * GD, 0), g3 = P(-GW, y0 + sgn * GD, 0);
+        cx.fillStyle = 'rgba(0,15,8,.42)'; cx.beginPath(); cx.moveTo(g0.x, g0.y); cx.lineTo(g1.x, g1.y); cx.lineTo(g2.x, g2.y); cx.lineTo(g3.x, g3.y); cx.closePath(); cx.fill();
+        const cols = 14, rows = 9, lw = Math.max(0.8, K * 0.0022);
         for (let pass = 0; pass < 2; pass++) {
-            cx.lineWidth = pass ? Math.max(0.8, K * 0.0028) : Math.max(1.4, K * 0.005); cx.strokeStyle = pass ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.25)';
+            cx.strokeStyle = pass ? 'rgba(255,255,255,.62)' : 'rgba(0,0,0,.22)'; cx.lineWidth = pass ? lw : lw * 2;
             cx.beginPath();
-            for (let i = 0; i <= cols; i++) { const u = i / cols; for (let j = 0; j <= rows; j++) { const p = pt(u, j / rows); j ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); } }
-            for (let j = 1; j <= rows; j++) { const v = j / rows; for (let i = 0; i <= cols; i++) { const p = pt(i / cols, v); i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); } }
+            for (let i = 0; i <= cols; i++) { const x = -GW + 2 * GW * i / cols; for (let j = 0; j <= rows; j++) { const s = surf(x, j / rows), q = pt(s[0], s[1], s[2]); j ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); } }
+            for (let j = 1; j <= rows; j++) { for (let i = 0; i <= cols; i++) { const x = -GW + 2 * GW * i / cols, s = surf(x, j / rows), q = pt(s[0], s[1], s[2]); i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); } }
+            // تۆڕی لاکان
+            for (const sx of [-1, 1]) for (let j = 1; j < 6; j++) { const v = j / 6; cx.moveTo(P(sx * GW, y0 + sgn * GD * v, 0).x, P(sx * GW, y0 + sgn * GD * v, 0).y); const tq = v < 0.45 ? P(sx * GW, y0 + sgn * GD * v, GH) : P(sx * GW, y0 + sgn * GD * v, GH * (1 - (v - 0.45) / 0.55)); cx.lineTo(tq.x, tq.y); }
             cx.stroke();
         }
-        // چوارچێوە
-        cx.lineCap = 'round'; cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(2, K * 0.012); cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = K * 0.012; cx.shadowOffsetY = K * 0.006;
-        cx.beginPath(); cx.moveTo(X(x0), Y(y0)); cx.lineTo(X(x1), Y(y0)); cx.stroke();
-        cx.lineWidth = Math.max(1.2, K * 0.006);
-        cx.beginPath(); cx.moveTo(X(x0), Y(y0)); cx.lineTo(X(x0), Y(y0 + sgn * depth)); cx.lineTo(X(x1), Y(y0 + sgn * depth)); cx.lineTo(X(x1), Y(y0)); cx.stroke();
-        cx.shadowBlur = 0; cx.shadowOffsetY = 0;
-        cx.fillStyle = '#fff'; [x0, x1].forEach(px => { cx.beginPath(); cx.arc(X(px), Y(y0), POST * K * 1.15, 0, TAU); cx.fill(); });
         cx.restore();
     }
-    function drawShadow(x, y, r, a) {
-        const px = X(x + 0.008), py = Y(y + 0.014), R = r * K * 1.12, g = RG(px, py, R * 0.4, px, py, R);
-        g.addColorStop(0, 'rgba(0,25,5,' + (0.42 * a) + ')'); g.addColorStop(1, 'rgba(0,25,5,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(px, py, R, 0, TAU); cx.fill();
+    function goalFrame(sgn) {
+        const y0 = sgn * HL, a = P(-GW, y0, 0), b = P(-GW, y0, GH), c = P(GW, y0, GH), d = P(GW, y0, 0), w = Math.max(2, POST * 2 * a.s);
+        cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
+        // سێبەری چوارچێوە لەسەر زەوی
+        line3([[-GW + 0.02, y0 + sgn * 0.02, 0], [GW + 0.02, y0 + sgn * 0.02, 0]], w * 0.8, 'rgba(0,15,5,.3)');
+        cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = w * 1.35; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.lineTo(c.x, c.y); cx.lineTo(d.x, d.y); cx.stroke();
+        const gr = cx.createLinearGradient(b.x, b.y - w, b.x, b.y + w); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cfd6ee');
+        cx.strokeStyle = gr; cx.lineWidth = w; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.lineTo(c.x, c.y); cx.lineTo(d.x, d.y); cx.stroke();
+        // ستوونەکانی پشتەوە
+        line3([[-GW, y0, GH], [-GW, y0 + sgn * GD * 0.45, GH], [GW, y0 + sgn * GD * 0.45, GH], [GW, y0, GH]], w * 0.45, 'rgba(235,240,255,.85)');
+        cx.fillStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = w * 0.3; cx.strokeStyle = 'rgba(255,255,255,.5)';
+        cx.beginPath(); cx.moveTo(b.x, b.y - w * 0.25); cx.lineTo(c.x, c.y - w * 0.25); cx.stroke();
+        cx.restore();
     }
-    function drawDisc(d, isMe) {
-        const n = pnow(), sp = discSprite(d, isMe, d.r), R = d.r * K;
-        drawShadow(d.x, d.y, d.r, 1);
+    function drawBall3(x, y, rad, alpha) {
+        const e = P(x, y, rad), R = rad * e.s, px = e.x, py = e.y;
+        cx.save(); cx.globalAlpha = alpha == null ? 1 : alpha;
+        cx.beginPath(); cx.arc(px, py, R, 0, TAU); cx.clip();
+        const T = ballTile.width, tw = R * 2.3, sc2 = tw / T, ox = ((ball.rx * e.s * 1.1) % tw + tw) % tw, oy = ((ball.ry * e.s * 1.1) % tw + tw) % tw;
+        for (let i = -1; i <= 0; i++) for (let j = -1; j <= 0; j++) cx.drawImage(ballTile, px - R + ox + i * tw, py - R + oy + j * tw, tw, tw);
+        cx.drawImage(ballShade(), px - R, py - R, R * 2, R * 2);
+        cx.restore();
+    }
+    let _bs = null;
+    function ballShade() {
+        if (_bs) return _bs;
+        const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+        const gr = g.createRadialGradient(46, 40, 3, 64, 64, 66); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(0.3, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(20,30,70,.15)'); gr.addColorStop(1, 'rgba(10,15,40,.6)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.lineWidth = 4; g.strokeStyle = 'rgba(15,20,50,.4)'; g.beginPath(); g.arc(64, 64, 62, 0, TAU); g.stroke();
+        return (_bs = c);
+    }
+    function drawDisc3(d, isMe) {
+        const n = pnow(), pulse = 1 + d.hit * 0.07, r = d.r * pulse;
+        const top = ell(d.x, d.y, DH, r), bot = ell(d.x, d.y, 0, r);
         // شوێنپێی خێرایی
         const v = hyp(d.vx, d.vy);
-        if (v > 2.2) { cx.save(); cx.globalAlpha = Math.min(0.35, (v - 2.2) * 0.12); for (let k = 1; k <= 3; k++) { const s = discSprite(d, isMe, d.r); cx.drawImage(s.c, X(d.x - d.vx * 0.012 * k) - s.m, Y(d.y - d.vy * 0.012 * k) - s.m); } cx.restore(); }
-        const px = X(d.x), py = Y(d.y), pulse = 1 + d.hit * 0.06;
-        cx.save(); cx.translate(px, py); cx.scale(pulse, pulse); cx.drawImage(sp.c, -sp.m, -sp.m); cx.restore();
-        if (d.giant > n) { cx.save(); cx.globalAlpha = 0.35 + 0.25 * Math.sin(time * 10); cx.strokeStyle = '#c4a8ff'; cx.lineWidth = K * 0.008; cx.beginPath(); cx.arc(px, py, R * 1.08, 0, TAU); cx.stroke(); cx.restore(); }
-        if (d.fire) { cx.save(); cx.globalCompositeOperation = 'lighter'; const g = RG(px, py, R * 0.8, px, py, R * 1.5); g.addColorStop(0, 'rgba(255,140,30,.5)'); g.addColorStop(1, 'rgba(255,60,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(px, py, R * 1.5, 0, TAU); cx.fill(); cx.restore(); }
-        const frz = d.freeze > n || (!isMe && d.frozenRemote);
-        if (frz) {
-            cx.save(); const g = RG(px - R * 0.3, py - R * 0.3, R * 0.1, px, py, R * 1.1); g.addColorStop(0, 'rgba(230,250,255,.75)'); g.addColorStop(1, 'rgba(90,200,255,.55)');
-            cx.fillStyle = g; cx.beginPath(); cx.arc(px, py, R * 1.06, 0, TAU); cx.fill();
-            cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = K * 0.004; cx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; cx.moveTo(px, py); cx.lineTo(px + Math.cos(a) * R * 0.95, py + Math.sin(a) * R * 0.95); } cx.stroke();
+        if (v > 1.8) { cx.save(); cx.globalAlpha = Math.min(0.28, (v - 1.8) * 0.1); for (let k = 1; k <= 3; k++) { const e = ell(d.x - d.vx * 0.014 * k, d.y - d.vy * 0.014 * k, DH, r); cx.fillStyle = isMe ? '#ffd23a' : '#ff5a6e'; cx.beginPath(); cx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU); cx.fill(); } cx.restore(); }
+        // لاتەنیشت (ئەستووری)
+        const side = cx.createLinearGradient(bot.x - bot.rx, 0, bot.x + bot.rx, 0);
+        if (isMe) { side.addColorStop(0, '#8a4a00'); side.addColorStop(0.35, '#f5a623'); side.addColorStop(0.5, '#ffe28a'); side.addColorStop(0.7, '#d9820a'); side.addColorStop(1, '#6a3500'); }
+        else { side.addColorStop(0, '#5a0d22'); side.addColorStop(0.35, '#e0405c'); side.addColorStop(0.5, '#ff9fb0'); side.addColorStop(0.7, '#b5243f'); side.addColorStop(1, '#4a0a1c'); }
+        cx.fillStyle = side; cx.beginPath();
+        cx.ellipse(bot.x, bot.y, bot.rx, bot.ry, 0, 0, Math.PI); cx.lineTo(top.x - top.rx, top.y); cx.ellipse(top.x, top.y, top.rx, top.ry, 0, Math.PI, 0, true); cx.closePath(); cx.fill();
+        // ڕووی سەرەوە (وێنەی یاریزان)
+        const sp = discSprite(d, isMe, top.rx);
+        cx.save(); cx.translate(top.x, top.y); cx.scale(top.rx / sp.R, top.ry / sp.R); cx.drawImage(sp.c, -sp.m, -sp.m); cx.restore();
+        // ڕووناکیی لێوار
+        cx.save(); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = Math.max(1, top.rx * 0.04); cx.beginPath(); cx.ellipse(top.x, top.y, top.rx * 0.99, top.ry * 0.99, 0, Math.PI * 1.05, Math.PI * 1.75); cx.stroke(); cx.restore();
+        if (d.giant > n) { cx.save(); cx.globalAlpha = 0.4 + 0.3 * Math.sin(time * 10); cx.strokeStyle = '#c4a8ff'; cx.lineWidth = top.rx * 0.07; cx.beginPath(); cx.ellipse(bot.x, bot.y, bot.rx * 1.12, bot.ry * 1.12, 0, 0, TAU); cx.stroke(); cx.restore(); }
+        if (d.fire) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.55 + 0.2 * Math.sin(time * 14); cx.drawImage(FLAME[1], top.x - top.rx * 1.7, top.y - top.ry * 1.7 - top.rx * 0.2, top.rx * 3.4, top.ry * 3.4); cx.restore(); }
+        if (d.freeze > n || (!isMe && d.frozenRemote)) {
+            cx.save(); cx.globalAlpha = 0.82; const g = cx.createLinearGradient(top.x, top.y - top.ry * 2.2, top.x, top.y + top.ry);
+            g.addColorStop(0, 'rgba(235,250,255,.95)'); g.addColorStop(1, 'rgba(90,200,255,.6)'); cx.fillStyle = g;
+            // بلۆکی سەهۆڵ
+            cx.beginPath(); cx.ellipse(top.x, top.y - top.ry * 0.9, top.rx * 1.08, top.ry * 1.08, 0, Math.PI, 0); cx.lineTo(bot.x + bot.rx * 1.08, bot.y); cx.ellipse(bot.x, bot.y, bot.rx * 1.08, bot.ry * 1.08, 0, 0, Math.PI); cx.closePath(); cx.fill();
+            cx.strokeStyle = 'rgba(255,255,255,.95)'; cx.lineWidth = Math.max(1, top.rx * 0.04); cx.stroke();
+            cx.beginPath(); cx.moveTo(top.x - top.rx * 0.5, top.y - top.ry * 1.4); cx.lineTo(top.x - top.rx * 0.1, top.y); cx.lineTo(top.x + top.rx * 0.4, top.y - top.ry * 0.6); cx.stroke();
             cx.restore();
         }
         // ناو
-        cx.save(); cx.font = '800 ' + Math.round(K * 0.026) + 'px Vazirmatn, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; try { cx.direction = 'rtl'; } catch (e) { }
-        const ny = isMe ? py + R + K * 0.028 : py - R - K * 0.026, nm = (d.name || '').slice(0, 16);
-        cx.lineWidth = K * 0.007; cx.strokeStyle = 'rgba(10,20,40,.7)'; cx.strokeText(nm, px, ny); cx.fillStyle = '#fff'; cx.fillText(nm, px, ny);
-        cx.restore();
+        const nm = (d.name || '').slice(0, 16);
+        if (nm) {
+            const fs = Math.max(10 * dpr, top.rx * 0.36), ny = top.y - top.ry - fs * 0.8;
+            cx.save(); cx.font = '800 ' + Math.round(fs) + 'px Vazirmatn, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; try { cx.direction = 'rtl'; } catch (e) { }
+            const tw = cx.measureText(nm).width + fs * 0.9;
+            cx.fillStyle = isMe ? 'rgba(120,70,0,.72)' : 'rgba(90,10,35,.72)'; rrect(cx, top.x - tw / 2, ny - fs * 0.68, tw, fs * 1.36, fs * 0.68); cx.fill();
+            cx.fillStyle = '#fff'; cx.fillText(nm, top.x, ny + fs * 0.04); cx.restore();
+        }
         // ئیمۆجی
         if (d.emo && d.emoT > 0) {
-            const k = 1 - d.emoT / 2.4, sz = K * 0.11 * (k < 0.12 ? k / 0.12 * 1.2 : 1 + 0.04 * Math.sin(time * 9)), ey = py + (isMe ? -1 : 1) * (R + K * 0.09) - k * K * 0.03;
+            const k = 1 - d.emoT / 2.4, sz = top.rx * 1.25 * (k < 0.12 ? k / 0.12 * 1.2 : 1 + 0.04 * Math.sin(time * 9)), ey = top.y - top.ry - top.rx * 1.25 - k * top.rx * 0.4;
             cx.save(); cx.globalAlpha = d.emoT < 0.4 ? d.emoT / 0.4 : 1; cx.font = Math.round(sz) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-            cx.fillText(d.emo, px, ey); cx.restore();
+            cx.fillText(d.emo, top.x, ey); cx.restore();
         }
+    }
+    function drawItem(it) {
+        const lp = localItem(it), age = Math.max(0, (now() - it.at) / 1000), left = (it.at + it.life - now()) / 1000;
+        if (left < 1.5 && Math.floor(left * 8) % 2) return;
+        const sc0 = Math.max(0.05, age < 0.35 ? easeBack(age / 0.35) : 1), hh = 0.045 + 0.012 * Math.sin(time * 3 + it.i);
+        shadowAt(lp.x, lp.y, 0.03 * sc0, 0.7);
+        const e = P(lp.x, lp.y, hh), R = 0.036 * e.s * sc0, spin = Math.cos(time * 2.6 + it.i);
+        cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.55; cx.drawImage(GLOW, e.x - R * 2.4, e.y - R * 2.4, R * 4.8, R * 4.8); cx.restore();
+        cx.save(); cx.translate(e.x, e.y); cx.scale(Math.max(0.12, Math.abs(spin)), 1);
+        // ئەستووریی سکە
+        cx.fillStyle = PW[it.type].c2; cx.beginPath(); cx.arc(R * 0.12 * Math.sign(spin || 1), 0, R, 0, TAU); cx.fill();
+        pwMedal(cx, it.type, 0, 0, R);
+        cx.restore();
     }
     function render() {
         cx.setTransform(1, 0, 0, 1, 0, 0);
-        cx.drawImage(bg, 0, 0);
         const sh = cam.shake * K * 0.012, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh, z = cam.z;
-        const fx = cam.fx || X(0), fy = cam.fy || Y(0);
-        if (z !== 1 || sh) { cx.setTransform(z, 0, 0, z, (1 - z) * fx + ox, (1 - z) * fy + oy); cx.drawImage(bg, 0, 0); }
+        const c0 = P(0, 0, 0), fx = cam.fx || c0.x, fy = cam.fy || c0.y;
+        if (Math.abs(z - 1) > 0.002 || sh > 0.3) { if (sh > 0.3) { cx.fillStyle = '#070a24'; cx.fillRect(0, 0, W, H); } cx.setTransform(z, 0, 0, z, (1 - z) * fx + ox, (1 - z) * fy + oy); }
+        cx.drawImage(bg, 0, 0);
         // فلاشی کامێرای تەماشاکەران
-        if (flashes > 0) { cx.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { const x = Math.random() * W, y = Math.random() * H; if (x > X(-0.6) && x < X(0.6) && y > Y(-HL - 0.12) && y < Y(HL + 0.12)) continue; cx.globalAlpha = Math.random() * 0.9; cx.beginPath(); cx.arc(x, y, K * 0.008, 0, TAU); cx.fill(); } cx.globalAlpha = 1; }
-        drawNet(1, nets.me); drawNet(-1, nets.op);
+        if (flashes > 0) { cx.fillStyle = '#fff'; const fl = P(0, -HL - 0.3, 0).y; for (let i = 0; i < 30; i++) { const x = Math.random() * W, y = Math.random() * fl; cx.globalAlpha = Math.random() * 0.9; cx.beginPath(); cx.arc(x, y, K * 0.006, 0, TAU); cx.fill(); } cx.globalAlpha = 1; }
         const n = pnow();
-        // بەردەکان
+        // سێبەرەکان
+        const bA = ball.pop ? 1 - ball.pop * 0.6 : 1;
+        shadowAt(ball.x, ball.y, BR * 0.9, 0.9 * bA);
+        shadowAt(opD.x, opD.y, opD.r, 1); shadowAt(meD.x, meD.y, meD.r, 1);
+        // ڕیزبەندی بە قووڵایی (دوور ← نزیک)
+        const L = [];
+        L.push({ d: -HL - GD, f: () => goalNet(-1, nets.op) });
+        L.push({ d: -HL + 0.001, f: () => goalFrame(-1) });
+        L.push({ d: HL, f: () => goalFrame(1) });
+        L.push({ d: HL + GD, f: () => goalNet(1, nets.me) });
         for (const [k, s] of [['me', 1], ['op', -1]]) {
             const left = rocks[k] - n; if (left <= 0) continue;
-            const rx = X(0), ry = Y(s * (HL - 0.045)), R = ROCK * K, a = left < 600 ? left / 600 : 1, gr = Math.min(1, (7000 - left) / 200);
-            cx.save(); cx.globalAlpha = a; cx.translate(rx, ry); cx.scale(gr, gr);
-            drawRock(R);
-            cx.restore();
+            L.push({ d: s * (HL - 0.045), f: () => { const e = P(0, s * (HL - 0.045), ROCK * 0.55), R = ROCK * e.s, a = left < 600 ? left / 600 : 1, gr = Math.min(1, (7000 - left) / 200); cx.save(); cx.globalAlpha = a; cx.translate(e.x, e.y); cx.scale(gr, gr * 0.92); drawRock(R); cx.restore(); } });
         }
-        // هێزەکان
-        for (const it of items) {
-            if (!it.on) continue;
-            const lp = localItem(it), age = Math.max(0, (now() - it.at) / 1000), left = (it.at + it.life - now()) / 1000;
-            if (left < 1.5 && Math.floor(left * 8) % 2) continue;
-            const R = 0.038 * K * Math.max(0.05, age < 0.3 ? easeBack(age / 0.3) : 1) * (1 + 0.06 * Math.sin(time * 6)), px = X(lp.x), py = Y(lp.y);
-            cx.save(); cx.globalCompositeOperation = 'lighter'; const g = RG(px, py, R * 0.5, px, py, R * 2.2); g.addColorStop(0, PW[it.type].c1 + 'aa'); g.addColorStop(1, PW[it.type].c1 + '00'); cx.fillStyle = g; cx.beginPath(); cx.arc(px, py, R * 2.2, 0, TAU); cx.fill(); cx.restore();
-            pwMedal(cx, it.type, px, py, R);
-        }
-        // سێبەر و شوێنپێی تۆپ
-        const bA = ball.pop ? 1 - ball.pop * 0.6 : 1;
-        drawShadow(ball.x, ball.y, BR, bA);
-        const tr = ball.trail;
-        if (tr.length > 2 && !ball.dead) {
-            cx.save(); cx.lineCap = 'round';
-            for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; if (b[2] < 1.3) continue; const k = i / tr.length; cx.globalAlpha = k * Math.min(1, (b[2] - 1.3) * 0.5) * 0.55; cx.strokeStyle = ball.fire ? '#ffb347' : '#ffffff'; cx.lineWidth = BR * K * 2 * k * 0.9; cx.beginPath(); cx.moveTo(X(a[0]), Y(a[1])); cx.lineTo(X(b[0]), Y(b[1])); cx.stroke(); }
-            cx.restore();
-        }
-        drawBall(ball.x, ball.y, BR * (ball.pop ? 1 + ball.pop * 0.4 : 1), bA);
-        if (ball.fire) { cx.save(); cx.globalCompositeOperation = 'lighter'; const px = X(ball.x), py = Y(ball.y), g = RG(px, py, 0, px, py, BR * K * 2.4); g.addColorStop(0, 'rgba(255,200,80,.7)'); g.addColorStop(1, 'rgba(255,60,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(px, py, BR * K * 2.4, 0, TAU); cx.fill(); cx.restore(); }
-        // دیسکەکان
-        drawDisc(opD, false); drawDisc(meD, true);
+        for (const it of items) if (it.on) { const lp = localItem(it); L.push({ d: lp.y, f: () => drawItem(it) }); }
+        L.push({ d: ball.y, f: () => {
+            const tr = ball.trail;
+            if (tr.length > 2 && !ball.dead) {
+                cx.save(); cx.lineCap = 'round';
+                for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; if (b[2] < 1.1) continue; const k = i / tr.length, pa = P(a[0], a[1], BR), pb = P(b[0], b[1], BR); cx.globalAlpha = k * Math.min(1, (b[2] - 1.1) * 0.6) * 0.5; cx.strokeStyle = ball.fire ? '#ffb347' : '#ffffff'; cx.lineWidth = BR * pb.s * 2 * k * 0.85; cx.beginPath(); cx.moveTo(pa.x, pa.y); cx.lineTo(pb.x, pb.y); cx.stroke(); }
+                cx.restore();
+            }
+            drawBall3(ball.x, ball.y, BR * (ball.pop ? 1 + ball.pop * 0.4 : 1), bA);
+            if (ball.fire) { const e = P(ball.x, ball.y, BR), R = BR * e.s * 2.6; cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.8; cx.drawImage(FLAME[0], e.x - R, e.y - R, R * 2, R * 2); cx.restore(); }
+        } });
+        L.push({ d: opD.y, f: () => drawDisc3(opD, false) });
+        L.push({ d: meD.y, f: () => drawDisc3(meD, true) });
+        L.sort((a, b) => a.d - b.d);
+        for (const o of L) o.f();
         // پارتیکڵ
         for (const p of parts) {
-            const k = p.life / p.max, px = X(p.x), py = Y(p.y);
-            if (p.type === 'flame') { cx.globalCompositeOperation = 'lighter'; const R = Math.max(1, p.s * K * (1 - k * 0.6)); cx.globalAlpha = 0.85 * (1 - k); cx.drawImage(k < 0.4 ? FLAME[0] : FLAME[1], px - R, py - R, R * 2, R * 2); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
-            else if (p.type === 'spark') { cx.globalAlpha = 1 - k; cx.strokeStyle = '#fff6c0'; cx.lineWidth = K * 0.005; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px - p.vx * K * 0.03, py - p.vy * K * 0.03); cx.stroke(); }
-            else if (p.type === 'grass') { cx.globalAlpha = 1 - k; cx.fillStyle = '#7fe07a'; cx.fillRect(px, py, K * 0.006, K * 0.012); }
-            else if (p.type === 'dust') { cx.globalAlpha = (1 - k) * 0.5; cx.fillStyle = '#d9cfb8'; cx.beginPath(); cx.arc(px, py, p.s * K * (0.6 + k), 0, TAU); cx.fill(); }
-            else if (p.type === 'ice') { cx.globalAlpha = 1 - k; cx.fillStyle = '#e6faff'; cx.beginPath(); cx.arc(px, py, K * 0.007, 0, TAU); cx.fill(); }
-            else if (p.type === 'star') { cx.globalAlpha = 1 - k; cx.fillStyle = '#fff3a0'; star(px, py, K * 0.014 * (1 - k * 0.5)); }
-            else if (p.type === 'ring') { cx.globalAlpha = 1 - k; cx.strokeStyle = p.col; cx.lineWidth = K * 0.008 * (1 - k); cx.beginPath(); cx.arc(px, py, K * (0.03 + k * 0.12), 0, TAU); cx.stroke(); }
-            else if (p.type === 'conf') { cx.globalAlpha = Math.min(1, (1 - k) * 2); cx.fillStyle = p.col; cx.save(); cx.translate(px, py); cx.rotate(p.rot); cx.scale(1, Math.abs(Math.cos(p.rot * 1.7)) + 0.15); cx.fillRect(-p.s * K / 2, -p.s * K * 0.3, p.s * K, p.s * K * 0.6); cx.restore(); }
+            const k = p.life / p.max, e = P(p.x, p.y, p.h || 0), px = e.x, py = e.y, U = e.s;
+            if (p.type === 'flame') { cx.globalCompositeOperation = 'lighter'; const R = Math.max(1, p.s * U * (1 - k * 0.6)); cx.globalAlpha = 0.85 * (1 - k); cx.drawImage(k < 0.4 ? FLAME[0] : FLAME[1], px - R, py - R, R * 2, R * 2); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+            else if (p.type === 'spark') { cx.globalAlpha = 1 - k; cx.strokeStyle = '#fff6c0'; cx.lineWidth = Math.max(1, U * 0.005); const q = P(p.x - p.vx * 0.03, p.y - p.vy * 0.03, Math.max(0, (p.h || 0) - (p.vh || 0) * 0.03)); cx.beginPath(); cx.moveTo(px, py); cx.lineTo(q.x, q.y); cx.stroke(); }
+            else if (p.type === 'grass') { cx.globalAlpha = 1 - k; cx.fillStyle = '#7fe07a'; cx.fillRect(px, py, Math.max(1, U * 0.006), Math.max(1, U * 0.012)); }
+            else if (p.type === 'dust') { cx.globalAlpha = (1 - k) * 0.45; cx.fillStyle = '#e0d8c4'; cx.beginPath(); cx.arc(px, py, p.s * U * (0.6 + k), 0, TAU); cx.fill(); }
+            else if (p.type === 'ice') { cx.globalAlpha = 1 - k; cx.fillStyle = '#e6faff'; cx.beginPath(); cx.arc(px, py, Math.max(1, U * 0.007), 0, TAU); cx.fill(); }
+            else if (p.type === 'star') { cx.globalAlpha = 1 - k; cx.fillStyle = '#fff3a0'; star(px, py, U * 0.014 * (1 - k * 0.5)); }
+            else if (p.type === 'ring') { const e2 = ell(p.x, p.y, 0.005, 0.03 + k * 0.12); cx.globalAlpha = 1 - k; cx.strokeStyle = p.col; cx.lineWidth = Math.max(1, U * 0.008 * (1 - k)); cx.beginPath(); cx.ellipse(e2.x, e2.y, e2.rx, e2.ry, 0, 0, TAU); cx.stroke(); }
+            else if (p.type === 'conf') { cx.globalAlpha = Math.min(1, (1 - k) * 2); cx.fillStyle = p.col; cx.save(); cx.translate(px, py); cx.rotate(p.rot); cx.scale(1, Math.abs(Math.cos(p.rot * 1.7)) + 0.15); cx.fillRect(-p.s * U / 2, -p.s * U * 0.3, p.s * U, p.s * U * 0.6); cx.restore(); }
         }
         cx.globalAlpha = 1;
         // نووسینی سەر یاریگا
         cx.textAlign = 'center'; cx.textBaseline = 'middle';
         for (const p of pops) {
-            const k = p.t / 1.3, s = K * 0.05 * (k < 0.15 ? 0.5 + k / 0.15 * 0.5 : 1);
-            cx.globalAlpha = 1 - Math.pow(k, 3); cx.font = '900 ' + Math.round(s) + 'px Vazirmatn, sans-serif'; try { cx.direction = 'rtl'; } catch (e) { }
-            cx.lineWidth = s * 0.16; cx.strokeStyle = '#141a45'; cx.strokeText(p.txt, X(p.x), Y(p.y) - k * K * 0.08); cx.fillStyle = p.col || '#fff'; cx.fillText(p.txt, X(p.x), Y(p.y) - k * K * 0.08);
+            const k = p.t / 1.3, e = P(p.x, p.y, 0.08 + k * 0.08), s = e.s * 0.055 * (k < 0.15 ? 0.5 + k / 0.15 * 0.5 : 1);
+            cx.globalAlpha = 1 - Math.pow(k, 3); cx.font = '900 ' + Math.round(s) + 'px Vazirmatn, sans-serif'; try { cx.direction = 'rtl'; } catch (e2) { }
+            cx.lineWidth = s * 0.16; cx.strokeStyle = '#141a45'; cx.strokeText(p.txt, e.x, e.y); cx.fillStyle = p.col || '#fff'; cx.fillText(p.txt, e.x, e.y);
         }
         cx.globalAlpha = 1;
         // ئاماژە بۆ دەستپێکردن
         if (state === 'play' && mode !== 'demo' && !touched) {
-            const k = (time * 0.8) % 1, px = X(meD.x), py = Y(meD.y);
-            cx.save(); cx.globalAlpha = 0.9 * (1 - k); cx.strokeStyle = '#ffe066'; cx.lineWidth = K * 0.008; cx.beginPath(); cx.arc(px, py, meD.r * K * (1.1 + k * 0.8), 0, TAU); cx.stroke(); cx.restore();
+            const k = (time * 0.8) % 1, e = ell(meD.x, meD.y, 0.003, meD.r * (1.15 + k * 0.8));
+            cx.save(); cx.globalAlpha = 0.9 * (1 - k); cx.strokeStyle = '#ffe066'; cx.lineWidth = Math.max(2, K * 0.007); cx.beginPath(); cx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU); cx.stroke(); cx.restore();
         }
         cx.setTransform(1, 0, 0, 1, 0, 0);
     }
@@ -1685,7 +1836,7 @@ const GLink = (function () {
 
     /* ----------------------------- پەنجە ----------------------------- */
     let drag = null, touched = false;
-    const toW = (x, y) => ({ x: (x - OX) / S, y: (y - OY) / S });
+    const toW = (x, y) => unP(x * dpr, y * dpr, DH) || { x: meD.tx, y: meD.ty };
     cv.addEventListener('pointerdown', e => {
         try { const c = window.YariSound && YariSound.ctx(); if (c && c.state === 'suspended') c.resume(); } catch (er) { }
         if (state === 'lobby') return;
@@ -1949,7 +2100,7 @@ const GLink = (function () {
 
     if (location.hostname === '127.0.0.1') window.GG = {
         state: () => state, mode: () => mode, sc: () => sc, ball, meD, opD, own: () => own, be: () => be, items: () => items, RACE, startBot, startMatch, step, render: () => render(),
-        setState: s => state = s, phaseAt: () => phaseAt(now()), K: () => K, toScreen: (x, y) => [X(x) / dpr, Y(y) / dpr], dpr: () => dpr, rocks, pickItem, applyPower, decide, sendEmo, kick: () => kickAt
+        setState: s => state = s, phaseAt: () => phaseAt(now()), K: () => K, toScreen: (x, y) => { const q = P(x, y, DH); return [q.x / dpr, q.y / dpr]; }, dpr: () => dpr, rocks, pickItem, applyPower, decide, sendEmo, kick: () => kickAt
     };
     resize(); toLobby();
     requestAnimationFrame(frame);
