@@ -523,7 +523,7 @@ select.ys-in{appearance:none;-webkit-appearance:none;padding-left:36px;backgroun
   const VIEWS = {};
   const NAV = [
     ['پەڕەی سەرەکی', ['cards', 'hero', 'buttons', 'theme']],
-    ['ژووری دەنگی', ['gifts', 'minigames', 'radio', 'room']],
+        ['بازاڕ', ['bazaar']],
     ['یاریزانان', ['players']],
     ['ئەپ', ['announce', 'maintenance', 'live']],
     ['داتا و پاراستن', ['storage', 'backup', 'log']]
@@ -538,7 +538,6 @@ select.ys-in{appearance:none;-webkit-appearance:none;padding-left:36px;backgroun
       const inline = findInline();
       const ann = cfg.announcement;
       const annOn = ann && ann.text && (!ann.until || ann.until > Date.now());
-      const radio = cfg.radio_live || {};
       const alerts = [];
       if (sys.maintenance) alerts.push(`<div class="ys-alert rose"><i class="fa-solid fa-lock lead"></i><div class="tx">ئەپەکە داخراوە بۆ چاکسازی. یاریزانان تەنها پەیامی چاکسازی دەبینن.</div>${btn('کردنەوەی ئەپ', 'maintOff', { kind: 'dan', sm: true })}</div>`);
       if (inline.length) alerts.push(`<div class="ys-alert sky"><i class="fa-solid fa-gauge-high lead"></i><div class="tx">${inline.length} وێنە یان ڤیدیۆ بە شێوازی کۆن هەڵگیراون و کردنەوەی پەڕەکان خاو دەکەن.</div>${btn('چاککردن', 'go', { arg: 'storage', kind: 'sec', sm: true })}</div>`);
@@ -549,8 +548,7 @@ select.ys-in{appearance:none;-webkit-appearance:none;padding-left:36px;backgroun
         ${grp('بارودۆخی ئێستا', [
           stat(sys.maintenance ? 'bad' : 'on', 'ئەپەکە', sys.maintenance ? 'داخراوە بۆ چاکسازی' : 'کراوەیە بۆ هەمووان', 'maintenance'),
           stat(annOn ? 'warn' : '', 'ڕاگەیاندن', annOn ? ann.text : 'هیچ ڕاگەیاندنێک نییە', 'announce'),
-          stat(sys.popupActive ? 'warn' : '', 'پۆپ-ئەپ', sys.popupActive ? (sys.popupTitle || 'چالاکە') : 'ناچالاکە', 'announce'),
-          stat(radio.playing ? 'on' : '', 'ڕادیۆی ژوور', radio.playing ? (radio.title || 'لێدەدرێت') : 'وەستاوە', 'radio')
+          stat(sys.popupActive ? 'warn' : '', 'پۆپ-ئەپ', sys.popupActive ? (sys.popupTitle || 'چالاکە') : 'ناچالاکە', 'announce')
         ].join(''), { pad: false })}
         <section class="ys-grp"><h3>کاری خێرا</h3><div class="ys-quick">
           <button type="button" data-act="liveEdit" style="--tint:#22d3ee"><i class="fa-solid fa-pen-to-square"></i><b>دەستکاری لەسەر پەڕە</b><small>دەست لە نووسین یان وێنەیەک بدە و بیگۆڕە</small></button>
@@ -760,7 +758,7 @@ select.ys-in{appearance:none;-webkit-appearance:none;padding-left:36px;backgroun
   };
 
   // ----------------------------------------------------------- buttons ---
-  const PAGE_TAGS = [['home', 'سەرەکی', 'fa-house'], ['rooms', 'لیستی ژوورەکان', 'fa-microphone-lines'], ['room', 'ناو ژوور', 'fa-headset'], ['bazaar', 'بازاڕ', 'fa-store'], ['profile', 'پرۆفایل', 'fa-user'], ['games', 'یارییەکان', 'fa-gamepad']];
+  const PAGE_TAGS = [['home', 'سەرەکی', 'fa-house'], ['bazaar', 'بازاڕ', 'fa-store'], ['profile', 'پرۆفایل', 'fa-user'], ['games', 'یارییەکان', 'fa-gamepad']];
   const ACTIONS = [['page', 'کردنەوەی پەڕە', 'fa-arrow-up-right-from-square'], ['link', 'لینکی دەرەوە', 'fa-globe'], ['popup', 'پەنجەرە لەناو ئەپ', 'fa-window-maximize'], ['poster', 'وێنە و نووسین', 'fa-image']];
   function btnSummary(b) {
     const pages = A.btnPages(b).map((t) => (PAGE_TAGS.find((p) => p[0] === t) || [0, t])[1]).join('، ');
@@ -1080,7 +1078,16 @@ select.ys-in{appearance:none;-webkit-appearance:none;padding-left:36px;backgroun
       S.sheet.dirty = false; closeSheet(); A.showToast('دیارییەکە سڕایەوە');
     });
   };
-
+  // ------------------------------------------------------------ bazaar ---
+  VIEWS.bazaar = {
+    title: 'بازاڕ و نرخەکان', icon: 'fa-store', tint: '#ffc542',
+    sub: () => 'نرخ، وێنە و کاڵای نوێی بازاڕ',
+    render() {
+      return grp('بەڕێوەبردنی بازاڕ', '<p style="margin:0;font-size:13px;line-height:1.8;color:var(--mute)">نرخ، دراو، وێنە و دەرکەوتنی هەموو کاڵاکان (لەوانە کەڤەری شارەکان) لەسەر پەڕەی بازاڕ دەگۆڕدرێن. دەست لە هەر کاڵایەک بدە، بیگۆڕە و پاشەکەوتی بکە؛ یەکسەر بۆ هەموو یاریزانان دەگۆڕێت.</p>')
+        + btn('کردنەوەی بازاڕ بۆ دەستکاری', 'openBazaar', { kind: 'pri', icon: 'fa-sliders', block: true });
+    }
+  };
+  ACT.openBazaar = () => { window.location.href = 'bazaar.html?manage=1'; };
   // --------------------------------------------------------- minigames ---
   const MG_MODES = [['iframe', 'لە ناو ژوور', 'fa-window-maximize'], ['redirect', 'چوونە پەڕەکە', 'fa-arrow-up-right-from-square'], ['image_only', 'وێنە و نووسین', 'fa-image']];
   VIEWS.minigames = {

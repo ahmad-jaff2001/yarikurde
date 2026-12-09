@@ -33,8 +33,6 @@
   // پەڕەکانی ئەپ (بۆ لینکی دوگمە و کارتەکان)
   const PAGES = [
     { url: 'index.html', name: 'پەڕەی سەرەکی', tag: 'home', icon: 'fa-house' },
-    { url: 'rooms.html', name: 'ژوورە دەنگییەکان', tag: 'rooms', icon: 'fa-microphone-lines' },
-    { url: 'voice-room.html', name: 'ناو ژووری دەنگی', tag: 'room', icon: 'fa-headset', noLink: true },
     { url: 'bazaar.html', name: 'بازاڕ', tag: 'bazaar', icon: 'fa-store' },
     { url: 'profile.html', name: 'پرۆفایل', tag: 'profile', icon: 'fa-user' },
     { url: 'chess.html', name: 'شەترەنج', tag: 'games', icon: 'fa-chess-knight' },
@@ -55,8 +53,8 @@
   ];
 
   const HERO_DEFAULTS = {
-    titleTop: 'ژووری', titleGold: 'گفتوگۆ و دەنگ', subtitle: 'قسە بکە • یاری بکە • هاوڕێ بگرە',
-    btnText: 'ئێستا بەشداربە', btnUrl: 'rooms.html', charImg: 'images.png/gamer-hero.png',
+    titleTop: 'فۆڵۆمان بکە', titleGold: 'لە تیکتۆک', subtitle: 'بە دەستی کورد، بۆ کوردستان',
+    btnText: 'ئێمە لە تیکتۆک', btnUrl: '', charImg: 'images.png/gamer-hero.png',
     bgImg: 'images.png/background.png', comingSoonImg: 'images.png/comengson.png',
     comingSoonMsg: 'بەم زووانە یاری نوێ زیاد دەکرێت!'
   };
