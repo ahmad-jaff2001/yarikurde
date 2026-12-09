@@ -384,6 +384,9 @@
         .card-qalash { border-color: rgba(250, 204, 21, 0.55); box-shadow: 0 8px 25px rgba(250, 204, 21, 0.15); }
         .card-qalash .play-arrow { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; }
         .card-qalash .card-top-icon { color: #facc15; }
+        .card-sabata { border-color: rgba(255, 140, 50, 0.6); box-shadow: 0 8px 25px rgba(255, 120, 40, 0.18); }
+        .card-sabata .play-arrow { background: #f97316; box-shadow: 0 0 12px #f97316; }
+        .card-sabata .card-top-icon { color: #fb923c; }
 
         .coming-soon-img-box {
             width: 100%;
@@ -753,6 +756,19 @@
                     </div>
                 </div>
             </div>
+            <div class="game-card card-sabata" data-card="sabata" onclick="openGame('sabata.html', 'شاتۆپ')">
+                <img src="images.png/sabata.png" alt="شاتۆپ" class="bg-img">
+                <div class="card-overlay">
+                    <div class="card-top-icon"><i class="fa-solid fa-basketball"></i></div>
+                    <div class="card-footer">
+                        <div>
+                            <div class="game-name">شاتۆپ</div>
+                            <div class="game-desc">تۆپی سەبەتەی ئۆنلاین</div>
+                        </div>
+                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <section class="coming-soon-img-box" onclick="showMessage('بەم زووانە یاری نوێ زیاد دەکرێت!')">
@@ -811,7 +827,8 @@
                 fileUrl === 'domino.html' ||
                 fileUrl === 'okay.html' ||
                 fileUrl === 'halo-game.html' ||
-                fileUrl === 'qalashken.html'
+                fileUrl === 'qalashken.html' ||
+                fileUrl === 'sabata.html'
             ) {
                 window.location.href = fileUrl;
             } else {
