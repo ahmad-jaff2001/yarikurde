@@ -236,7 +236,33 @@
         }
 
         .join-btn:active { transform: scale(0.95); }
-
+        /* بانەری تیکتۆک */
+        .social-hero { cursor: pointer; }
+        .tt-badge {
+            background: #000;
+            border-color: rgba(255, 255, 255, 0.7);
+            color: #fff;
+            font-size: 21px;
+            text-shadow: -2px -1px 0 #25f4ee, 2px 1px 0 #fe2c55;
+            box-shadow: -3px -2px 10px rgba(37, 244, 238, 0.45), 3px 2px 10px rgba(254, 44, 85, 0.45);
+        }
+        .tt-btn {
+            background: var(--gold-gradient);
+            color: #1a0f00;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 20px;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 184, 0, 0.4);
+            transition: transform 0.2s;
+        }
+        .tt-btn:active { transform: scale(0.95); }
         .hero-character {
             position: absolute;
             left: 5px;
@@ -606,20 +632,23 @@
             </div>
         </div>
 
-               <section class="hero-banner" style="display:none">
+                 <section class="hero-banner social-hero" onclick="openTikTok()">
             <div class="hero-content">
-                <div class="mic-badge">
-                    <i class="fa-solid fa-microphone"></i>
+                <div class="mic-badge tt-badge">
+                    <i class="fa-brands fa-tiktok"></i>
                 </div>
-                <h1 class="hero-title"><em class="hero-t1">ژووری</em> <span class="hero-t2">گفتوگۆ و دەنگ</span></h1>
-                <p class="hero-sub">قسە بکە • یاری بکە • هاوڕێ بگرە</p>
-                <button class="join-btn" onclick="window.location.href='rooms.html'">
-                    <span>ئێستا بەشداربە</span>
-                    <i class="fa-solid fa-chevron-left"></i>
+                <h1 class="hero-title"><em class="hero-t1">فۆڵۆمان بکە</em> <span class="hero-t2">لە تیکتۆک</span></h1>
+                <p class="hero-sub">بە دەستی کورد، بۆ کوردستان</p>
+                <button class="tt-btn" onclick="event.stopPropagation(); openTikTok()">
+                    <i class="fa-brands fa-tiktok"></i>
+                    <span>ئێمە لە تیکتۆک</span>
                 </button>
             </div>
-            <img src="images.png/gamer-hero.png" alt="Gamer Hero" class="hero-character">
+            <img src="images.png/gamer-hero.png" alt="" class="hero-character">
         </section>
+        <script>
+            function openTikTok() { window.open('https://www.tiktok.com/@ahmad.chess0', '_blank', 'noopener'); }
+        </script>
 
         <main class="games-grid">
             <div class="game-card card-chess" data-card="chess" onclick="openGame('chess.html', 'شەترەنج')">
