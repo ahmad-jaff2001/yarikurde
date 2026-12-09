@@ -769,12 +769,12 @@ const QKComm = (function () {
     const TAU = Math.PI * 2;
     function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 
-    const CFG = { MATCH: 60000, G: 9.8, R: 0.23, RB: 0.12, TUBE: 0.017, GAME: 'sabata', SAVE: 'yk_sabata_v1', STAKES: [0, 100, 500, 1000] };
-    const CAM = { x: 0, y: 1.6, z: -2.2 };
-    const START = { x: 0, y: 1.1, z: 0.6 };
-    const HOOP0 = { x: 0, y: 3.05, z: 4.6 };
-    const BOARD = { dz: 0.38, hw: 0.72, y0: 2.86, h: 1.0 };
-    const SHOT = { vy: 7.73, T: 1.263, P: 0.26 };
+    const CFG = { MATCH: 60000, G: 11.75, R: 0.23, RB: 0.12, TUBE: 0.017, GAME: 'sabata', SAVE: 'yk_sabata_v1', STAKES: [0, 100, 500, 1000] };
+    const CAM = { x: 0, y: 2.2, z: -2.2 };
+    const START = { x: 0, y: 1.6, z: 0.3 };
+    const HOOP0 = { x: 0, y: 3.05, z: 1.6 };
+    const BOARD = { dz: 0.38, hw: 0.56, y0: 2.88, h: 0.86 };
+    const SHOT = { UY: 0.982, UZ: 0.1889, P: 0.24, SIDE: 3.6 }; // ئاراستەی فڕێدان (٧٩°) و هێز لە درێژیی ڕاکێشان
 
     /* ----------------------------- پاشەکەوت ----------------------------- */
     let save = { played: 0, wins: 0, best: 0, stake: 0 };
@@ -836,7 +836,7 @@ const QKComm = (function () {
         W = cv.width = Math.round(vw * dpr); H = cv.height = Math.round(vh * dpr);
         cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
         // بازنە لە ٣١٪ی بەرزی و تۆپ لە ٨٣٪ی بەرزی شاشە دەبێت
-        F = 1.327 * H; HY = H * 0.31 + 0.2132 * F; CX = W / 2;
+        F = 1.078 * H; HY = H * 0.30 + 0.2237 * F; CX = W / 2;
         try { cx.imageSmoothingQuality = 'high'; } catch (e) { }
         buildBg(); vignette = null;
         $('rotate').classList.toggle('show', vw > vh && vh < 500 && matchMedia('(pointer:coarse)').matches && state !== 'lobby' && !$('rotate').dataset.dismissed);
@@ -1005,25 +1005,94 @@ const QKComm = (function () {
 
     /* ----------------------------- دۆخی یاری ----------------------------- */
     let state = 'lobby', mode = null, time = 0, score = 0, streak = 0, made = 0, shots = 0, bestStreak = 0;
-    let balls = [], cur = null, parts = [], pops = [], nextT = 0, swipe = null, shake = 0;
+    let balls = [], cur = null, parts = [], pops = [], nextT = 0, swipe = null, shake = 0, punch = 0, slow = 0;
     const hoop = { x: 0, y: HOOP0.y, z: HOOP0.z, vx: 0, amp: 0, phase: 0 };
-    const net = { kick: 0, vel: 0, off: 0, dx: 0, dz: 0 };
+    const rim = { off: 0, vel: 0, tilt: 0, tvel: 0 };
+    /* تۆڕی ڕاستەقینە (verlet cloth): هەر گرێیەک بە تەنها دەجوڵێت */
+    const NET = { STR: 14, LV: 5, DROP: 0.42, n: null, l1: [], l2: [], lr: [] };
+    function netRest(k, i) { const f = k / NET.LV, rad = CFG.R * (1 - 0.52 * f) - 0.006, a = (i + (k % 2) * 0.5) / NET.STR * TAU; return { a, x: hoop.x + Math.cos(a) * rad, y: hoop.y + rim.off - NET.DROP * f, z: hoop.z + Math.sin(a) * rad }; }
+    function netInit() {
+        NET.n = [];
+        for (let k = 0; k <= NET.LV; k++) { const row = []; for (let i = 0; i < NET.STR; i++) { const r0 = netRest(k, i); row.push({ a: r0.a, x: r0.x, y: r0.y, z: r0.z, px: r0.x, py: r0.y, pz: r0.z, pin: k === 0 }); } NET.n.push(row); }
+        const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        NET.l1 = []; NET.l2 = []; NET.lr = [];
+        for (let k = 0; k < NET.LV; k++) {
+            const o = k % 2 ? 1 : 0, a = NET.n[k][0];
+            NET.l1.push(d(a, NET.n[k + 1][(0 + o) % NET.STR]));
+            NET.l2.push(d(a, NET.n[k + 1][(NET.STR - 1 + o) % NET.STR]));
+            NET.lr.push(d(NET.n[k + 1][0], NET.n[k + 1][1]));
+        }
+    }
+    function link(a, b, rest, k) {
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz); if (d < 1e-9) return;
+        const diff = (d - rest) / d * k, wa = a.pin ? 0 : (b.pin ? 1 : 0.5), wb = b.pin ? 0 : (a.pin ? 1 : 0.5);
+        a.x += dx * diff * wa; a.y += dy * diff * wa; a.z += dz * diff * wa;
+        b.x -= dx * diff * wb; b.y -= dy * diff * wb; b.z -= dz * diff * wb;
+    }
+    function netStep(dt) {
+        if (!NET.n) netInit();
+        const n = NET.n, S = NET.STR, L = NET.LV;
+        for (let i = 0; i < S; i++) { const p = n[0][i], r0 = netRest(0, i); p.x = r0.x; p.y = r0.y + rim.tilt * Math.cos(p.a) * 0.04; p.z = r0.z; p.px = p.x; p.py = p.y; p.pz = p.z; }
+        const g = -9.8 * dt * dt, damp = 0.965;
+        for (let k = 1; k <= L; k++) for (let i = 0; i < S; i++) {
+            const p = n[k][i], vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp, vz = (p.z - p.pz) * damp;
+            p.px = p.x; p.py = p.y; p.pz = p.z; p.x += vx + hoop.vx * dt * 0.02; p.y += vy + g; p.z += vz;
+        }
+        for (let it = 0; it < 4; it++) {
+            for (let k = 0; k < L; k++) {
+                const o = k % 2 ? 1 : 0;
+                for (let i = 0; i < S; i++) {
+                    link(n[k][i], n[k + 1][(i + o) % S], NET.l1[k], 0.9);
+                    link(n[k][i], n[k + 1][(i - 1 + o + S) % S], NET.l2[k], 0.9);
+                    link(n[k + 1][i], n[k + 1][(i + 1) % S], NET.lr[k], 0.35);
+                }
+            }
+            // تۆپ تۆڕەکە پاڵ دەنێت
+            for (const b of balls) {
+                if (b.st !== 'fly' || Math.abs(b.y - hoop.y) > 0.75 || Math.hypot(b.x - hoop.x, b.z - hoop.z) > 0.55) continue;
+                const r = CFG.RB + 0.012;
+                for (let k = 1; k <= L; k++) for (let i = 0; i < S; i++) {
+                    const p = n[k][i], dx = p.x - b.x, dy = p.y - b.y, dz = p.z - b.z, d = Math.hypot(dx, dy, dz);
+                    if (d < r && d > 1e-6) { const s2 = (r - d) / d; p.x += dx * s2; p.y += dy * s2; p.z += dz * s2; b.vx -= dx * s2 * 0.6; b.vy -= dy * s2 * 0.6; b.vz -= dz * s2 * 0.6; }
+                }
+            }
+            // گەڕانەوەی نەرم بۆ شێوەی خۆی
+            for (let k = 1; k <= L; k++) for (let i = 0; i < S; i++) { const p = n[k][i], r0 = netRest(k, i), st = 0.005; p.x += (r0.x - p.x) * st; p.y += (r0.y - p.y) * st; p.z += (r0.z - p.z) * st; }
+        }
+    }
 
-    function hoopLevel() { return score >= 90 ? 3 : score >= 45 ? 2 : score >= 18 ? 1 : 0; }
-    function newBall() { cur = { x: START.x, y: START.y, z: START.z, vx: 0, vy: 0, vz: 0, rot: Math.random() * TAU, spin: 0, st: 'ready', pop: 0, t: 0, rim: 0, board: false, scored: false, resolved: false, prevY: START.y, alpha: 1, fire: streak >= 3 }; balls.push(cur); }
+    function hoopLevel() { return score >= 80 ? 3 : score >= 40 ? 2 : score >= 14 ? 1 : 0; }
+    function newBall() { const sx = made >= 3 ? (Math.random() - 0.5) * 0.9 : 0; cur = { x: sx, lift: 0, y: START.y, z: START.z, vx: 0, vy: 0, vz: 0, rot: Math.random() * TAU, spin: 0, st: 'ready', pop: 0, t: 0, rim: 0, board: false, scored: false, resolved: false, prevY: START.y, alpha: 1, fire: streak >= 3 }; balls.push(cur); }
 
+    // هێزی تەواو بۆ ئەوەی تۆپ بگاتە ناوەڕاستی سەبەتە (تەنها بۆ یارمەتیدانێکی کەم بەکاردێت)
+    function perfectV(b) {
+        let lo = 2, hi = 25;
+        for (let i = 0; i < 40; i++) {
+            const V = (lo + hi) / 2, vy = SHOT.UY * V, vz = SHOT.UZ * V, disc = vy * vy - 2 * CFG.G * (hoop.y - b.y);
+            if (disc < 0) { lo = V; continue; }
+            const t = (vy + Math.sqrt(disc)) / CFG.G;
+            if (b.z + vz * t < hoop.z) lo = V; else hi = V;
+        }
+        return (lo + hi) / 2;
+    }
+    // فڕێدانی ڕاستەقینە: درێژیی ڕاکێشان = هێز، لای ڕاکێشان = ئاراستە
     function shoot(dx, dy) {
         if (!cur || cur.st !== 'ready') return;
-        let p = (-dy / vh) / SHOT.P; p = clamp(p, 0.35, 1.9);
-        if (Math.abs(p - 1) < 0.15) p = 1 + (p - 1) * 0.45;
-        const bs = P(START.x, START.y, START.z), hs = P(hoop.x, hoop.y, hoop.z);
-        const slope = dx / -dy;
-        let xt = START.x + slope * ((bs.y - hs.y) / dpr) * (hoop.z - CAM.z) / (F / dpr);
-        const assist = 0.55 * (1 - Math.min(1, hoop.amp / 0.8) * 0.6);
-        if (Math.abs(xt - hoop.x) < 0.34) xt += (hoop.x - xt) * assist;
-        const b = cur;
-        b.vx = (xt - b.x) / SHOT.T; b.vz = (HOOP0.z - b.z) / SHOT.T * (1 + 0.13 * (p - 1)); b.vy = SHOT.vy * (1 + 0.075 * (p - 1));
-        b.spin = -9 - Math.random() * 3; b.st = 'fly'; b.t = 0; b.fire = streak >= 3;
+        const b = cur, V0 = perfectV(b);
+        let p = (-dy / vh) / SHOT.P;
+        p = clamp(p, 0.45, 1.75);
+        if (Math.abs(p - 1) < 0.16) p = 1 + (p - 1) * 0.4;           // یارمەتیی بچووک بۆ هێز
+        const V = V0 * p;
+        b.vy = SHOT.UY * V; b.vz = SHOT.UZ * V;
+        let vx = (dx / vh) * SHOT.SIDE;
+        // کاتی گەیشتن و شوێنی سەبەتە لەو کاتەدا (بۆ یارمەتیی بچووکی لا)
+        const disc = b.vy * b.vy - 2 * CFG.G * (hoop.y - b.y), T = disc > 0 ? (b.vy + Math.sqrt(disc)) / CFG.G : 0.95;
+        const lv = hoopLevel(), Pd = [1, 4.0, 3.0, 2.4][lv];
+        const hx = hoop.amp * Math.sin(hoop.phase + T * TAU / Pd);
+        const land = b.x + vx * T, err = hx - land;
+        if (Math.abs(err) < 0.2) vx += err / T * 0.4 * (1 - Math.min(1, hoop.amp / 0.8) * 0.5);
+        b.vx = vx;
+        b.spin = -(V * 1.2) - Math.random() * 2; b.st = 'fly'; b.t = 0; b.fire = streak >= 3; b.trail = [];
         cur = null; shots++;
         SND.play('throw'); SND.vib(8);
         $('hint').classList.remove('show');
@@ -1038,18 +1107,19 @@ const QKComm = (function () {
             b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.spin * dt;
             // تۆڕ (کاتێک تۆپ لە ناویدایە هێواش دەبێتەوە)
             const hd = Math.hypot(b.x - hoop.x, b.z - hoop.z);
-            if (b.scored && b.y < hoop.y && b.y > hoop.y - 0.5 && hd < R) { b.vy *= 1 - dt * 5; b.vx *= 1 - dt * 6; b.vz *= 1 - dt * 6; b.vx += (hoop.x - b.x) * dt * 8; b.vz += (hoop.z - b.z) * dt * 8; }
+            if (b.y < hoop.y && b.y > hoop.y - NET.DROP && hd < R * 1.05) { b.vy *= 1 - dt * 2.2; b.vx *= 1 - dt * 2.5; b.vz *= 1 - dt * 2.5; }
             // بازنەی ئاسن (تۆڕس)
             {
                 const dxr = b.x - hoop.x, dzr = b.z - hoop.z, dh = Math.hypot(dxr, dzr) || 1e-6;
-                const px = hoop.x + dxr / dh * R, pz = hoop.z + dzr / dh * R, py = hoop.y;
+                const px = hoop.x + dxr / dh * R, pz = hoop.z + dzr / dh * R, py = hoop.y + rim.off + rim.tilt * (dxr / dh) * 0.04;
                 let nx = b.x - px, ny = b.y - py, nz = b.z - pz; const d = Math.hypot(nx, ny, nz);
                 if (d < RB + CFG.TUBE && d > 1e-6) {
                     nx /= d; ny /= d; nz /= d;
                     const rvx = b.vx - hoop.vx, vn = rvx * nx + b.vy * ny + b.vz * nz;
                     if (vn < 0) {
                         const e = 0.58; b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; b.vz -= (1 + e) * vn * nz;
-                        b.vx *= 0.92; b.vz *= 0.92; b.spin *= -0.6;
+                        b.vx *= 0.9; b.vz *= 0.9; b.spin = b.spin * -0.5 + (b.vx * nz - b.vz * nx) * 3;
+                        rim.vel += vn * 0.9 * Math.max(0.2, -ny); rim.tilt += (b.x - hoop.x) * vn * 2.2;
                         if (-vn > 0.6) { SND.play('rim', clamp(-vn / 4, 0.4, 1.4)); b.rim++; shake = Math.max(shake, 2); }
                     }
                     const push = RB + CFG.TUBE - d; b.x += nx * push; b.y += ny * push; b.z += nz * push;
@@ -1077,7 +1147,7 @@ const QKComm = (function () {
         bestStreak = Math.max(bestStreak, streak);
         const mult = swish ? Math.min(4, streak) : 1, pts = (swish ? 3 : 2) * mult;
         score += pts;
-        net.kick = 1; net.dx = b.vx * 0.04; net.dz = b.vz * 0.02;
+        punch = swish ? 0.6 + Math.min(0.4, streak * 0.1) : 0.3; if (swish && streak >= 2) slow = 0.28; shake = Math.max(shake, swish ? 4 + streak : 2);
         const hp = { x: hoop.x, y: hoop.y + 0.55, z: hoop.z };
         let label = swish ? (mult >= 4 ? 'شێتانە!' : mult === 3 ? 'ئاگرینە!' : mult === 2 ? 'دووجار نایاب!' : 'نایاب!') : (b.board ? 'بە تەختە!' : 'جوانە!');
         pops.push({ ...hp, txt: '+' + kd(pts), t: 0, big: true, col: mult > 1 ? '#ffe066' : '#ffffff' });
@@ -1106,15 +1176,20 @@ const QKComm = (function () {
     function step(dt) {
         time += dt;
         // جووڵەی سەبەتە
-        const lv = hoopLevel(), A = [0, 0.42, 0.72, 0.95][lv], Pd = [1, 4.4, 3.3, 2.6][lv];
+        const lv = hoopLevel(), A = [0, 0.32, 0.55, 0.75][lv], Pd = [1, 4.0, 3.0, 2.4][lv];
         hoop.amp += (A - hoop.amp) * Math.min(1, dt * 0.7);
         if (state === 'play' || state === 'wait') hoop.phase += dt * TAU / Pd;
         const nx = hoop.amp * Math.sin(hoop.phase); hoop.vx = (nx - hoop.x) / Math.max(dt, 1e-4); hoop.x = nx;
-        const n = 4; for (let i = 0; i < n; i++) physics(dt / n);
-        // تۆڕ
-        net.vel += (-net.kick * 0) - net.off * 60 * dt; net.off += net.vel * dt;
-        if (net.kick > 0) { net.off = Math.max(net.off, net.kick * 0.16); net.kick = Math.max(0, net.kick - dt * 3); }
-        net.vel *= 1 - dt * 4; net.dx *= 1 - dt * 3; net.dz *= 1 - dt * 3;
+        const n = 4;
+        for (let i = 0; i < n; i++) {
+            const h = dt / n; physics(h);
+            rim.vel += (-rim.off * 1400 - rim.vel * 18) * h; rim.off += rim.vel * h;
+            rim.tvel += (-rim.tilt * 900 - rim.tvel * 14) * h; rim.tilt += rim.tvel * h;
+            netStep(h);
+        }
+        for (const b of balls) if (b.st === 'fly' && b.trail && !b.resolved) { b.trail.push([b.x, b.y, b.z]); if (b.trail.length > 9) b.trail.shift(); } else if (b.trail && b.trail.length) b.trail.shift();
+        if (cur) cur.lift += ((swipe ? 1 : 0) - cur.lift) * Math.min(1, dt * 14);
+        punch = Math.max(0, punch - dt * 2.5);
         // تۆپی نوێ
         if (state === 'play' && !cur) { nextT -= dt; if (nextT <= 0) newBall(); }
         if (cur && cur.pop < 1) cur.pop = Math.min(1, cur.pop + dt * 5);
@@ -1136,30 +1211,32 @@ const QKComm = (function () {
     function ell(y, rad, ox, oz) { const c = P(hoop.x + (ox || 0), y, hoop.z + (oz || 0)); const rx = rad * c.s; return { x: c.x, y: c.y, rx, ry: rx * TILT, s: c.s }; }
     function ellPts(e, a0, a1) { const out = []; for (let i = 0; i <= 28; i++) { const a = a0 + (a1 - a0) * i / 28; out.push({ x: e.x + Math.cos(a) * e.rx, y: e.y + Math.sin(a) * e.ry }); } return out; }
     function strokePts(pts, w, col) { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y)); cx.lineWidth = w; cx.strokeStyle = col; cx.stroke(); }
-    function netGeom() {
-        const L = 5, N = 16, levels = [], drop = 0.46 + net.off * 1.2;
-        for (let k = 0; k <= L; k++) {
-            const f = k / L, rad = CFG.R * (1 - 0.38 * f) - 0.008, sway = Math.sin(f * Math.PI * 0.5);
-            const e = ell(hoop.y - drop * f, rad, net.dx * sway, net.dz * sway), row = [];
-            for (let i = 0; i < N; i++) { const a = (i + (k % 2) * 0.5) / N * TAU; row.push({ a, p: { x: e.x + Math.cos(a) * e.rx, y: e.y + Math.sin(a) * e.ry } }); }
-            levels.push(row);
+    // تۆڕی سێ ڕەهەندی: لایەکی دوور (far=true) پێش تۆپ، لای نزیک دوای تۆپ دەکێشرێت
+    function drawNet3(far) {
+        if (!NET.n) netInit();
+        const n = NET.n, S = NET.STR, L = NET.LV, hs = P(hoop.x, hoop.y, hoop.z).s;
+        for (let k = 0; k <= L; k++) for (let i = 0; i < S; i++) {
+            const p = n[k][i];
+            // هەمان لاربوونەوەی بازنە (TILT) بۆ تۆڕیش
+            const c = P(hoop.x, p.y, hoop.z), q = P(p.x, p.y, p.z);
+            p.sx = q.x; p.sy = c.y + (p.z - hoop.z) * c.s * TILT;
         }
-        return levels;
-    }
-    function drawNet(levels, front) {
-        const N = levels[0].length, s = P(hoop.x, hoop.y, hoop.z).s;
-        cx.lineCap = 'round';
-        cx.lineWidth = Math.max(1, s * 0.014); cx.strokeStyle = front ? 'rgba(255,255,255,0.96)' : 'rgba(205,212,228,0.55)';
-        cx.beginPath();
-        for (let k = 0; k < levels.length - 1; k++) {
-            for (let i = 0; i < N; i++) {
-                const a = levels[k][i], b1 = levels[k + 1][i], b2 = levels[k + 1][(i + N - (k % 2 ? 0 : 1)) % N];
-                if ((Math.sin(a.a) > 0) !== front) continue;
-                cx.moveTo(a.p.x, a.p.y); cx.lineTo(b1.p.x, b1.p.y);
-                cx.moveTo(a.p.x, a.p.y); cx.lineTo(b2.p.x, b2.p.y);
+        cx.lineCap = 'round'; cx.lineJoin = 'round';
+        for (let pass = 0; pass < 2; pass++) {
+            cx.lineWidth = pass ? Math.max(1, hs * 0.0105) : Math.max(1.5, hs * 0.017);
+            cx.strokeStyle = pass ? (far ? 'rgba(210,218,236,0.6)' : '#ffffff') : (far ? 'rgba(25,15,50,0.16)' : 'rgba(25,15,50,0.28)');
+            cx.beginPath();
+            for (let k = 0; k < L; k++) {
+                const o = k % 2 ? 1 : 0;
+                for (let i = 0; i < S; i++) {
+                    const a = n[k][i]; if ((Math.sin(a.a) < 0) !== far) continue;
+                    const b1 = n[k + 1][(i + o) % S], b2 = n[k + 1][(i - 1 + o + S) % S], sh = pass ? 0 : 1.2 * dpr;
+                    cx.moveTo(a.sx + sh, a.sy + sh); cx.lineTo(b1.sx + sh, b1.sy + sh);
+                    cx.moveTo(a.sx + sh, a.sy + sh); cx.lineTo(b2.sx + sh, b2.sy + sh);
+                }
             }
+            cx.stroke();
         }
-        cx.stroke();
     }
     function drawBoard() {
         const bz = hoop.z + BOARD.dz, x0 = hoop.x - BOARD.hw, x1 = hoop.x + BOARD.hw, y0 = BOARD.y0, y1 = BOARD.y0 + BOARD.h;
@@ -1193,19 +1270,26 @@ const QKComm = (function () {
         cx.fillStyle = '#c4410f'; cx.fillRect(Math.min(br0.x, br1.x), br1.y - 2 * dpr, Math.abs(br1.x - br0.x), Math.max(3 * dpr, br0.y - br1.y + 4 * dpr));
     }
     function drawRim(front) {
-        const e = ell(hoop.y, CFG.R), w = e.s * CFG.TUBE * 2.6;
+        const e = ell(hoop.y + rim.off, CFG.R), w = e.s * CFG.TUBE * 2.6, tl = rim.tilt * 0.04 * e.s;
+        const tp = (a0, a1) => { const out = []; for (let i = 0; i <= 28; i++) { const a = a0 + (a1 - a0) * i / 28; out.push({ x: e.x + Math.cos(a) * e.rx, y: e.y + Math.sin(a) * e.ry - Math.cos(a) * tl }); } return out; };
         if (!front) {
             // دەمی ناوەوەی سەبەتە (تاریک)
             cx.fillStyle = 'rgba(20,10,30,0.18)'; cx.beginPath(); cx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU); cx.fill();
-            strokePts(ellPts(e, Math.PI, TAU), w, '#a8330c');
+            strokePts(tp(Math.PI, TAU), w, '#a8330c');
         } else {
-            strokePts(ellPts(e, 0, Math.PI), w, '#e0480f');
+            strokePts(tp(0, Math.PI), w, '#e0480f');
             strokePts(ellPts({ x: e.x, y: e.y - w * 0.25, rx: e.rx, ry: e.ry }, 0.25, Math.PI - 0.25), w * 0.35, 'rgba(255,200,150,0.85)');
         }
     }
     function ballInside(b) { return b.z > hoop.z - CFG.R * 0.9 && b.z < hoop.z + BOARD.dz && b.y < hoop.y + CFG.RB * 1.1 && b.y > hoop.y - 0.8 && Math.abs(b.x - hoop.x) < CFG.R * 1.5; }
     function drawBallObj(b) {
-        const p = P(b.x, b.y, b.z), rad = CFG.RB * p.s * (b.st === 'ready' ? 0.5 + 0.5 * easeBack(b.pop) : 1);
+        if (b.trail && b.trail.length > 1) {
+            for (let i = 0; i < b.trail.length; i++) { const t = b.trail[i], q = P(t[0], t[1], t[2]), k = (i + 1) / b.trail.length;
+                cx.globalAlpha = 0.22 * k; cx.fillStyle = b.fire ? '#ffb347' : '#ffffff'; cx.beginPath(); cx.arc(q.x, q.y, CFG.RB * q.s * (0.55 + 0.4 * k), 0, TAU); cx.fill(); }
+            cx.globalAlpha = 1;
+        }
+        const p = P(b.x, b.y, b.z), rad = CFG.RB * p.s * (b.st === 'ready' ? (0.5 + 0.5 * easeBack(b.pop)) * (1 + 0.06 * (b.lift || 0)) : 1);
+        if (b.st === 'ready' && b.lift) p.y -= b.lift * 14 * dpr;
         if (b.fire || (b.st === 'ready' && streak >= 3)) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.55; cx.drawImage(SOFT.fire, p.x - rad * 1.9, p.y - rad * 1.9, rad * 3.8, rad * 3.8); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
         drawBall(cx, p.x, p.y, rad, b.rot, b.alpha);
     }
@@ -1213,7 +1297,7 @@ const QKComm = (function () {
         cx.setTransform(1, 0, 0, 1, 0, 0);
         const sx = shake > 0.3 ? (Math.random() - 0.5) * shake * dpr : 0, sy = shake > 0.3 ? (Math.random() - 0.5) * shake * dpr : 0;
         cx.drawImage(bg, 0, 0);
-        cx.setTransform(1, 0, 0, 1, sx, sy);
+        { const hp = P(hoop.x, hoop.y, hoop.z), z = 1 + 0.035 * punch * punch; cx.setTransform(z, 0, 0, z, hp.x * (1 - z) + sx, hp.y * (1 - z) + sy); }
         // ئاڵا لە لای ڕاست
         const fb = P(3.4, 0, 10), ft = P(3.4, 4.6, 10);
         cx.fillStyle = '#c9ccd6'; cx.fillRect(fb.x - 1.5 * dpr, ft.y, 3 * dpr, fb.y - ft.y);
@@ -1221,12 +1305,11 @@ const QKComm = (function () {
         // سێبەری تۆپەکان لەسەر زەوی
         for (const b of balls) { const g = P(b.x, 0, b.z); if (g.y < H + 20) { const hgt = b.y; cx.fillStyle = 'rgba(5,15,35,' + clamp(0.35 - hgt * 0.06, 0.05, 0.35) + ')'; cx.beginPath(); cx.ellipse(g.x, g.y, CFG.RB * g.s * (1 + hgt * 0.15), CFG.RB * g.s * 0.3, 0, 0, TAU); cx.fill(); } }
         drawBoard();
-        const ng = netGeom();
-        drawRim(false); drawNet(ng, false);
+        drawRim(false); drawNet3(true);
         const sorted = balls.slice().sort((a, b) => b.z - a.z);
         const after = [];
         for (const b of sorted) { if (b.st !== 'ready' && ballInside(b)) drawBallObj(b); else after.push(b); }
-        drawNet(ng, true); drawRim(true);
+        drawNet3(false); drawRim(true);
         // پارچەکان (پشت تۆپ)
         for (const p of parts) {
             const k = p.t / p.life, q = P(p.x, p.y, p.z);
@@ -1505,14 +1588,14 @@ const QKComm = (function () {
     function frame(ts) {
         requestAnimationFrame(frame);
         const dt = Math.min(0.033, (ts - last) / 1000 || 0.016); last = ts;
-        if (state !== 'lobby') step(dt); else { time += dt; }
+        if (state !== 'lobby' && !window.__sbPause) { let d = dt; if (slow > 0) { slow -= dt; d *= 0.35; } step(d); } else { time += dt; }
         hudT -= dt; if (hudT <= 0) { hudT = 0.1; RACE.tick(); }
         render();
     }
 
     if (location.hostname === '127.0.0.1') window.SB = {
         shoot, state: () => state, score: () => score, streak: () => streak, cur: () => cur, balls: () => balls, hoop, RACE, startBot, startPractice, startMatch,
-        P, step, setState: s => state = s, made: () => made, shots: () => shots, CFG, SHOT, START, vh: () => vh, dpr: () => dpr, F: () => F
+        P, step, render: () => render(), setState: s => state = s, made: () => made, shots: () => shots, CFG, SHOT, START, vh: () => vh, dpr: () => dpr, F: () => F
     };
     resize(); toLobby();
     requestAnimationFrame(frame);
