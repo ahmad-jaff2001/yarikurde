@@ -381,6 +381,9 @@
         .card-halo { border-color: rgba(0, 240, 255, 0.5); box-shadow: 0 8px 25px rgba(0, 240, 255, 0.15); }
         .card-halo .play-arrow { background: #0ea5e9; box-shadow: 0 0 12px #0ea5e9; }
         .card-halo .card-top-icon { color: #00f0ff; }
+        .card-qalash { border-color: rgba(250, 204, 21, 0.55); box-shadow: 0 8px 25px rgba(250, 204, 21, 0.15); }
+        .card-qalash .play-arrow { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; }
+        .card-qalash .card-top-icon { color: #facc15; }
 
         .coming-soon-img-box {
             width: 100%;
@@ -736,6 +739,20 @@
                     </div>
                 </div>
             </div>
+
+            <div class="game-card card-qalash" data-card="qalashken" onclick="openGame('qalashken.html', 'قەڵاشکێن')">
+                <img src="images.png/qalashken.png" alt="قەڵاشکێن" class="bg-img">
+                <div class="card-overlay">
+                    <div class="card-top-icon"><i class="fa-solid fa-dove"></i></div>
+                    <div class="card-footer">
+                        <div>
+                            <div class="game-name">قەڵاشکێن</div>
+                            <div class="game-desc">دێوەکان بڕووخێنە</div>
+                        </div>
+                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <section class="coming-soon-img-box" onclick="showMessage('بەم زووانە یاری نوێ زیاد دەکرێت!')">
@@ -793,7 +810,8 @@
                 fileUrl === 'chess.html' ||
                 fileUrl === 'domino.html' ||
                 fileUrl === 'okay.html' ||
-                fileUrl === 'halo-game.html'
+                fileUrl === 'halo-game.html' ||
+                fileUrl === 'qalashken.html'
             ) {
                 window.location.href = fileUrl;
             } else {
