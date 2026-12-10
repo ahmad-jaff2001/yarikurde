@@ -203,9 +203,9 @@
             toast.id = 'ykSettingsToast';
             toast.style.cssText = `
                 position:fixed; bottom:92px; left:50%; transform:translateX(-50%);
-                background:#ffd000; color:#120900; padding:10px 22px; border-radius:14px;
+                background:#08243D; color:#fff; padding:11px 22px; border-radius:16px;
                 font-weight:900; font-size:13px; z-index:1000005;
-                box-shadow:0 10px 28px rgba(0,0,0,0.75); transition:opacity 0.25s;
+                box-shadow:0 10px 28px rgba(8,36,61,0.35); transition:opacity 0.25s; font-family:Vazirmatn,sans-serif;
             `;
             document.body.appendChild(toast);
         }
@@ -377,131 +377,125 @@
         style.id = 'ykSettingsStyles';
         style.textContent = `
             #ykSettingsOverlay {
-                position: fixed; inset: 0;
-                background: rgba(3, 2, 10, 0.86);
-                z-index: 999990; display: none; align-items: flex-end; justify-content: center;
-                font-family: 'Vazirmatn', sans-serif; color: #ffffff;
+                --sk: #1FA2EB; --sk2: #1288D4; --ink: #08243D; --mute: #6B7C90; --field: #EEF7FD; --line: #EDF3F8;
+                position: fixed; inset: 0; z-index: 999990; display: none; justify-content: center;
+                background: var(--sk); font-family: 'Vazirmatn', sans-serif; color: var(--ink);
                 -webkit-font-smoothing: antialiased;
             }
-            @media (min-width: 520px) {
-                #ykSettingsOverlay { align-items: center; padding: 16px; }
-            }
-            #ykSettingsOverlay.open { display: flex; }
+            #ykSettingsOverlay.open { display: flex; animation: ykSetIn .3s cubic-bezier(.2, 1, .3, 1); }
+            #ykSettingsOverlay * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+            @keyframes ykSetIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 
             .yk-set-sheet {
-                width: 100%; max-width: 460px; max-height: 90dvh;
-                background: #0d091f;
-                border-top: 2px solid #ffb800;
-                border-radius: 28px 28px 0 0;
+                position: relative; width: 100%; max-width: 560px; height: 100%;
                 display: flex; flex-direction: column; overflow: hidden;
-                box-shadow: 0 -15px 50px rgba(0, 0, 0, 0.95);
-                animation: ykSheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+                background: radial-gradient(110% 40% at 50% 0%, #5CCBFA 0%, rgba(92, 203, 250, 0) 70%), var(--sk);
             }
-            @media (min-width: 520px) {
-                .yk-set-sheet { border: 2px solid #ffb800; border-radius: 26px; }
-            }
-            @keyframes ykSheetUp {
-                from { transform: translateY(40px); opacity: 0; }
-                to { transform: translateY(0); opacity: 1; }
-            }
+            .yk-set-sheet::before, .yk-set-sheet::after { content: ''; position: absolute; border-radius: 999px; background: #fff; pointer-events: none; }
+            .yk-set-sheet::before { width: 130px; height: 34px; top: calc(env(safe-area-inset-top, 0px) + 96px); left: -34px; opacity: .45; box-shadow: 52px -18px 0 4px #fff; }
+            .yk-set-sheet::after { width: 90px; height: 26px; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 6%; opacity: .3; box-shadow: 34px -12px 0 2px #fff; }
 
             .yk-set-header {
-                display: flex; align-items: center; justify-content: space-between;
-                padding: 18px 20px 14px;
-                background: linear-gradient(180deg, #191238 0%, #0d091f 100%);
-                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-                flex-shrink: 0;
+                position: relative; z-index: 2; flex-shrink: 0;
+                display: flex; align-items: center; gap: 12px;
+                padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 10px;
             }
-            .yk-set-title { font-size: 19px; font-weight: 900; color: #ffffff; letter-spacing: -0.2px; }
-            .yk-set-subtitle { font-size: 11.5px; color: #94a3b8; margin-top: 2px; font-weight: 600; }
             .yk-set-close {
-                width: 36px; height: 36px; border-radius: 50%;
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                background: #1c153d; color: #ffffff;
-                font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+                width: 44px; height: 44px; border-radius: 50%; border: 0; flex-shrink: 0;
+                background: #fff; color: var(--sk); font-size: 18px; cursor: pointer;
+                display: flex; align-items: center; justify-content: center;
+                box-shadow: 0 4px 0 rgba(8, 36, 61, .18);
             }
+            .yk-set-close:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(8, 36, 61, .18); }
+            .yk-set-title { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(8, 36, 61, .22); line-height: 1.3; }
+            .yk-set-subtitle { font-size: 12px; color: rgba(255, 255, 255, .88); font-weight: 700; }
 
             .yk-set-body {
-                padding: 14px 18px 28px; overflow-y: auto; flex: 1;
+                position: relative; z-index: 1; flex: 1; overflow-y: auto; overscroll-behavior: contain;
+                padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
                 display: flex; flex-direction: column; gap: 18px;
-                -webkit-overflow-scrolling: touch;
+                -webkit-overflow-scrolling: touch; scrollbar-width: none;
             }
-            .yk-set-body::-webkit-scrollbar { width: 4px; }
-            .yk-set-body::-webkit-scrollbar-thumb { background: rgba(255, 184, 0, 0.4); border-radius: 8px; }
+            .yk-set-body::-webkit-scrollbar { display: none; }
+            .yk-set-body > * { flex-shrink: 0; }
 
-            .yk-sec-label {
-                font-size: 11px; font-weight: 900; color: #fbbf24;
-                letter-spacing: 0.6px; margin-bottom: 8px; padding: 0 4px;
+            .yk-me {
+                display: flex; align-items: center; gap: 14px; padding: 16px;
+                background: #fff; border-radius: 24px; box-shadow: 0 6px 0 rgba(8, 36, 61, .14);
             }
+            .yk-me-av { position: relative; width: 66px; height: 66px; flex-shrink: 0; border-radius: 50%; padding: 3px; background: linear-gradient(180deg, #5CCBFA, var(--sk2)); }
+            .yk-me-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; border: 3px solid #fff; background: var(--ink); }
+            .yk-me-st { position: absolute; bottom: -2px; left: -2px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; }
+            .yk-me-mid { flex: 1; min-width: 0; }
+            .yk-me-nm { font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .yk-me-em { font-size: 12px; font-weight: 600; color: var(--mute); direction: ltr; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+            .yk-me-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+            .yk-tag { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 11.5px; font-weight: 900; border: 0; cursor: default; font-family: inherit; }
+            .yk-tag.id { background: var(--ink); color: #fff; cursor: pointer; direction: ltr; }
+            .yk-tag.id i { opacity: .75; }
+            .yk-tag.id:active { transform: scale(.95); }
+            .yk-tag.ok { background: #E8F7EE; color: #15803D; }
+            .yk-tag.warn { background: #FFF4DB; color: #B45309; }
+            .yk-tag.bad { background: #FFF0F2; color: #E11D48; }
 
-            .yk-group-card {
-                background: #151030;
-                border: 1px solid rgba(255, 255, 255, 0.09);
-                border-radius: 20px; overflow: hidden;
-            }
+            .yk-sec-label { font-size: 13.5px; font-weight: 900; color: #fff; margin: 0 6px 8px; text-shadow: 0 2px 0 rgba(8, 36, 61, .15); }
 
-            .yk-lang-seg {
-                display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px;
-            }
+            .yk-group-card { background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 6px 0 rgba(8, 36, 61, .14); }
+
+            .yk-lang-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; }
             .yk-lang-pill {
-                padding: 12px 6px; border-radius: 14px;
-                border: 1.5px solid rgba(255, 255, 255, 0.1);
-                background: #0d091f; color: #cbd5e1;
-                font-size: 13px; font-weight: 800; cursor: pointer; text-align: center;
-                transition: all 0.2s;
+                height: 62px; border-radius: 17px; border: 0; background: var(--field); color: var(--ink);
+                font: 900 14px 'Vazirmatn', sans-serif; cursor: pointer; line-height: 1.35;
+                transition: background .2s, color .2s;
             }
-            .yk-lang-pill.active {
-                background: linear-gradient(135deg, #ffd000 0%, #ff8c00 100%);
-                border-color: #ffe680; color: #140a00; font-weight: 900;
-                box-shadow: 0 4px 16px rgba(255, 184, 0, 0.35);
-            }
+            .yk-lang-pill span { color: var(--mute); }
+            .yk-lang-pill.active { background: linear-gradient(180deg, #3DB4F2, var(--sk)); color: #fff; box-shadow: 0 4px 0 #0B6FAE; }
+            .yk-lang-pill.active span { color: rgba(255, 255, 255, .9); }
+            .yk-lang-pill:active { transform: translateY(2px); }
 
-            .yk-row {
-                display: flex; align-items: center; justify-content: space-between; gap: 12px;
-                padding: 13px 15px;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            }
-            .yk-row:last-child { border-bottom: none; }
+            .yk-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; min-height: 66px; }
+            .yk-row + .yk-row::before, .yk-btn-row::before { content: ''; position: absolute; top: 0; left: 14px; right: 64px; height: 1.5px; background: var(--line); }
+            [dir="ltr"] .yk-row + .yk-row::before, [dir="ltr"] .yk-btn-row::before { left: 64px; right: 14px; }
             .yk-row-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-            .yk-ico-badge {
-                width: 36px; height: 36px; border-radius: 11px;
-                display: flex; align-items: center; justify-content: center;
-                font-size: 15px; color: #fff; flex-shrink: 0;
-            }
-            .yk-row-title { font-size: 13.5px; font-weight: 800; color: #f8fafc; }
-            .yk-row-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+            .yk-ico-badge { width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); }
+            .yk-row-title { font-size: 14.5px; font-weight: 900; color: var(--ink); }
+            .yk-row-sub { font-size: 12px; font-weight: 600; color: var(--mute); margin-top: 1px; line-height: 1.5; }
 
-            .yk-switch {
-                width: 48px; height: 26px; border-radius: 20px;
-                background: #2b234d; position: relative; cursor: pointer;
-                transition: background 0.25s; flex-shrink: 0;
-            }
-            .yk-switch.on { background: #10b981; }
-            .yk-switch::after {
-                content: ''; position: absolute; top: 3px; left: 3px;
-                width: 20px; height: 20px; border-radius: 50%; background: #ffffff;
-                box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-                transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-            }
+            .yk-switch { width: 52px; height: 30px; border-radius: 15px; background: #DCE6EE; position: relative; cursor: pointer; transition: background .25s; flex-shrink: 0; }
+            .yk-switch.on { background: var(--sk); }
+            .yk-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(8, 36, 61, .25); transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
             .yk-switch.on::after { transform: translateX(22px); }
 
             .yk-btn-row {
-                width: 100%; padding: 13px 15px; background: transparent; border: none;
-                border-top: 1px solid rgba(255, 255, 255, 0.06);
-                color: #ffd000; font-size: 13px; font-weight: 900;
-                display: flex; align-items: center; justify-content: space-between;
-                cursor: pointer; text-align: inherit;
+                position: relative; width: 100%; min-height: 58px; padding: 12px 14px; background: transparent; border: 0;
+                color: var(--ink); font: 900 14px 'Vazirmatn', sans-serif;
+                display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; text-align: inherit;
             }
-            .yk-btn-row:active { background: rgba(255, 255, 255, 0.04); }
+            .yk-btn-row > span { display: flex; align-items: center; gap: 12px; }
+            .yk-btn-row > span i { width: 40px; height: 40px; border-radius: 13px; background: var(--field); color: var(--sk); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+            .yk-btn-row > i { color: #A9BCCC; font-size: 13px; }
+            .yk-btn-row:active { background: var(--field); }
+
+            .yk-sup { padding: 12px; }
+            .yk-sup textarea { width: 100%; min-height: 84px; background: var(--field); border: 2px solid transparent; border-radius: 16px; padding: 12px 14px; color: var(--ink); font: 600 14px/1.7 'Vazirmatn', sans-serif; outline: none; resize: none; margin-bottom: 10px; transition: border-color .2s, background .2s; }
+            .yk-sup textarea::placeholder { color: #93A6B8; }
+            .yk-sup textarea:focus { border-color: var(--sk); background: #fff; }
+            .yk-sup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .yk-sup-btns button { min-height: 48px; padding: 6px 8px; line-height: 1.4; border-radius: 15px; border: 0; font: 900 13.5px 'Vazirmatn', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+            .yk-sup-btns .go { color: #fff; background: linear-gradient(180deg, #3DB4F2, var(--sk)); box-shadow: 0 4px 0 #0B6FAE; }
+            .yk-sup-btns .alt { color: var(--ink); background: var(--field); box-shadow: 0 4px 0 #D3E6F3; }
+            .yk-sup-btns button:active { transform: translateY(3px); box-shadow: none; }
 
             .yk-logout-btn {
-                width: 100%; padding: 14px; border-radius: 18px;
-                background: rgba(239, 68, 68, 0.14);
-                border: 1.5px solid rgba(239, 68, 68, 0.55);
-                color: #fca5a5; font-size: 14px; font-weight: 900;
-                cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+                width: 100%; height: 56px; border-radius: 20px; border: 0; background: #fff; color: #E11D48;
+                font: 900 15px 'Vazirmatn', sans-serif; cursor: pointer;
+                display: flex; align-items: center; justify-content: center; gap: 9px;
+                box-shadow: 0 5px 0 rgba(8, 36, 61, .14);
             }
-            .yk-logout-btn:active { background: rgba(239, 68, 68, 0.25); }
+            .yk-logout-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(8, 36, 61, .14); }
+            .yk-set-foot { text-align: center; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .8); margin-top: -4px; }
+            .yk-set-foot i { margin: 0 4px; }
+            @media (prefers-reduced-motion: reduce) { #ykSettingsOverlay.open { animation: none; } }
         `;
         document.head.appendChild(style);
     }
@@ -519,192 +513,121 @@
         const email = (user && user.email) ? user.email : '---';
         const isVerified = user && user.emailVerified;
 
+        const L = (k) => String(t(k)).replace(/\s*\([A-Z ]+\)\s*$/, '');
+        const chev = `<i class="fa-solid fa-chevron-${sheetDir === 'rtl' ? 'left' : 'right'}"></i>`;
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const myName = localStorage.getItem('yk_player_name') || (user && user.displayName) || 'یاریزان';
+        const myAv = localStorage.getItem('yk_player_avatar') || (user && user.photoURL) || 'images.png/controller.png';
+        const sw = (on, js) => `<div class="yk-switch ${on ? 'on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" onclick="${js}"></div>`;
+        const row = (bg, ic, title, sub, right) => `
+                            <div class="yk-row">
+                                <div class="yk-row-left">
+                                    <div class="yk-ico-badge" style="background:${bg};"><i class="fa-solid ${ic}"></i></div>
+                                    <div><div class="yk-row-title">${title}</div><div class="yk-row-sub">${sub}</div></div>
+                                </div>
+                                ${right}
+                            </div>`;
+
         overlay.innerHTML = `
             <div class="yk-set-sheet" dir="${sheetDir}" onclick="event.stopPropagation()">
                 <div class="yk-set-header">
-                    <div>
+                    <button class="yk-set-close" aria-label="داخستن" onclick="YariSettings.close()"><i class="fa-solid fa-arrow-${sheetDir === 'rtl' ? 'right' : 'left'}"></i></button>
+                    <div style="flex:1;min-width:0">
                         <div class="yk-set-title">${t('settingsTitle')}</div>
                         <div class="yk-set-subtitle">${t('settingsSub')}</div>
                     </div>
-                    <button class="yk-set-close" onclick="YariSettings.close()"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
                 <div class="yk-set-body">
-                    <!-- ١. بەشی زمان -->
-                    <div>
-                        <div class="yk-sec-label">${t('secLang')}</div>
-                        <div class="yk-group-card">
-                            <div class="yk-lang-seg">
-                                <button class="yk-lang-pill ${state.lang === 'sorani' ? 'active' : ''}" onclick="YariSettings.setLang('sorani')">
-                                    کوردی<br><span style="font-size:10.5px; opacity:0.85;">سۆرانی</span>
-                                </button>
-                                <button class="yk-lang-pill ${state.lang === 'badini' ? 'active' : ''}" onclick="YariSettings.setLang('badini')">
-                                    کوردی<br><span style="font-size:10.5px; opacity:0.85;">بادینی</span>
-                                </button>
-                                <button class="yk-lang-pill ${state.lang === 'english' ? 'active' : ''}" onclick="YariSettings.setLang('english')">
-                                    English<br><span style="font-size:10.5px; opacity:0.85;">Global</span>
-                                </button>
+                    <!-- هەژمار -->
+                    <div class="yk-me">
+                        <div class="yk-me-av">
+                            <img src="${esc(myAv)}" onerror="this.src='images.png/controller.png'" alt="">
+                            <span class="yk-me-st" style="background:${isGuest ? '#F59E0B' : '#22C55E'}"><i class="fa-solid ${isGuest ? 'fa-user-clock' : 'fa-check'}"></i></span>
+                        </div>
+                        <div class="yk-me-mid">
+                            <div class="yk-me-nm">${esc(myName)}</div>
+                            <div class="yk-me-em">${esc(email)}</div>
+                            <div class="yk-me-tags">
+                                <button class="yk-tag id" onclick="YariSettings.copyId('${esc(shortId)}')"><i class="fa-regular fa-copy"></i> ID: ${esc(shortId)}</button>
+                                ${isGuest ? `<span class="yk-tag warn"><i class="fa-solid fa-triangle-exclamation"></i> ${t('accStatusGuest')}</span>`
+                                    : (user.email ? `<span class="yk-tag ${isVerified ? 'ok' : 'bad'}"><i class="fa-solid ${isVerified ? 'fa-shield-halved' : 'fa-envelope'}"></i> ${isVerified ? t('verifiedYes') : t('verifiedNo')}</span>` : `<span class="yk-tag ok"><i class="fa-solid fa-shield-halved"></i> ${t('accStatusSecure')}</span>`)}
                             </div>
                         </div>
                     </div>
 
-                    <!-- ٢. بەشی هەژمار و پاراستن -->
+                    <!-- زمان -->
                     <div>
-                        <div class="yk-sec-label">${t('secAccount')}</div>
+                        <div class="yk-sec-label">${L('secLang')}</div>
                         <div class="yk-group-card">
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:${isGuest ? '#d97706' : '#059669'};">
-                                        <i class="fa-solid ${isGuest ? 'fa-user-clock' : 'fa-shield-halved'}"></i>
-                                    </div>
-                                    <div>
-                                        <div class="yk-row-title" style="color:${isGuest ? '#fbbf24' : '#34d399'};">
-                                            ${isGuest ? t('accStatusGuest') : t('accStatusSecure')}
-                                        </div>
-                                        <div class="yk-row-sub">${t('emailLabel')}: <span style="color:#e2e8f0;">${email}</span></div>
-                                    </div>
-                                </div>
-                                ${(!isGuest && user.email) ? `
-                                    <span style="font-size:10.5px; font-weight:900; padding:3px 9px; border-radius:10px; background:${isVerified ? 'rgba(16,185,129,0.2)' : 'rgba(244,63,94,0.2)'}; color:${isVerified ? '#34d399' : '#fb7185'};">
-                                        ${isVerified ? t('verifiedYes') : t('verifiedNo')}
-                                    </span>
-                                ` : ''}
+                            <div class="yk-lang-seg">
+                                <button class="yk-lang-pill ${state.lang === 'sorani' ? 'active' : ''}" onclick="YariSettings.setLang('sorani')">کوردی<br><span style="font-size:11px;">سۆرانی</span></button>
+                                <button class="yk-lang-pill ${state.lang === 'badini' ? 'active' : ''}" onclick="YariSettings.setLang('badini')">کوردی<br><span style="font-size:11px;">بادینی</span></button>
+                                <button class="yk-lang-pill ${state.lang === 'english' ? 'active' : ''}" onclick="YariSettings.setLang('english')">English<br><span style="font-size:11px;">Global</span></button>
                             </div>
+                        </div>
+                    </div>
 
-                            <div class="yk-row" style="cursor:pointer;" onclick="YariSettings.copyId('${shortId}')">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#2563eb;"><i class="fa-solid fa-id-badge"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('idLabel')}</div>
-                                        <div class="yk-row-sub" style="color:#ffd000; font-weight:900; font-size:12.5px;">${shortId}</div>
-                                    </div>
-                                </div>
-                                <i class="fa-regular fa-copy" style="color:#94a3b8;"></i>
-                            </div>
-
+                    <!-- هەژمار و پاراستن -->
+                    <div>
+                        <div class="yk-sec-label">${L('secAccount')}</div>
+                        <div class="yk-group-card">
                             ${isGuest ? `
                                 <button class="yk-btn-row" onclick="YariSettings.close(); if(window.YariAuth) YariAuth.openAuthModal();">
-                                    <span><i class="fa-solid fa-link"></i> ${t('linkAccBtn')}</span>
-                                    <i class="fa-solid fa-chevron-${sheetDir === 'rtl' ? 'left' : 'right'}"></i>
+                                    <span><i class="fa-solid fa-link"></i> ${t('linkAccBtn')}</span>${chev}
                                 </button>
                             ` : `
                                 ${(!isVerified && user.email) ? `
                                     <button class="yk-btn-row" onclick="YariSettings.verifyEmail()">
-                                        <span><i class="fa-solid fa-envelope-circle-check"></i> ${t('verifyEmailBtn')}</span>
-                                        <i class="fa-solid fa-chevron-${sheetDir === 'rtl' ? 'left' : 'right'}"></i>
+                                        <span><i class="fa-solid fa-envelope-circle-check"></i> ${t('verifyEmailBtn')}</span>${chev}
                                     </button>
                                 ` : ''}
                                 <button class="yk-btn-row" onclick="YariSettings.resetPassword()">
-                                    <span><i class="fa-solid fa-key"></i> ${t('changePassBtn')}</span>
-                                    <i class="fa-solid fa-chevron-${sheetDir === 'rtl' ? 'left' : 'right'}"></i>
+                                    <span><i class="fa-solid fa-key"></i> ${L('changePassBtn')}</span>${chev}
                                 </button>
                             `}
                         </div>
                     </div>
 
-                    <!-- ٣. بەشی دەنگ و جووڵە -->
+                    <!-- دەنگ و جووڵە -->
                     <div>
-                        <div class="yk-sec-label">${t('secAudio')}</div>
+                        <div class="yk-sec-label">${L('secAudio')}</div>
                         <div class="yk-group-card">
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#7c3aed;"><i class="fa-solid fa-volume-high"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('sfxLabel')}</div>
-                                        <div class="yk-row-sub">${t('sfxSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.sfx ? 'on' : ''}" onclick="YariSettings.toggleLocal('sfx','yk_sfx_enabled')"></div>
-                            </div>
-
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#db2777;"><i class="fa-solid fa-music"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('bgmLabel')}</div>
-                                        <div class="yk-row-sub">${t('bgmSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.bgm ? 'on' : ''}" onclick="YariSettings.toggleLocal('bgm','yk_bgm_enabled')"></div>
-                            </div>
-
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#ea580c;"><i class="fa-solid fa-mobile-screen-button"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('vibrateLabel')}</div>
-                                        <div class="yk-row-sub">${t('vibrateSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.vibrate ? 'on' : ''}" onclick="YariSettings.toggleLocal('vibrate','yk_vibrate_enabled')"></div>
-                            </div>
-
+                            ${row('#8B5CF6', 'fa-volume-high', t('sfxLabel'), t('sfxSub'), sw(state.sfx, "YariSettings.toggleLocal('sfx','yk_sfx_enabled')"))}
+                            ${row('#EC4899', 'fa-music', t('bgmLabel'), t('bgmSub'), sw(state.bgm, "YariSettings.toggleLocal('bgm','yk_bgm_enabled')"))}
+                            ${row('#F97316', 'fa-mobile-screen-button', t('vibrateLabel'), t('vibrateSub'), sw(state.vibrate, "YariSettings.toggleLocal('vibrate','yk_vibrate_enabled')"))}
                             <button class="yk-btn-row" onclick="YariSettings.testSound()">
-                                <span><i class="fa-solid fa-bell"></i> ${t('testSoundBtn')}</span>
-                                <i class="fa-solid fa-play"></i>
+                                <span><i class="fa-solid fa-bell"></i> ${t('testSoundBtn')}</span><i class="fa-solid fa-play"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- ٤. بەشی تایبەتمەندی -->
+                    <!-- تایبەتمەندی -->
                     <div>
-                        <div class="yk-sec-label">${t('secPrivacy')}</div>
+                        <div class="yk-sec-label">${L('secPrivacy')}</div>
                         <div class="yk-group-card">
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#0284c7;"><i class="fa-solid fa-user-plus"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('allowFriendsLabel')}</div>
-                                        <div class="yk-row-sub">${t('allowFriendsSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.allowFriends ? 'on' : ''}" onclick="YariSettings.togglePrivacy('allowFriends')"></div>
-                            </div>
-
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#0d9488;"><i class="fa-solid fa-gamepad"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('allowInvitesLabel')}</div>
-                                        <div class="yk-row-sub">${t('allowInvitesSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.allowInvites ? 'on' : ''}" onclick="YariSettings.togglePrivacy('allowInvites')"></div>
-                            </div>
-
-                            <div class="yk-row">
-                                <div class="yk-row-left">
-                                    <div class="yk-ico-badge" style="background:#4f46e5;"><i class="fa-solid fa-eye-slash"></i></div>
-                                    <div>
-                                        <div class="yk-row-title">${t('stealthModeLabel')}</div>
-                                        <div class="yk-row-sub">${t('stealthModeSub')}</div>
-                                    </div>
-                                </div>
-                                <div class="yk-switch ${state.stealthMode ? 'on' : ''}" onclick="YariSettings.togglePrivacy('stealthMode')"></div>
-                            </div>
+                            ${row('#1FA2EB', 'fa-user-plus', t('allowFriendsLabel'), t('allowFriendsSub'), sw(state.allowFriends, "YariSettings.togglePrivacy('allowFriends')"))}
+                            ${row('#14B8A6', 'fa-gamepad', t('allowInvitesLabel'), t('allowInvitesSub'), sw(state.allowInvites, "YariSettings.togglePrivacy('allowInvites')"))}
+                            ${row('#08243D', 'fa-eye-slash', t('stealthModeLabel'), t('stealthModeSub'), sw(state.stealthMode, "YariSettings.togglePrivacy('stealthMode')"))}
                         </div>
                     </div>
 
-                    <!-- ٥. پشتگیری و خاوێنکردنەوە -->
+                    <!-- پشتگیری -->
                     <div>
-                        <div class="yk-sec-label">${t('secSupport')}</div>
-                        <div class="yk-group-card" style="padding:14px;">
-                            <textarea id="ykSupportInput" rows="2" placeholder="${t('supportPlaceholder')}" style="width:100%; background:#0d091f; border:1px solid rgba(255,255,255,0.14); border-radius:14px; padding:11px; color:#fff; font-size:12.5px; outline:none; resize:none; margin-bottom:10px;"></textarea>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                                <button onclick="YariSettings.sendSupport()" style="padding:11px; border-radius:13px; border:none; background:linear-gradient(135deg,#ffd000,#ff8800); color:#140a00; font-weight:900; font-size:12.5px; cursor:pointer;">
-                                    <i class="fa-solid fa-paper-plane"></i> ${t('sendSupportBtn')}
-                                </button>
-                                <button onclick="window.location.reload(true)" style="padding:11px; border-radius:13px; border:1px solid rgba(255,255,255,0.16); background:#1c153d; color:#e2e8f0; font-weight:800; font-size:12px; cursor:pointer;">
-                                    <i class="fa-solid fa-broom"></i> ${t('clearCacheBtn')}
-                                </button>
+                        <div class="yk-sec-label">${L('secSupport')}</div>
+                        <div class="yk-group-card yk-sup">
+                            <textarea id="ykSupportInput" rows="3" placeholder="${t('supportPlaceholder')}"></textarea>
+                            <div class="yk-sup-btns">
+                                <button class="go" onclick="YariSettings.sendSupport()"><i class="fa-solid fa-paper-plane"></i> ${t('sendSupportBtn')}</button>
+                                <button class="alt" onclick="window.location.reload(true)"><i class="fa-solid fa-broom"></i> ${t('clearCacheBtn')}</button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ٦. دەرچوون -->
                     <button class="yk-logout-btn" onclick="YariSettings.logout()">
                         <i class="fa-solid fa-right-from-bracket"></i> ${t('logoutBtn')}
                     </button>
+                    <div class="yk-set-foot"><i class="fa-solid fa-crown"></i>یاری کوردی</div>
                 </div>
             </div>
         `;
