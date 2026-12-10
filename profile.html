@@ -304,7 +304,7 @@ button{font-family:inherit}
         live('wallet/gold', v => { D.gold = Number(v) || 0; ach(); });
         const fr = db.ref('friends/' + u), fcb = s => { D.friends = s.numChildren ? s.numChildren() : Object.keys(s.val() || {}).length; stats(); ach(); };
         fr.on('value', fcb); offs.push(() => fr.off('value', fcb));
-        ['shirinkhor', 'gol', 'halo'].forEach(g => db.ref('leaderboard/' + g + '/' + u + '/score').once('value').then(s => { D.lb[g] = Number(s.val()) || 0; recs(); ach(); }).catch(() => { }));
+        ['shirinkhor', 'dama', 'halo'].forEach(g => db.ref('leaderboard/' + g + '/' + u + '/score').once('value').then(s => { D.lb[g] = Number(s.val()) || 0; recs(); ach(); }).catch(() => { }));
         if (!self) {
             const on = db.ref('onlinePlayers/' + u), ocb = s => { online = !!s.val(); $('onDot').style.display = online ? 'block' : 'none'; };
             on.on('value', ocb); offs.push(() => on.off('value', ocb));
@@ -402,7 +402,7 @@ button{font-family:inherit}
         { k: 'gifts', n: 'خۆشەویست', ic: 'fa-gift', u: 'دیاری', d: 'دیاری لە یاریزانانی تر وەربگرە', t: [1, 10, 50, 200, 1000], v: () => D.gifts },
         { k: 'stories', n: 'چیرۆکبێژ', ic: 'fa-circle-play', u: 'ستۆری', d: 'ستۆری بڵاو بکەرەوە', t: [1, 10, 50, 150, 365], v: () => D.stories },
         { k: 'shirin', n: 'شیرینخۆر', ic: 'fa-worm', u: 'خاڵ', d: 'لە یاریی شیرینخۆر خاڵ کۆبکەرەوە', t: [300, 1000, 2500, 5000, 10000], v: () => D.lb.shirinkhor || 0 },
-        { k: 'gol', n: 'گۆڵچی', ic: 'fa-futbol', u: 'گۆڵ', d: 'لە یەک یاریی گۆڵ! دا گۆڵ بکە', t: [1, 3, 5, 7, 10], v: () => D.lb.gol || 0 },
+        { k: 'dama', n: 'دامەباز', ic: 'fa-chess-board', u: 'بردنەوە', d: 'لە یاریی دامەی ئۆنلاین ببەوە', t: [1, 5, 20, 50, 100], v: () => D.lb.dama || 0 },
         { k: 'rich', n: 'دەوڵەمەند', ic: 'fa-coins', u: 'ئاڵتوون', d: 'ئاڵتوون کۆبکەرەوە', t: [10000, 50000, 100000, 500000, 1000000], v: () => D.gold },
         { k: 'collect', n: 'کۆکەرەوە', ic: 'fa-gem', u: 'شت', d: 'شت لە بازاڕ بکڕە', t: [1, 5, 10, 25, 50], v: () => D.owned },
         { k: 'halo', n: 'پاڵەوانی هالۆ', ic: 'fa-crosshairs', u: 'خاڵ', d: 'لە یاریی هالۆ خاڵ کۆبکەرەوە', t: [50, 200, 500, 1000, 2500], v: () => D.lb.halo || 0 },
@@ -432,7 +432,7 @@ button{font-family:inherit}
 
     /* ---------- ڕیکۆرد و دیاری ---------- */
     function recs() {
-        const G = [['shirinkhor', 'شیرینخۆر', 'fa-worm', 'linear-gradient(135deg,#f472b6,#be185d)', 'خاڵ'], ['gol', 'گۆڵ!', 'fa-futbol', 'linear-gradient(135deg,#4ade80,#15803d)', 'گۆڵ'], ['halo', 'هالۆ', 'fa-crosshairs', 'linear-gradient(135deg,#60a5fa,#1d4ed8)', 'خاڵ']];
+        const G = [['shirinkhor', 'شیرینخۆر', 'fa-worm', 'linear-gradient(135deg,#f472b6,#be185d)', 'خاڵ'], ['dama', 'دامە', 'fa-chess-board', 'linear-gradient(135deg,#a78bfa,#5b21b6)', 'بردنەوە'], ['halo', 'هالۆ', 'fa-crosshairs', 'linear-gradient(135deg,#60a5fa,#1d4ed8)', 'خاڵ']];
         $('recs').innerHTML = G.map(g => `<div class="rec"><div class="ic" style="background:${g[3]}"><i class="fa-solid ${g[2]}"></i></div><b>${D.lb[g[0]] ? fmt(D.lb[g[0]]) : '—'}</b><span>${g[1]}</span></div>`).join('');
     }
     const pend = new Set();
