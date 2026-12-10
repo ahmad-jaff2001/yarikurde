@@ -301,6 +301,7 @@ body.land .info { left: calc(var(--sl) + 60px); transform: none; }
 .toast.show { transform: translate(-50%, -50%); }
 .banner { top: 44%; font-family: 'Marhey', 'Vazirmatn', sans-serif; font-weight: 700; font-size: clamp(40px, 12vw, 74px); z-index: 4; }
 .banner.red { color: #ff8193; text-shadow: 0 4px 0 #5a0f24, 0 10px 30px rgba(0, 0, 0, .5); }
+.banner.small { font-size: clamp(26px, 7.5vw, 46px); }
 .banner.king { font-size: clamp(54px, 17vw, 110px); color: #ffd23a; text-shadow: 0 3px 0 #1b1250, 3px 0 0 #1b1250, -3px 0 0 #1b1250, 0 -3px 0 #1b1250, 0 7px 0 #c05f00, 0 12px 0 #6a2a00, 0 0 50px rgba(255, 200, 40, .9); }
 .combo { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(.5); font-family: 'Marhey', 'Vazirmatn', sans-serif; font-size: clamp(34px, 10vw, 60px); color: #fff; opacity: 0; pointer-events: none; white-space: nowrap; z-index: 4;
   text-shadow: 0 3px 0 #9f1239, 0 6px 0 #4c0519, 0 0 30px rgba(255, 60, 100, .8); }
@@ -1201,6 +1202,132 @@ const QKComm = (function () {
         return (crownCache[S] = c);
     }
 
+    /* =====================================================================
+       پارچەی سێ ڕەهەندیی نوێ — دامەی کلاسیک: لێواری بەرز، هێڵی هەڵکەندراو، بریقەی شووشە
+       هەر پارچەیەک ڕێک بە قەبارەی پیکسڵی شاشە دروست دەکرێت و بێ گەورەکردنەوە دادەنرێت
+       ===================================================================== */
+    // f = ڕووی سەرەوە (ڕووناک ← تاریک) ، s = لاتەنیشت (چەپ ← ڕاست) ، gd/gl = هێڵی هەڵکەندراو ، inl = نەخشی ناوەڕاست
+    const PAL = {
+        gold:    { f: ['#fff7d1', '#ffd84d', '#e9a312', '#8f5600'], s: ['#4f2e00', '#c98a0a', '#ffe07a', '#d39410', '#5a3400'], gd: 'rgba(110,58,0,.8)', gl: 'rgba(255,250,220,.95)', inl: ['#c98a0a', '#6a3d00'], em: 'sun', cr: 'ivory', ln: '#3d2300' },
+        pearl:   { f: ['#ffffff', '#f6f3ff', '#ddd6f3', '#9890c4'], s: ['#544d86', '#bdb4e4', '#ffffff', '#d6cff0', '#4f4880'], gd: 'rgba(88,78,150,.6)', gl: 'rgba(255,255,255,1)', inl: ['#f5c535', '#8a5a00'], em: 'sun', cr: 'gold', ln: '#3a3366' },
+        ruby:    { f: ['#ffd0d8', '#ff4f6e', '#cf0f3a', '#6e0820'], s: ['#2e0009', '#a30d30', '#ff7a90', '#c8143c', '#2a0008'], gd: 'rgba(60,0,14,.75)', gl: 'rgba(255,215,225,.85)', inl: ['#ff8fa3', '#7a0a24'], em: 'gem', cr: 'gold', ln: '#2a0008' },
+        emerald: { f: ['#d4ffe8', '#3ee08f', '#0ea56f', '#03583a'], s: ['#01200f', '#05774f', '#7cf0b4', '#0ea56f', '#011a0c'], gd: 'rgba(0,45,25,.75)', gl: 'rgba(215,255,235,.85)', inl: ['#7cf0b4', '#035a3a'], em: 'gem', cr: 'gold', ln: '#01200f' },
+        fire:    { f: ['#5a2410', '#2e0f05', '#1a0703', '#080100'], s: ['#0a0200', '#3a1206', '#ff7a1a', '#4a1606', '#080100'], gd: 'rgba(0,0,0,.8)', gl: 'rgba(255,140,40,.95)', inl: ['#ffb347', '#ff5a00'], em: 'flame', cr: 'gold', ln: '#000000' },
+        ice:     { f: ['#ffffff', '#e2f7ff', '#9fd7f4', '#3f8cc0'], s: ['#163f63', '#6fb8e2', '#f0fcff', '#a5def7', '#173f63'], gd: 'rgba(25,85,135,.6)', gl: 'rgba(255,255,255,1)', inl: ['#ffffff', '#2a6fa3'], em: 'snow', cr: 'ivory', ln: '#123352' },
+        sun:     { f: ['#fff6cc', '#ffc93c', '#f2840c', '#9a3a08'], s: ['#4f1604', '#d9590b', '#ffd36b', '#f08a0c', '#4f1604'], gd: 'rgba(110,35,0,.75)', gl: 'rgba(255,248,210,.95)', inl: ['#fff1a8', '#a8400a'], em: 'sun', cr: 'ivory', ln: '#3d1003' },
+        moon:    { f: ['#f2f4ff', '#bcc3f6', '#7580cc', '#2f3577'], s: ['#10132f', '#4a528f', '#cfd5ff', '#7580cc', '#10132f'], gd: 'rgba(20,24,70,.65)', gl: 'rgba(255,255,255,.95)', inl: ['#ffffff', '#2f3577'], em: 'moon', cr: 'gold', ln: '#0d1030' }
+    };
+    function faceDraw(g, mat, king, r) {
+        const P = PAL[mat], w = Math.max(1, r * 0.032);
+        // ١) ڕووی سەرەوە: ڕووناکی لە سەرەوەی چەپەوە
+        let rg = g.createRadialGradient(-r * 0.34, -r * 0.42, r * 0.04, 0, 0, r);
+        rg.addColorStop(0, P.f[0]); rg.addColorStop(0.38, P.f[1]); rg.addColorStop(0.78, P.f[2]); rg.addColorStop(1, P.f[3]);
+        g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = rg; g.fill();
+        // ٢) لێواری بەرز (خڕ): ڕووناک لە سەرەوە، تاریک لە خوارەوە
+        let lg = g.createLinearGradient(-r * 0.75, -r * 0.75, r * 0.75, r * 0.75);
+        lg.addColorStop(0, 'rgba(255,255,255,.7)'); lg.addColorStop(0.42, 'rgba(255,255,255,0)'); lg.addColorStop(0.58, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.42)');
+        g.beginPath(); g.arc(0, 0, r * 0.97, 0, TAU); g.arc(0, 0, r * 0.79, 0, TAU, true); g.fillStyle = lg; g.fill('evenodd');
+        // ٣) ناوەڕاستی چاڵ (پێچەوانەی ڕووناکی)
+        lg = g.createLinearGradient(-r * 0.79, -r * 0.79, r * 0.79, r * 0.79);
+        lg.addColorStop(0, 'rgba(0,0,0,.2)'); lg.addColorStop(0.5, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(255,255,255,.22)');
+        g.beginPath(); g.arc(0, 0, r * 0.79, 0, TAU); g.fillStyle = lg; g.fill();
+        // ٤) هێڵی هەڵکەندراو: تاریک + ڕووناکی لە خوار-ڕاستەوە
+        const groove = rr => {
+            g.beginPath(); g.arc(w * 0.75, w * 0.75, rr, 0, TAU); g.lineWidth = w * 0.85; g.strokeStyle = P.gl; g.stroke();
+            g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.lineWidth = w; g.strokeStyle = P.gd; g.stroke();
+        };
+        groove(r * 0.79);
+        if (!king) { groove(r * 0.6); groove(r * 0.43); }
+        // ٥) نەخشی ناوەڕاست
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        const inlay = (path, a) => {     // پڕکردنەوە + هێڵی دەرەوە + ڕووناکی
+            g.save(); g.translate(w * 0.6, w * 0.6); path(); g.fillStyle = P.gl; g.globalAlpha = 0.7; g.fill(); g.restore();
+            path(); const ig = g.createLinearGradient(-a, -a, a, a); ig.addColorStop(0, shade(P.inl[0], 0.35)); ig.addColorStop(0.55, P.inl[0]); ig.addColorStop(1, shade(P.inl[0], -0.25));
+            g.fillStyle = ig; g.fill(); g.lineWidth = w * 0.9; g.strokeStyle = P.inl[1]; g.stroke();
+        };
+        if (king) {
+            const sc = r * 0.5, gold = P.cr === 'gold';
+            g.save(); g.translate(0, r * 0.03);
+            g.save(); g.translate(w, w * 1.2); crownPath(g, sc); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill(); g.restore();
+            crownPath(g, sc);
+            const cg = g.createLinearGradient(0, -sc, 0, sc);
+            if (gold) { cg.addColorStop(0, '#fff7c2'); cg.addColorStop(0.45, '#ffd23a'); cg.addColorStop(1, '#c47a00'); }
+            else { cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.5, '#f7f1e3'); cg.addColorStop(1, '#cfc4ad'); }
+            g.fillStyle = cg; g.fill(); g.lineWidth = Math.max(1.5, r * 0.06); g.strokeStyle = P.ln; g.stroke();
+            [[-sc * 0.5, sc * 0.3, '#e11d48'], [0, sc * 0.3, '#22c3ee'], [sc * 0.5, sc * 0.3, '#e11d48']].forEach(([x, y, col]) => { g.beginPath(); g.arc(x, y, sc * 0.13, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = Math.max(0.8, r * 0.02); g.strokeStyle = P.ln; g.stroke(); g.beginPath(); g.arc(x - sc * 0.04, y - sc * 0.04, sc * 0.045, 0, TAU); g.fillStyle = '#fff'; g.fill(); });
+            [[-sc * 1.05, -sc * 0.45], [0, -sc * 0.8], [sc * 1.05, -sc * 0.45]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, sc * 0.12, 0, TAU); g.fillStyle = gold ? '#fff3b0' : '#ffffff'; g.fill(); g.lineWidth = Math.max(0.8, r * 0.02); g.strokeStyle = P.ln; g.stroke(); });
+            g.restore();
+        } else if (P.em === 'sun') {
+            const a = r * 0.33;
+            inlay(() => sunPath(g, a * 0.42, a, 12, -Math.PI / 2), a);
+        } else if (P.em === 'gem') {
+            const a = r * 0.36, n = 8;
+            for (let i = 0; i < n; i++) {
+                const a0 = i / n * TAU + Math.PI / 8, a1 = (i + 1) / n * TAU + Math.PI / 8, am = (a0 + a1) / 2, lit = Math.cos(am + Math.PI * 0.75);
+                g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a0) * a, Math.sin(a0) * a); g.lineTo(Math.cos(a1) * a, Math.sin(a1) * a); g.closePath();
+                g.fillStyle = lit > 0 ? shade(P.inl[0], lit * 0.55) : shade(P.f[2], lit * 0.5); g.fill();
+            }
+            g.beginPath(); for (let i = 0; i <= n; i++) { const an = i / n * TAU + Math.PI / 8; g.lineTo(Math.cos(an) * a, Math.sin(an) * a); }
+            g.lineWidth = w; g.strokeStyle = P.inl[1]; g.stroke();
+            g.beginPath(); for (let i = 0; i <= n; i++) { const an = i / n * TAU + Math.PI / 8; g.lineTo(Math.cos(an) * a * 0.45, Math.sin(an) * a * 0.45); }
+            g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); g.lineWidth = w * 0.7; g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
+        } else if (P.em === 'snow') {
+            g.save(); g.translate(w * 0.6, w * 0.6); snowPath(g, r * 0.36); g.fillStyle = P.inl[1]; g.globalAlpha = 0.55; g.fill(); g.restore();
+            snowPath(g, r * 0.36); g.fillStyle = '#ffffff'; g.fill();
+        } else if (P.em === 'moon') {
+            const a = r * 0.32;
+            inlay(() => { g.beginPath(); g.arc(0, 0, a, 0, TAU); g.arc(a * 0.45, -a * 0.28, a * 0.82, 0, TAU, true); }, a);
+        } else if (P.em === 'flame') {
+            // ناوکی گەرم و درزی ئاگرین
+            const core = g.createRadialGradient(0, 0, 0, 0, 0, r * 0.58); core.addColorStop(0, 'rgba(255,245,190,1)'); core.addColorStop(0.3, 'rgba(255,160,40,.95)'); core.addColorStop(0.7, 'rgba(255,70,0,.35)'); core.addColorStop(1, 'rgba(255,60,0,0)');
+            g.beginPath(); g.arc(0, 0, r * 0.58, 0, TAU); g.fillStyle = core; g.fill();
+            g.strokeStyle = '#ffb347'; g.lineWidth = w * 1.1;
+            for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2); g.lineTo(Math.cos(a + 0.18) * r * 0.42, Math.sin(a + 0.18) * r * 0.42); g.lineTo(Math.cos(a - 0.05) * r * 0.58, Math.sin(a - 0.05) * r * 0.58); g.stroke(); }
+        }
+        // ٦) بریقەی شووشە (لە ناو ڕووەکەدا)
+        g.save(); g.beginPath(); g.arc(0, 0, r * 0.96, 0, TAU); g.clip();
+        rg = g.createRadialGradient(-r * 0.32, -r * 0.42, 0, -r * 0.32, -r * 0.42, r * 0.62);
+        rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(0.5, 'rgba(255,255,255,.16)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = rg; g.fillRect(-r, -r, r * 2, r * 2);
+        g.restore();
+        // ٧) هێڵی تیژی درەوشانەوە لە لێواری سەرەوەی چەپ
+        g.beginPath(); g.arc(0, 0, r * 0.885, Math.PI * 1.08, Math.PI * 1.42); g.lineWidth = Math.max(1, r * 0.055); g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+        g.beginPath(); g.arc(0, 0, r * 0.885, Math.PI * 1.5, Math.PI * 1.56); g.lineWidth = Math.max(1, r * 0.045); g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke();
+        // ٨) هێڵی دەرەوە بۆ جیاکردنەوە لە تەختە
+        g.beginPath(); g.arc(0, 0, r - w * 0.5, 0, TAU); g.lineWidth = w; g.strokeStyle = rgba(P.ln, 0.55); g.stroke();
+    }
+    function sideDraw(g, mat, r, y0, y1) {       // لاتەنیشتی ستوونی (لە y0 بۆ y1)
+        const P = PAL[mat], w = Math.max(1, r * 0.032);
+        g.beginPath(); g.moveTo(-r, y0); g.lineTo(-r, y1); g.arc(0, y1, r, Math.PI, 0, true); g.lineTo(r, y0); g.closePath();
+        const lg = g.createLinearGradient(-r, 0, r, 0); [0, 0.16, 0.36, 0.72, 1].forEach((t, i) => lg.addColorStop(t, P.s[i]));
+        g.fillStyle = lg; g.fill();
+        const vg = g.createLinearGradient(0, y0, 0, y1 + r); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fill();
+        // هێڵی ڕووناکی ژێر لێوار + هێڵی تاریکی خوارەوە
+        g.beginPath(); g.moveTo(-r + w * 0.5, y0); g.lineTo(-r + w * 0.5, y1); g.arc(0, y1, r - w * 0.5, Math.PI, 0, true); g.lineTo(r - w * 0.5, y0);
+        g.lineWidth = w; g.strokeStyle = rgba(P.ln, 0.7); g.stroke();
+    }
+    // وێنەی تەواوی پارچە: D = تیرەی پیکسڵ ، T = ئەستووریی پیکسڵ
+    const pieceCache = new Map();
+    function pieceSprite(mat, king, D, T) {
+        const key = mat + (king ? 'K' : '') + D + 'x' + T;
+        let c = pieceCache.get(key); if (c) return c;
+        if (pieceCache.size > 160) pieceCache.clear();
+        const r = D / 2, pad = 3, gap = king ? Math.max(1, Math.round(T * 0.14)) : 0, TT = king ? T * 2 + gap : T;
+        c = mk(D + pad * 2, D + TT + pad * 2); const g = c.getContext('2d');
+        c.ox = pad + r; c.oy = pad + r;
+        g.translate(c.ox, c.oy);
+        if (TT > 0) {
+            if (king) {
+                sideDraw(g, mat, r, T + gap, TT);
+                g.beginPath(); g.arc(0, T + gap, r, 0, TAU); g.fillStyle = PAL[mat].f[2]; g.fill();
+                g.beginPath(); g.arc(0, T + gap, r - 0.5, Math.PI * 0.05, Math.PI * 0.95); g.lineWidth = Math.max(1, r * 0.03); g.strokeStyle = rgba(PAL[mat].ln, 0.8); g.stroke();
+            }
+            sideDraw(g, mat, r, 0, T);
+        }
+        faceDraw(g, mat, king, r);
+        pieceCache.set(key, c); return c;
+    }
+
     /* ---------- سێبەر و ڕووناکی ---------- */
     const SHADOW = (() => { const c = mk(128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 18, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,8,.75)'); gr.addColorStop(0.55, 'rgba(0,0,8,.35)'); gr.addColorStop(1, 'rgba(0,0,8,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c; })();
     const glowCache = {};
@@ -1420,6 +1547,14 @@ const QKComm = (function () {
     // وێنەکێشانی تەواوی پارچەیەک لە (x,z) لە بەرزیی h
     function drawPiece(g, mat, king, x, z, h, o) {
         o = o || {}; const a = o.alpha == null ? 1 : o.alpha, k = o.scale || 1, T = PT * k;
+        if (LK) {
+            // کامێرای ڕێک: یەک وێنەی ئامادە بە قەبارەی ڕاستەقینە، لەسەر پیکسڵی تەواو → بێ هیچ تەڵخییەک
+            const b = P(x, h, z), t = P(x, h + T, z), D = Math.max(8, Math.round(PR * 2 * t.s * k)), Ts = Math.max(1, Math.round(b.y - t.y));
+            const spr = pieceSprite(mat, king, D, Ts);
+            const top = king ? P(x, h + T * 2 + 0.012, z) : t;
+            g.globalAlpha = a; g.drawImage(spr, Math.round(top.x - spr.ox), Math.round(top.y - spr.oy)); g.globalAlpha = 1;
+            return;
+        }
         if (king) {
             band(g, pnt(x, h, z, k), pnt(x, h + T, z, k), mat, a);
             band(g, pnt(x, h + T + 0.012, z, k * 0.97), pnt(x, h + T * 2 + 0.012, z, k * 0.97), mat, a);
@@ -1431,6 +1566,12 @@ const QKComm = (function () {
         g.globalAlpha = 1;
     }
     function drawShadow(g, x, z, h, k, a) {
+        if (LK) {
+            const p = P(x + 0.06 + h * 0.3, 0, z + 0.1 + h * 0.35), r = PR * 1.16 * p.s * k * (1 + h * 0.4);
+            g.globalAlpha = a * Math.max(0.2, 1 - h * 0.8); g.drawImage(SHADOW, p.x - r, p.y - r, r * 2, r * 2);
+            if (h < 0.06) { const q = P(x + 0.025, 0, z + 0.05), rr = PR * 1.03 * q.s * k; g.globalAlpha = a * 0.55; g.drawImage(SHADOW, q.x - rr, q.y - rr, rr * 2, rr * 2); }
+            g.globalAlpha = 1; return;
+        }
         const p = P(x + 0.05 + h * 0.25, 0, z + 0.07 + h * 0.3), e = elev(x, 0, z), r = PR * 1.2 * p.s * k * (1 + h * 0.5);
         g.globalAlpha = a * Math.max(0.15, 1 - h * 0.7); g.drawImage(SHADOW, p.x - r, p.y - r * e, r * 2, r * 2 * e); g.globalAlpha = 1;
     }
@@ -1656,12 +1797,12 @@ const QKComm = (function () {
         if (mode === 'demo') return;
         SND.play('king'); SND.vib([30, 40, 30]);
         if (mover === G.my || mode === 'local') { banner('دامە! 👑', 'king', 1600); if (mode !== 'local') save.kings++; }
-        else banner('ڕکابەرەکەت بوو بە دامە', 'red', 1400);
+        else banner('ڕکابەرەکەت بوو بە دامە', 'red small', 1500);
     }
     function comboFx(n, mover) {
         if (mode === 'demo') return;
         const T = ['', '', 'دووانە! 🔥', 'سیانە! ⚡', 'چوارانە! 💥', 'پێنجانە! 😱'];
-        const el = $('combo'); el.textContent = T[Math.min(5, n)] || ('×' + kd(n) + ' 😱'); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+        const el = $('combo'); el.textContent = T[Math.min(5, n)] || ('×' + kd(n) + ' 😱'); el.style.fontSize = ''; fitText(el); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
         if (mover === G.my || mode === 'local') confetti(16 + n * 8);
     }
     function afterMove() {
@@ -1948,11 +2089,10 @@ const QKComm = (function () {
         cx.restore();
         drawRings(cx);
         for (const o of list) drawShadow(cx, o.x, o.z, o.h, o.k, 0.9);
-        for (const o of list) { const M = MATS[matOf(o.p.v)]; if (M.gem || M.lava || Math.abs(o.p.v) === 2) glowAt(cx, o.x, o.z, Math.abs(o.p.v) === 2 ? 0.95 : 0.7, M.glow, Math.abs(o.p.v) === 2 ? 0.32 + 0.14 * Math.sin(T * 3 + o.x) : 0.32); }
+        for (const o of list) { const M = MATS[matOf(o.p.v)]; if (Math.abs(o.p.v) === 2) glowAt(cx, o.x, o.z, 0.85, M.glow, 0.16 + 0.08 * Math.sin(T * 3 + o.x)); }
         for (const o of list) {
             const king = Math.abs(o.p.v) === 2;
             drawPiece(cx, matOf(o.p.v), king, o.x, o.z, o.h, { scale: o.k });
-            if (king) { const q = P(o.x, o.h + PT * 2 + 0.2 + 0.05 * Math.sin(T * 3 + o.x * 2), o.z), r = 0.24 * q.s * o.k; cx.drawImage(crownSprite(r * 2), q.x - r, q.y - r * 1.1, r * 2, r * 2); }
         }
         // پارچەی تارمایی لە کۆتایی ڕێگای هەڵبژێردراو
         if (mt && G.sel >= 0 && G.path.length > 1) { const [x, z] = sqXZ(G.path[G.path.length - 1]); drawPiece(cx, matOf(G.b[G.sel]), Math.abs(G.b[G.sel]) === 2, x, z, 0.05, { alpha: 0.45 }); }
@@ -1961,8 +2101,13 @@ const QKComm = (function () {
     }
 
     /* ---------- ڕووکار ---------- */
+    // نووسین هەرگیز لە شاشە دەرناچێت: ئەگەر پان بوو بچووک دەکرێتەوە
+    function fitText(el) {
+        const max = window.innerWidth * 0.92; let fs = parseFloat(getComputedStyle(el).fontSize) || 40, n = 0;
+        while (el.offsetWidth > max && fs > 18 && n++ < 20) { fs *= 0.9; el.style.fontSize = fs + 'px'; }
+    }
     function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms || 2200); }
-    function banner(t, kind, ms) { const el = $('banner'); el.textContent = t; el.className = 'banner ' + (kind || ''); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms || 1700); }
+    function banner(t, kind, ms) { const el = $('banner'); el.textContent = t; el.className = 'banner ' + (kind || ''); el.style.fontSize = ''; fitText(el); void el.offsetWidth; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms || 1700); }
     function showEmo(mine, e) {
         const panel = $(mine ? 'pMe' : 'pOp').querySelector('.av').getBoundingClientRect();
         const el = document.createElement('div'); el.className = 'emof'; el.textContent = e; el.style.left = (panel.left + panel.width / 2) + 'px'; el.style.top = (mine ? panel.top - 20 : panel.bottom + 30) + 'px';
@@ -1979,7 +2124,7 @@ const QKComm = (function () {
         // ئایکۆنی پارچەی خوراو: پارچەی ڕکابەر لای من ، پارچەی من لای ڕکابەر
         const mineMat = matOf(G.my), oppMat = matOf(-G.my);
         const d = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), S = Math.round(26 * d);
-        [[$('meCapC'), mode === 'local' ? matOf(-1) : oppMat], [$('opCapC'), mode === 'local' ? matOf(1) : mineMat]].forEach(([c, mat]) => { c.width = c.height = S; const g = c.getContext('2d'); g.clearRect(0, 0, S, S); g.drawImage(topSprite(mat, false, S), 0, 0, S, S); });
+        [[$('meCapC'), mode === 'local' ? matOf(-1) : oppMat], [$('opCapC'), mode === 'local' ? matOf(1) : mineMat]].forEach(([c, mat]) => { c.width = c.height = S; const g = c.getContext('2d'); g.clearRect(0, 0, S, S); const D = S - 6, spr = pieceSprite(mat, false, D, Math.round(D * 0.12)); g.drawImage(spr, Math.round(S / 2 - spr.ox), Math.round(S / 2 - spr.oy - D * 0.06)); });
     }
     let lastTick = -1;
     function hudTick(force) {
@@ -2119,15 +2264,14 @@ const QKComm = (function () {
     }
     function setPreview(c, s, k) {
         const g = c.getContext('2d'); g.scale(k || 1, k || 1);
-        const draw = (mat, x, y, r) => {
-            g.save(); g.translate(x, y);
-            const M = MATS[mat], lg = g.createLinearGradient(-r, 0, r, 0); M.band.forEach((col, i) => lg.addColorStop([0, 0.2, 0.42, 0.74, 1][i], col));
-            g.fillStyle = 'rgba(0,0,10,.45)'; g.beginPath(); g.ellipse(4, 18, r * 1.05, r * 0.5, 0, 0, TAU); g.fill();
-            g.fillStyle = lg; g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r, 12); g.ellipse(0, 12, r, r * 0.55, 0, Math.PI, 0, true); g.lineTo(r, 0); g.closePath(); g.fill();
-            g.save(); g.scale(1, 0.55); g.drawImage(topSprite(mat, false, r * 2.06 * (k || 1)), -r * 1.03, -r * 1.03, r * 2.06, r * 2.06); g.restore();
-            g.restore();
+        const K = k || 1;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        const draw = (mat, king, x, y, r) => {
+            const D = Math.round(r * 2 * K), T = Math.round(D * 0.15), spr = pieceSprite(mat, king, D, T), px = x * K, py = y * K;
+            g.globalAlpha = 0.55; g.drawImage(SHADOW, px - D * 0.52 + D * 0.08, py - D * 0.5 + D * 0.12, D * 1.12, D * 1.12); g.globalAlpha = 1;
+            g.drawImage(spr, Math.round(px - spr.ox), Math.round(py - spr.oy));
         };
-        draw(s.b, 92, 34, 33); draw(s.a, 54, 56, 33);
+        draw(s.b, true, 96, 40, 26); draw(s.a, false, 50, 52, 26);
     }
     function renderLobby() {
         $('goldAmt').textContent = fmt(gold());
@@ -2194,11 +2338,11 @@ const QKComm = (function () {
         render();
     }
     function cardMode(o) { state = 'card'; G.gid++; $('lobby').classList.add('hidden'); $('hud').classList.add('hidden'); camTw = null; Object.assign(CAM, o.cam); lobbyFit = false; FIT_SHIFT = 0; Object.assign(VIEW, o.view); fit(); boardKey = ''; }
-    if (location.hostname === '127.0.0.1') window.DM = { cardMode, get FL() { return FL; }, G, ENG, get pieces() { return pieces; }, get anim() { return anim; }, get state() { return state; }, get mode() { return mode; }, NETG, CFG, startBot, startLocal, build: () => buildPieces(false), promote, shatter, parts, toLobby, tap, playMove, sqXZ, xzSq, P, unP, myTurn, endGame, resign, CAM, render, save };
+    if (location.hostname === '127.0.0.1') window.DM = { cardMode, get FL() { return FL; }, G, ENG, get pieces() { return pieces; }, get anim() { return anim; }, get state() { return state; }, get mode() { return mode; }, NETG, CFG, startBot, startLocal, build: () => buildPieces(false), promote, shatter, parts, toLobby, tap, playMove, sqXZ, xzSq, P, unP, banner, myTurn, endGame, resign, CAM, render, save };
     resize(); toLobby();
     requestAnimationFrame(frame);
 
 })();
 </script>
 </body>
-</html>s
+</html>
