@@ -643,23 +643,20 @@
         <!-- ستۆریی هاوڕێکان -->
         <div id="ykStoryBar" class="home-story-bar"></div>
 
-                 <section class="hero-banner social-hero" onclick="openTikTok()">
+                 <section class="hero-banner social-hero" onclick="showMessage('🎙️ ژوورە دەنگییەکان بەم زووانە دەکرێنەوە!')">
             <div class="hero-content">
-                <div class="mic-badge tt-badge">
-                    <i class="fa-brands fa-tiktok"></i>
+                <div class="mic-badge">
+                    <i class="fa-solid fa-microphone"></i>
                 </div>
-                <h1 class="hero-title"><em class="hero-t1">فۆڵۆمان بکە</em> <span class="hero-t2">لە تیکتۆک</span></h1>
-                <p class="hero-sub">بە دەستی کورد، بۆ کوردستان</p>
-                <button class="tt-btn" onclick="event.stopPropagation(); openTikTok()">
-                    <i class="fa-brands fa-tiktok"></i>
-                    <span>ئێمە لە تیکتۆک</span>
+                <h1 class="hero-title"><em class="hero-t1">ژوورە دەنگییەکان</em> <span class="hero-t2">بەم زووانە</span></h1>
+                <p class="hero-sub">قسە و گۆرانی لەگەڵ هاوڕێکانت</p>
+                <button class="tt-btn" onclick="event.stopPropagation(); showMessage('🎙️ ژوورە دەنگییەکان بەم زووانە دەکرێنەوە!')">
+                    <i class="fa-solid fa-microphone"></i>
+                    <span>چاوەڕێمان بکە</span>
                 </button>
             </div>
             <img src="images.png/gamer-hero.png" alt="" class="hero-character">
         </section>
-        <script>
-            function openTikTok() { window.open('https://www.tiktok.com/@ahmad.chess0', '_blank', 'noopener'); }
-        </script>
 
         <main class="games-grid">
             <div class="game-card card-chess" data-card="chess" onclick="openGame('chess.html', 'شەترەنج')">
@@ -906,5 +903,5 @@
             }
         });
     </script>
-</body>
+</body>s
 </html>
