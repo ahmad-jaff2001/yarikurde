@@ -48,6 +48,8 @@
             position: relative;
         }
 
+        .home-story-bar { margin: 0 0 4px; min-height: 0; }
+        .home-story-bar:empty { display: none; }
         .header {
             display: flex;
             justify-content: space-between;
@@ -638,6 +640,9 @@
             </div>
         </div>
 
+        <!-- ستۆریی هاوڕێکان -->
+        <div id="ykStoryBar" class="home-story-bar"></div>
+
                  <section class="hero-banner social-hero" onclick="openTikTok()">
             <div class="hero-content">
                 <div class="mic-badge tt-badge">
@@ -865,8 +870,13 @@
     <script src="lobby-engine.js"></script>
    <script src="admin-engine.js"></script>
     <script src="settings-engine.js"></script>
+    <script src="social-engine.js"></script>
     <script src="friends-engine.js"></script>
     <script src="chat-engine.js"></script>
+    <script>
+        // ڕیزی ستۆری لە سەرەوەی پەڕەی سەرەکی
+        (function () { const go = () => { const b = document.getElementById('ykStoryBar'); if (b && window.YariStory) YariStory.renderRail(b, { hint: false }); }; if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', go); else go(); })();
+    </script>
     <script src="fx-4d-engine.js"></script>
 
     <script>

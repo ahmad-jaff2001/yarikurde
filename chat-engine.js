@@ -1,420 +1,292 @@
 // =============================================================================
-// YARI KURDI - DIRECT MESSAGING SYSTEM (INTEGRATED WITH FRIENDS HUB)
+// YARI KURDI — CHAT  (chat-engine.js)
+// چاتی تایبەت: شاشەی تەواو، وێنە، ئیمۆجی، کاردانەوە، "دەنووسێت..."، بینراو
+// پێویستی بە social-engine.js هەیە
 // =============================================================================
-
 (function () {
-    const state = {
-        myUid: '',
-        myName: 'یاریزان',
-        myAvatar: 'images.png/controller.png',
-        activeChatUid: null,
-        activeChatName: '',
-        activeChatAvatar: '',
-        activeMsgRef: null,
-        inboxList: [],
-        messagesCache: {},
-        friendsList: []
-    };
+    'use strict';
+    const S = () => window.YariSocial;
+    const DEF_AV = 'images.png/controller.png';
+    const state = { uid: '', name: '', avatar: '', msgs: new Map(), refs: [], typingT: 0, lastRender: 0, onlineT: 0 };
+    const EMO = ['😂', '❤️', '😍', '🔥', '👍', '😭', '😎', '🥳', '😡', '😮', '🙏', '👑', '💯', '🎮', '⚽', '♟️', '🎯', '🍀', '😅', '🤝', '👏', '💪', '🌹', '☀️', '🤣', '😘'];
+    const db = () => firebase.database();
 
-    function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = String(str || '');
-        return div.innerHTML.replace(/"/g, '&quot;');
+    function css() {
+        if (document.getElementById('ykChatCss')) return;
+        const s = document.createElement('style'); s.id = 'ykChatCss';
+        s.textContent = `
+#ykChatOverlay{position:fixed;inset:0;z-index:100050;display:none;direction:rtl;font-family:Vazirmatn,sans-serif;color:#fff}
+#ykChatOverlay.open{display:flex;justify-content:center;animation:ykCIn .28s cubic-bezier(.2,1,.3,1)}
+@keyframes ykCIn{from{opacity:0;transform:translateX(-30px)}}
+.ykc{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;background:#090518;overflow:hidden}
+.ykc-bg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 10%,rgba(168,85,247,.28),transparent 45%),radial-gradient(circle at 90% 80%,rgba(255,170,0,.14),transparent 45%),radial-gradient(circle at 70% 30%,rgba(34,211,238,.12),transparent 40%),#090518}
+.ykc-bg::after{content:'';position:absolute;inset:0;opacity:.07;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1.5px);background-size:22px 22px}
+.ykc-head{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;background:linear-gradient(180deg,rgba(40,26,100,.85),rgba(20,12,52,.72));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ykc-ib{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#ffd000;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.ykc-ib:active{transform:scale(.92)}
+.ykc-who{display:flex;align-items:center;gap:11px;flex:1;min-width:0;cursor:pointer}
+.ykc-who .yk-ring{--sz:52px}
+.ykc-who b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ykc-who small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#b9b2ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ykc-who small.on{color:#4ade80}
+.ykc-who small .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
+.ykc-who small.typing{color:#ffd000}
+.ykc-body{position:relative;z-index:1;flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:3px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.ykc-day{align-self:center;margin:12px 0 8px;padding:5px 14px;border-radius:999px;font-size:11.5px;font-weight:800;color:#e2dcff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ykc-row{display:flex;align-items:flex-end;gap:7px;max-width:100%}
+.ykc-row.me{flex-direction:row;justify-content:flex-start}
+.ykc-row.th{flex-direction:row-reverse;justify-content:flex-start}
+.ykc-row.th .av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid rgba(255,255,255,.3);visibility:hidden}
+.ykc-row.th.last .av{visibility:visible}
+.ykc-col{display:flex;flex-direction:column;max-width:78%;min-width:0}
+.ykc-row.me .ykc-col{align-items:flex-start}
+.ykc-row.th .ykc-col{align-items:flex-end}
+.ykc-b{position:relative;padding:10px 14px;font-size:15px;font-weight:600;line-height:1.65;word-break:break-word;white-space:pre-wrap;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:ykPop .22s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ykPop{from{transform:scale(.85);opacity:0}}
+.ykc-row.me .ykc-b{color:#2a1500;background:linear-gradient(135deg,#ffe066,#ffb02e 60%,#ff8a00);border-bottom-left-radius:6px}
+.ykc-row.th .ykc-b{color:#fff;background:linear-gradient(150deg,rgba(124,92,255,.55),rgba(64,40,150,.6));border:1px solid rgba(255,255,255,.16);border-bottom-right-radius:6px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ykc-row.me:not(.last) .ykc-b{border-bottom-left-radius:20px}
+.ykc-row.th:not(.last) .ykc-b{border-bottom-right-radius:20px}
+.ykc-b.emo{background:none!important;border:0!important;box-shadow:none!important;font-size:46px;line-height:1.2;padding:2px 4px}
+.ykc-b.img{padding:4px;overflow:hidden}
+.ykc-b.img img{display:block;max-width:240px;max-height:300px;border-radius:16px;cursor:zoom-in}
+.ykc-b.del{opacity:.6;font-style:italic;font-weight:700}
+.ykc-st{display:flex;align-items:center;gap:8px;margin-bottom:4px;padding:6px 10px;border-radius:14px;font-size:11.5px;font-weight:800;color:#e2dcff;background:rgba(255,255,255,.08);border-right:3px solid #ff4d8d}
+.ykc-meta{display:flex;align-items:center;gap:5px;margin-top:3px;padding:0 6px;font-size:10.5px;font-weight:700;color:#9c95c9}
+.ykc-meta .rd{color:#4ade80}
+.ykc-rx{position:absolute;bottom:-12px;font-size:15px;background:#1b1442;border:1.5px solid rgba(255,255,255,.25);border-radius:999px;padding:0 5px;line-height:1.4}
+.ykc-row.me .ykc-rx{left:8px}.ykc-row.th .ykc-rx{right:8px}
+.ykc-row.hasrx{margin-bottom:12px}
+.ykc-empty{margin:auto;text-align:center;color:#b9b2ea;font-weight:700;font-size:14px;line-height:2;padding:30px}
+.ykc-empty .yk-ring{--sz:96px;margin:0 auto 12px}
+.ykc-type{align-self:flex-end;display:none;gap:4px;padding:12px 16px;border-radius:20px;background:rgba(124,92,255,.35);margin:4px 37px 0 0}
+.ykc-type.on{display:flex}
+.ykc-type i{width:7px;height:7px;border-radius:50%;background:#fff;animation:ykDot 1.1s infinite}
+.ykc-type i:nth-child(2){animation-delay:.15s}.ykc-type i:nth-child(3){animation-delay:.3s}
+@keyframes ykDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.ykc-foot{position:relative;z-index:2;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(0deg,rgba(20,12,52,.92),rgba(20,12,52,.7));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.12)}
+.ykc-bar{display:flex;align-items:flex-end;gap:8px}
+.ykc-in{flex:1;display:flex;align-items:flex-end;gap:4px;min-height:50px;padding:4px 6px;border-radius:25px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.15)}
+.ykc-in:focus-within{border-color:rgba(255,208,0,.7);box-shadow:0 0 0 4px rgba(255,208,0,.12)}
+.ykc-in textarea{flex:1;min-width:0;max-height:120px;height:40px;padding:9px 6px;border:0;outline:none;resize:none;background:transparent;color:#fff;font:600 15.5px/1.45 Vazirmatn,sans-serif}
+.ykc-in textarea::placeholder{color:#9c95c9}
+.ykc-tool{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#c9c2f5;font-size:20px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.ykc-tool:active{transform:scale(.88)}
+.ykc-send{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,250,210,.9);flex-shrink:0;cursor:pointer;color:#3a1d00;font-size:19px;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);box-shadow:inset 0 2px 1px rgba(255,255,255,.9),0 4px 0 #a35400,0 10px 22px rgba(245,158,11,.45);display:flex;align-items:center;justify-content:center}
+.ykc-send:active{transform:translateY(3px);box-shadow:inset 0 2px 1px rgba(255,255,255,.8),0 1px 0 #a35400}
+.ykc-emo{display:none;grid-template-columns:repeat(8,1fr);gap:4px;padding:6px 2px 10px}
+.ykc-emo.on{display:grid}
+.ykc-emo button{height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.07);font-size:24px;cursor:pointer}
+.ykc-emo button:active{transform:scale(.85)}
+.ykc-menu{position:fixed;z-index:100060;min-width:190px;padding:6px;border-radius:18px;background:rgba(28,20,70,.97);border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 50px rgba(0,0,0,.55);direction:rtl;font-family:Vazirmatn,sans-serif;animation:ykPop .18s}
+.ykc-menu .rx{display:flex;gap:4px;padding:4px 4px 8px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:4px}
+.ykc-menu .rx button{flex:1;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.08);font-size:20px;cursor:pointer}
+.ykc-menu .it{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:none;color:#fff;font:800 14px Vazirmatn,sans-serif;cursor:pointer;text-align:right}
+.ykc-menu .it:active{background:rgba(255,255,255,.08)}
+.ykc-menu .it.red{color:#fca5a5}
+#ykImgView{position:fixed;inset:0;z-index:100070;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#ykImgView img{max-width:96vw;max-height:90vh;border-radius:14px}
+`;
+        document.head.appendChild(s);
     }
 
-    function formatChatTime(ts) {
-        if (!ts) return '';
-        const date = new Date(ts);
-        const today = new Date();
-        const isToday = date.getDate() === today.getDate() && date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
-        if (isToday) {
-            let h = date.getHours();
-            const m = String(date.getMinutes()).padStart(2, '0');
-            const ampm = h >= 12 ? 'PM' : 'AM';
-            h = h % 12;
-            h = h ? h : 12;
-            return `${h}:${m} ${ampm}`;
-        } else {
-            const diffDays = Math.floor((today - date) / (1000 * 60 * 60 * 24));
-            if (diffDays === 1) return 'دوێنێ';
-            if (diffDays < 7) {
-                const days = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
-                return days[date.getDay()];
-            }
-            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    function overlay() {
+        css(); if (window.YariStory) YariStory.css();
+        let o = document.getElementById('ykChatOverlay');
+        if (!o) { o = document.createElement('div'); o.id = 'ykChatOverlay'; document.body.appendChild(o); }
+        return o;
+    }
+    function detach() { state.refs.forEach(f => { try { f(); } catch (e) { } }); state.refs = []; clearInterval(state.onlineT); }
+
+    async function openWith(uid, name, avatar) {
+        const me = S() && S().myUid();
+        if (!me || !uid) { S() && S().toast('بۆ نامەناردن پێویستە بچیتە ژوورەوە'); return; }
+        if (uid === me) return;
+        detach();
+        state.uid = uid; state.name = name || 'یاریزان'; state.avatar = S().safeImg(avatar || DEF_AV); state.msgs = new Map();
+        const o = overlay(); o.classList.add('open');
+        try { if (!history.state || !history.state.ykChat) history.pushState({ ykChat: 1 }, ''); } catch (e) { }
+        renderShell();
+        // زانیاریی نوێ
+        S().peek(uid).then(p => { if (!p || state.uid !== uid) return; state.name = p.name; state.avatar = p.avatar; state.info = p; headInfo(); });
+        const cid = S().chatId(me, uid), mref = db().ref('messages/' + cid).limitToLast(80);
+        const onAdd = s => { state.msgs.set(s.key, Object.assign({ id: s.key }, s.val())); schedule(); markRead(s.key, s.val()); };
+        const onChg = s => { state.msgs.set(s.key, Object.assign({ id: s.key }, s.val())); schedule(); };
+        const onRem = s => { state.msgs.delete(s.key); schedule(); };
+        mref.on('child_added', onAdd); mref.on('child_changed', onChg); mref.on('child_removed', onRem);
+        state.refs.push(() => { mref.off('child_added', onAdd); mref.off('child_changed', onChg); mref.off('child_removed', onRem); });
+        db().ref('inbox/' + me + '/' + uid + '/unread').set(0).catch(() => { });
+        // ئۆنلاین و دەنووسێت
+        const on = db().ref('onlinePlayers/' + uid), onOn = s => { state.online = !!s.val(); headInfo(); };
+        on.on('value', onOn); state.refs.push(() => on.off('value', onOn));
+        const ty = db().ref('typing/' + cid + '/' + uid), onTy = s => { const t = s.val(); state.typing = !!t && Date.now() - t < 6000; headInfo(); typingDots(); clearTimeout(state.tyClr); if (state.typing) state.tyClr = setTimeout(() => { state.typing = false; headInfo(); typingDots(); }, 6000); };
+        ty.on('value', onTy); state.refs.push(() => ty.off('value', onTy));
+        state.onlineT = setInterval(headInfo, 30000);
+        setTimeout(schedule, 400);
+    }
+    function markRead(id, m) {
+        const me = S().myUid();
+        if (m && m.senderUid !== me && !m.read && document.getElementById('ykChatOverlay').classList.contains('open')) {
+            const cid = S().chatId(me, state.uid);
+            db().ref('messages/' + cid + '/' + id + '/read').set(true).catch(() => { });
+            db().ref('inbox/' + me + '/' + state.uid + '/unread').set(0).catch(() => { });
         }
     }
-
-    function getChatId(uid1, uid2) {
-        return uid1 < uid2 ? `${uid1}_${uid2}` : `${uid2}_${uid1}`;
-    }
-
-    function scrollToBottom() {
-        const box = document.getElementById('ykChatMessagesBox');
-        if (box) box.scrollTop = box.scrollHeight;
-    }
-
-    function ensureOverlayOpen() {
-        injectStyles();
-        let overlay = document.getElementById('ykChatOverlay');
-        if (!overlay) {
-            overlay = document.createElement('div');
-            overlay.id = 'ykChatOverlay';
-            overlay.onclick = close;
-            document.body.appendChild(overlay);
-        }
-        overlay.classList.add('open');
-        return overlay;
-    }
-
-    function bindFirebaseListeners(uid) {
-        if (!uid || !window.firebase || !firebase.apps || !firebase.apps.length) return;
-        if (state.myUid === uid && state._bound) return;
-        state.myUid = uid;
-        state._bound = true;
-
-        const db = firebase.database();
-
-        db.ref(`players/${uid}`).once('value', snap => {
-            const d = snap.val() || {};
-            state.myName = d.name || localStorage.getItem('yk_player_name') || 'یاریزان';
-            state.myAvatar = d.avatar || localStorage.getItem('yk_player_avatar') || 'images.png/controller.png';
-        });
-
-        db.ref(`friends/${uid}`).on('value', snap => {
-            const friends = snap.val() || {};
-            state.friendsList = Object.keys(friends).map(k => friends[k]);
-            const overlay = document.getElementById('ykChatOverlay');
-            if (overlay && overlay.classList.contains('open') && !state.activeChatUid) {
-                renderInbox();
-            }
-        });
-
-        db.ref(`inbox/${uid}`).on('value', snap => {
-            const data = snap.val() || {};
-            const arr = [];
-            Object.keys(data).forEach(partnerUid => {
-                const p = data[partnerUid];
-                if (p && p.lastMessageTs) {
-                    arr.push({ partnerUid, ...p });
-                }
-            });
-            arr.sort((a, b) => b.lastMessageTs - a.lastMessageTs);
-            state.inboxList = arr;
-
-            const overlay = document.getElementById('ykChatOverlay');
-            if (overlay && overlay.classList.contains('open') && !state.activeChatUid) {
-                renderInbox();
-            }
-        });
-    }
-
-    function openChatWith(partnerUid, partnerName, partnerAvatar) {
-        if (!state.myUid) {
-            const storedUid = localStorage.getItem('yk_player_uid');
-            if (storedUid) bindFirebaseListeners(storedUid);
-        }
-        if (!state.myUid || !partnerUid) return;
-
-        ensureOverlayOpen();
-
-        if (state.activeMsgRef) {
-            state.activeMsgRef.off();
-            state.activeMsgRef = null;
-        }
-
-        state.activeChatUid = partnerUid;
-        state.activeChatName = partnerName || 'یاریزان';
-        state.activeChatAvatar = partnerAvatar || 'images.png/controller.png';
-
-        renderChatWindow();
-
-        const db = firebase.database();
-        const chatId = getChatId(state.myUid, partnerUid);
-        const msgRef = db.ref(`messages/${chatId}`).limitToLast(50);
-        state.activeMsgRef = msgRef;
-
-        db.ref(`inbox/${state.myUid}/${partnerUid}/unread`).set(0).catch(() => {});
-
-        msgRef.on('value', snap => {
-            if (state.activeChatUid !== partnerUid) return;
-            const msgs = snap.val() || {};
-            const msgArr = Object.keys(msgs).map(k => ({ id: k, ...msgs[k] }));
-            msgArr.sort((a, b) => a.ts - b.ts);
-
-            state.messagesCache[partnerUid] = msgArr;
-            renderMessages();
-
-            if (msgArr.length > 0) {
-                const lastMsg = msgArr[msgArr.length - 1];
-                if (lastMsg.senderUid !== state.myUid && !lastMsg.read) {
-                    db.ref(`messages/${chatId}/${lastMsg.id}/read`).set(true);
-                    db.ref(`inbox/${state.myUid}/${partnerUid}/unread`).set(0);
-                }
-            }
-        });
-    }
-
-    async function sendMessage() {
-        const inp = document.getElementById('ykChatInput');
-        if (!inp) return;
-        const text = inp.value.trim();
-        if (!text || !state.activeChatUid || !state.myUid) return;
-
-        inp.value = '';
-        const partnerUid = state.activeChatUid;
-        const db = firebase.database();
-        const chatId = getChatId(state.myUid, partnerUid);
-        const now = Date.now();
-
-        const msgData = {
-            senderUid: state.myUid,
-            text: text,
-            ts: now,
-            read: false
-        };
-
-        await db.ref(`messages/${chatId}`).push().set(msgData);
-
-        await db.ref(`inbox/${state.myUid}/${partnerUid}`).update({
-            lastMessage: text,
-            lastMessageTs: now,
-            partnerName: state.activeChatName,
-            partnerAvatar: state.activeChatAvatar,
-            senderUid: state.myUid,
-            unread: 0
-        });
-
-        db.ref(`inbox/${partnerUid}/${state.myUid}`).transaction(curr => {
-            if (!curr) curr = {};
-            curr.lastMessage = text;
-            curr.lastMessageTs = now;
-            curr.partnerName = state.myName;
-            curr.partnerAvatar = state.myAvatar;
-            curr.senderUid = state.myUid;
-            curr.unread = (curr.unread || 0) + 1;
-            return curr;
-        });
-    }
-
-    function injectStyles() {
-        if (document.getElementById('ykChatStyles')) return;
-        const style = document.createElement('style');
-        style.id = 'ykChatStyles';
-        style.textContent = `
-            #ykChatOverlay {
-                position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92);
-                backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-                z-index: 999996; display: none; align-items: flex-end; justify-content: center;
-                direction: rtl; font-family: 'Vazirmatn', sans-serif; color: #fff;
-            }
-            @media (min-width: 520px) { #ykChatOverlay { align-items: center; padding: 16px; } }
-            #ykChatOverlay.open { display: flex; }
-
-            .yk-chat-sheet {
-                width: 100%; max-width: 480px; height: 92dvh; max-height: 850px;
-                background: #0b071a; border-top: 2px solid #ffb800;
-                border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden;
-            }
-            @media (min-width: 520px) { .yk-chat-sheet { border: 2px solid #ffb800; border-radius: 22px; } }
-
-            .yk-chat-header {
-                display: flex; align-items: center; justify-content: space-between;
-                padding: 14px 18px; background: linear-gradient(180deg, #1b1240 0%, #0b071a 100%);
-                border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0;
-            }
-
-            .yk-msg-body {
-                padding: 20px 16px; overflow-y: auto; flex: 1; display: flex;
-                flex-direction: column; gap: 12px; background: #070412; -webkit-overflow-scrolling: touch;
-            }
-            .yk-msg-wrapper {
-                display: flex; align-items: flex-end; gap: 8px; width: 100%;
-            }
-            .yk-msg-wrapper.mine { justify-content: flex-start; }
-            .yk-msg-wrapper.theirs { justify-content: flex-end; }
-
-            .yk-msg-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-
-            .yk-msg-col { display: flex; flex-direction: column; max-width: 72%; }
-            .yk-msg-wrapper.mine .yk-msg-col { align-items: flex-start; }
-            .yk-msg-wrapper.theirs .yk-msg-col { align-items: flex-end; }
-
-            .yk-bubble {
-                padding: 10px 15px; font-size: 14.5px; line-height: 1.5; color: #fff;
-                word-break: break-word; white-space: pre-wrap; width: fit-content; text-align: right;
-            }
-            .yk-msg-wrapper.mine .yk-bubble {
-                background: linear-gradient(135deg, #0084ff, #0066ff);
-                border-radius: 20px 20px 4px 20px;
-            }
-            .yk-msg-wrapper.theirs .yk-bubble {
-                background: #1e1638;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                border-radius: 20px 20px 20px 4px;
-            }
-
-            .yk-msg-time { font-size: 10px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
-
-            .yk-chat-footer {
-                padding: 10px 16px 16px; background: #0b071a; border-top: 1px solid rgba(255, 255, 255, 0.08);
-                display: flex; align-items: center; gap: 12px; flex-shrink: 0;
-            }
-            .yk-chat-input-box {
-                flex: 1; background: #1a1336; border: 1px solid rgba(255, 255, 255, 0.14);
-                border-radius: 24px; display: flex; align-items: center; padding: 4px 14px;
-            }
-            .yk-chat-input-box input {
-                flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 14.5px; padding: 8px 0;
-            }
-            .yk-chat-input-box input::placeholder { color: #94a3b8; }
-            .yk-send-btn { background: transparent; border: none; color: #38bdf8; font-size: 20px; cursor: pointer; padding: 0 4px; }
-        `;
-        document.head.appendChild(style);
-    }
-
-    function renderInbox() {
-        if (window.YariFriends && typeof YariFriends.open === 'function') {
-            close();
-            YariFriends.open('messages');
-            return;
-        }
-    }
-
-    function renderChatWindow() {
-        const overlay = document.getElementById('ykChatOverlay');
-        if (!overlay) return;
-
-        overlay.innerHTML = `
-            <div class="yk-chat-sheet" onclick="event.stopPropagation()">
-                <div class="yk-chat-header">
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <button style="background:transparent; border:none; color:#ffd000; font-size:21px; cursor:pointer;" onclick="YariChat.backToInbox()">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                        <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="window.location.href='profile.html?uid=${state.activeChatUid}'">
-                            <img src="${escapeHtml(state.activeChatAvatar || 'images.png/controller.png')}" style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:1.5px solid #ffd000;" onerror="this.src='images.png/controller.png'">
-                            <div style="display:flex; flex-direction:column;">
-                                <span style="font-size:15px; font-weight:900; color:#fff;">${escapeHtml(state.activeChatName)}</span>
-                                <span style="font-size:11px; color:#cbd5e1;">یاری کوردی</span>
-                            </div>
-                        </div>
-                    </div>
-                    <button style="width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,0.16); background:#1b143b; color:#fff; cursor:pointer;" onclick="YariChat.close()">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="yk-msg-body" id="ykChatMessagesBox"></div>
-
-                <div class="yk-chat-footer">
-                    <div class="yk-chat-input-box">
-                        <input type="text" id="ykChatInput" placeholder="نامە بنووسە..." autocomplete="off" onkeypress="if(event.key==='Enter') YariChat.send()">
-                        <button class="yk-send-btn" onclick="YariChat.send()"><i class="fa-solid fa-paper-plane"></i></button>
-                    </div>
-                </div>
+    function renderShell() {
+        const o = overlay(), esc = S().esc;
+        o.innerHTML = `<div class="ykc" onclick="event.stopPropagation()">
+            <div class="ykc-bg"></div>
+            <div class="ykc-head">
+                <button class="ykc-ib" data-back title="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button>
+                <div class="ykc-who"><div class="yk-ring seen" id="ykcRing"><img id="ykcAv" src="${esc(state.avatar)}" onerror="this.src='${DEF_AV}'"></div><div style="min-width:0"><b id="ykcName">${esc(state.name)}</b><small id="ykcSub">...</small></div></div>
+                <button class="ykc-ib" data-prof title="پڕۆفایل"><i class="fa-solid fa-user"></i></button>
             </div>
-        `;
-
-        renderMessages();
+            <div class="ykc-body" id="ykcBody"></div>
+            <div class="ykc-foot">
+                <div class="ykc-emo" id="ykcEmo">${EMO.map(e => `<button type="button">${e}</button>`).join('')}</div>
+                <div class="ykc-bar">
+                    <div class="ykc-in">
+                        <button class="ykc-tool" data-emo title="ئیمۆجی"><i class="fa-regular fa-face-smile"></i></button>
+                        <textarea id="ykChatInput" rows="1" maxlength="1000" placeholder="نامەیەک بنووسە..." enterkeyhint="send"></textarea>
+                        <label class="ykc-tool" title="وێنە"><i class="fa-solid fa-image"></i><input type="file" accept="image/*" hidden id="ykcFile"></label>
+                    </div>
+                    <button class="ykc-send" data-send title="ناردن"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div></div>`;
+        o.querySelector('[data-back]').onclick = backToInbox;
+        o.querySelector('[data-prof]').onclick = () => { location.href = 'profile.html?uid=' + encodeURIComponent(state.uid); };
+        o.querySelector('.ykc-who').onclick = () => {
+            const p = state.info; if (p && window.YariStory && YariStory.hasStory(p)) YariStory.openViewer([state.uid], 0); else location.href = 'profile.html?uid=' + encodeURIComponent(state.uid);
+        };
+        const ta = o.querySelector('#ykChatInput');
+        ta.addEventListener('input', () => { ta.style.height = '40px'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; typingPing(); });
+        ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
+        o.querySelector('[data-send]').onclick = send;
+        o.querySelector('[data-emo]').onclick = () => o.querySelector('#ykcEmo').classList.toggle('on');
+        o.querySelectorAll('#ykcEmo button').forEach(b => b.onclick = () => { ta.value += b.textContent; ta.dispatchEvent(new Event('input')); });
+        o.querySelector('#ykcFile').onchange = async e => {
+            const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+            try { S().toast('وێنەکە دەنێردرێت...', 1200); const img = await S().compress(f, 900, 0.72, false); await S().sendMessage(state.uid, { img }); }
+            catch (er) { S().toast('ناردنی وێنەکە سەرکەوتوو نەبوو'); }
+        };
+        headInfo(); draw();
     }
-
-    function renderMessages() {
-        const box = document.getElementById('ykChatMessagesBox');
-        if (!box || !state.activeChatUid) return;
-
-        const msgs = state.messagesCache[state.activeChatUid] || [];
-
-        if (msgs.length === 0) {
-            box.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:13px;padding:40px 10px;margin:auto;">چاتەکەت لێرەوە دەستپێدەکات...</div>`;
+    function headInfo() {
+        const sub = document.getElementById('ykcSub'); if (!sub) return;
+        const nm = document.getElementById('ykcName'), av = document.getElementById('ykcAv'), ring = document.getElementById('ykcRing');
+        if (nm) nm.textContent = state.name; if (av && av.getAttribute('src') !== state.avatar) av.src = state.avatar;
+        const p = state.info;
+        if (ring && p && window.YariStory) ring.className = 'yk-ring ' + (YariStory.storyUnseen(p) ? 'live' : 'seen');
+        sub.className = '';
+        if (state.typing) { sub.className = 'typing'; sub.innerHTML = '<i class="fa-solid fa-pen"></i> دەنووسێت...'; }
+        else if (state.online) { sub.className = 'on'; sub.innerHTML = '<span class="dot"></span> ئێستا ئۆنلاینە'; }
+        else if (p && p.lastSeen) sub.textContent = 'دوایین جار: ' + S().timeAgo(p.lastSeen);
+        else sub.textContent = p && p.username ? '@' + p.username : 'یاری کوردی';
+    }
+    let tyLast = 0;
+    function typingPing() {
+        const now = Date.now(); if (now - tyLast < 2500) return; tyLast = now;
+        const me = S().myUid(), cid = S().chatId(me, state.uid), r = db().ref('typing/' + cid + '/' + me);
+        r.set(now).catch(() => { }); try { r.onDisconnect().remove(); } catch (e) { }
+        clearTimeout(state.typingT); state.typingT = setTimeout(() => r.remove().catch(() => { }), 5000);
+    }
+    function typingDots() { const t = document.getElementById('ykcType'); if (t) t.classList.toggle('on', !!state.typing); if (state.typing) scrollEnd(); }
+    let sch = 0;
+    function schedule() { if (sch) return; sch = requestAnimationFrame(() => { sch = 0; draw(); }); }
+    const isEmojiOnly = t => { try { return /^(\p{Extended_Pictographic}|\p{Emoji_Component}|️|‍|\s){1,12}$/u.test(t) && [...t.replace(/\s/g, '')].length <= 8 && /\p{Extended_Pictographic}/u.test(t); } catch (e) { return false; } };
+    function dayLabel(ts) {
+        const d = new Date(ts), n = new Date(), y = new Date(Date.now() - 86400000);
+        const same = (a, b) => a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+        if (same(d, n)) return 'ئەمڕۆ'; if (same(d, y)) return 'دوێنێ';
+        return S().kd(d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear());
+    }
+    function draw() {
+        const box = document.getElementById('ykcBody'); if (!box) return;
+        const me = S().myUid(), esc = S().esc;
+        const arr = [...state.msgs.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        const near = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+        if (!arr.length) {
+            box.innerHTML = `<div class="ykc-empty"><div class="yk-ring live"><img src="${esc(state.avatar)}" onerror="this.src='${DEF_AV}'"></div>یەکەم نامە بۆ <b style="color:#ffd000">${esc(state.name)}</b> بنێرە 👋<br><span style="font-size:12px;color:#8f88c0">سڵاوێک بکە یان ئیمۆجییەک بنێرە</span></div><div class="ykc-type" id="ykcType"><i></i><i></i><i></i></div>`;
             return;
         }
-
-        const isNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
-
-        let html = '';
-        msgs.forEach(m => {
-            const isMine = m.senderUid === state.myUid;
-            const timeStr = formatChatTime(m.ts);
-            const seenIcon = isMine && m.read ? `<i class="fa-solid fa-check-double" style="color:#34d399;font-size:10px;"></i>` : '';
-
-            if (isMine) {
-                html += `
-                    <div class="yk-msg-wrapper mine">
-                        <div class="yk-msg-col">
-                            <div class="yk-bubble">${escapeHtml(m.text)}</div>
-                            <div class="yk-msg-time">${seenIcon} ${timeStr}</div>
-                        </div>
-                    </div>
-                `;
-            } else {
-                html += `
-                    <div class="yk-msg-wrapper theirs">
-                        <div class="yk-msg-col">
-                            <div class="yk-bubble">${escapeHtml(m.text)}</div>
-                            <div class="yk-msg-time">${timeStr}</div>
-                        </div>
-                        <img src="${escapeHtml(state.activeChatAvatar)}" class="yk-msg-avatar" onerror="this.src='images.png/controller.png'">
-                    </div>
-                `;
-            }
+        let h = '', lastDay = '';
+        arr.forEach((m, i) => {
+            const mine = m.senderUid === me, nx = arr[i + 1], last = !nx || nx.senderUid !== m.senderUid || (nx.ts - m.ts) > 300000;
+            const dl = dayLabel(m.ts || 0); if (dl !== lastDay) { h += `<div class="ykc-day">${dl}</div>`; lastDay = dl; }
+            const rx = m.rx ? Object.values(m.rx).filter(Boolean) : [];
+            let cls = 'ykc-b', inner;
+            if (m.deleted) { cls += ' del'; inner = '<i class="fa-solid fa-ban"></i> ئەم نامەیە سڕایەوە'; }
+            else if (m.img) { cls += ' img'; inner = `<img src="${esc(m.img)}" loading="lazy" data-zoom>`; }
+            else { const t = String(m.text || ''); if (isEmojiOnly(t) && !m.story) cls += ' emo'; inner = esc(t); }
+            const st = m.story && !m.deleted ? `<div class="ykc-st"><i class="fa-solid fa-circle-play" style="color:#ff4d8d"></i> ${mine ? 'وەڵامی ستۆریی ئەو' : 'وەڵامی ستۆرییەکەت'}</div>` : '';
+            h += `<div class="ykc-row ${mine ? 'me' : 'th'}${last ? ' last' : ''}${rx.length ? ' hasrx' : ''}" data-id="${esc(m.id)}">
+                ${mine ? '' : `<img class="av" src="${esc(state.avatar)}" onerror="this.src='${DEF_AV}'">`}
+                <div class="ykc-col">${st}<div class="${cls}">${inner}${rx.length ? `<span class="ykc-rx">${esc([...new Set(rx)].slice(0, 3).join(''))}</span>` : ''}</div>
+                ${last ? `<div class="ykc-meta">${mine ? (m.read ? '<i class="fa-solid fa-check-double rd"></i>' : '<i class="fa-solid fa-check"></i>') : ''} ${S().clock(m.ts || 0)}</div>` : ''}</div></div>`;
         });
-
-        box.innerHTML = html;
-        if (isNearBottom || msgs.length <= 15) scrollToBottom();
+        h += '<div class="ykc-type" id="ykcType"><i></i><i></i><i></i></div>';
+        box.innerHTML = h; typingDots();
+        box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = e => { e.stopPropagation(); zoom(im.src); });
+        box.querySelectorAll('.ykc-row').forEach(r => bindMsg(r));
+        if (near || !state.drawn) { state.drawn = true; scrollEnd(true); }
     }
-
-    function open() {
-        if (window.YariFriends && typeof YariFriends.open === 'function') {
-            YariFriends.open('messages');
-            return;
-        }
-        ensureOverlayOpen();
-        state.activeChatUid = null;
-        renderInbox();
+    function scrollEnd(instant) { const b = document.getElementById('ykcBody'); if (!b) return; if (instant) { b.style.scrollBehavior = 'auto'; b.scrollTop = b.scrollHeight; b.style.scrollBehavior = ''; } else b.scrollTop = b.scrollHeight; }
+    function bindMsg(row) {
+        const id = row.dataset.id; let t = 0, lastTap = 0;
+        const b = row.querySelector('.ykc-b'); if (!b) return;
+        b.addEventListener('pointerdown', e => { t = setTimeout(() => { t = 0; menu(id, e.clientX, e.clientY); }, 480); });
+        b.addEventListener('pointerup', () => { if (t) { clearTimeout(t); t = 0; const n = Date.now(); if (n - lastTap < 300) react(id, '❤️'); lastTap = n; } });
+        b.addEventListener('pointerleave', () => { if (t) { clearTimeout(t); t = 0; } });
+        b.addEventListener('contextmenu', e => { e.preventDefault(); menu(id, e.clientX, e.clientY); });
     }
-
+    function react(id, em) {
+        const me = S().myUid(), cid = S().chatId(me, state.uid), m = state.msgs.get(id); if (!m || m.deleted) return;
+        const cur = m.rx && m.rx[me];
+        db().ref('messages/' + cid + '/' + id + '/rx/' + me).set(cur === em ? null : em).catch(() => { });
+        try { navigator.vibrate && navigator.vibrate(12); } catch (e) { }
+    }
+    function menu(id, x, y) {
+        document.querySelectorAll('.ykc-menu').forEach(m => m.remove());
+        const m = state.msgs.get(id); if (!m || m.deleted) return;
+        const me = S().myUid(), mine = m.senderUid === me;
+        const el = document.createElement('div'); el.className = 'ykc-menu';
+        el.innerHTML = `<div class="rx">${['❤️', '😂', '😮', '😢', '🔥', '👍'].map(e => `<button>${e}</button>`).join('')}</div>
+            ${m.text ? '<button class="it" data-a="copy"><i class="fa-regular fa-copy"></i> کۆپیکردن</button>' : ''}
+            ${mine ? '<button class="it red" data-a="del"><i class="fa-solid fa-trash"></i> سڕینەوە بۆ هەردووکمان</button>' : ''}`;
+        document.body.appendChild(el);
+        const w = el.offsetWidth, hgt = el.offsetHeight;
+        el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - hgt - 8, y - hgt - 10)) + 'px';
+        const close = () => { el.remove(); document.removeEventListener('pointerdown', out, true); };
+        const out = e => { if (!el.contains(e.target)) close(); };
+        setTimeout(() => document.addEventListener('pointerdown', out, true), 10);
+        el.querySelectorAll('.rx button').forEach(b => b.onclick = () => { react(id, b.textContent); close(); });
+        el.querySelectorAll('.it').forEach(b => b.onclick = async () => {
+            if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(m.text); S().toast('کۆپی کرا ✅'); } catch (e) { } }
+            if (b.dataset.a === 'del') { const cid = S().chatId(me, state.uid); db().ref('messages/' + cid + '/' + id).update({ deleted: true, text: '', img: null }).catch(() => { }); }
+            close();
+        });
+    }
+    function zoom(src) { const v = document.createElement('div'); v.id = 'ykImgView'; v.innerHTML = `<img src="${S().esc(src)}">`; v.onclick = () => v.remove(); document.body.appendChild(v); }
+    async function send() {
+        const ta = document.getElementById('ykChatInput'); if (!ta) return;
+        const text = ta.value.replace(/\s+$/g, '').trim(); if (!text || !state.uid) return;
+        ta.value = ''; ta.style.height = '40px';
+        document.getElementById('ykcEmo').classList.remove('on');
+        try { await S().sendMessage(state.uid, { text: text.slice(0, 1000) }); } catch (e) { S().toast('نامەکە نەنێردرا، دووبارە هەوڵ بدەوە'); ta.value = text; }
+        const me = S().myUid(); db().ref('typing/' + S().chatId(me, state.uid) + '/' + me).remove().catch(() => { });
+        ta.focus();
+    }
     function close() {
-        if (state.activeMsgRef) {
-            state.activeMsgRef.off();
-            state.activeMsgRef = null;
-        }
-        const overlay = document.getElementById('ykChatOverlay');
-        if (overlay) overlay.classList.remove('open');
-        state.activeChatUid = null;
+        detach();
+        const o = document.getElementById('ykChatOverlay'); if (o) o.classList.remove('open');
+        state.uid = ''; state.drawn = false;
     }
-
     function backToInbox() {
         close();
-        if (window.YariFriends && typeof YariFriends.open === 'function') {
-            YariFriends.open('messages');
-        }
+        try { if (history.state && history.state.ykChat) history.back(); } catch (e) { }
+        if (window.YariFriends && typeof YariFriends.open === 'function') YariFriends.open('messages');
     }
-
-    function autoBindTrigger() {
-        const trigger = document.getElementById('ykNavChatTrigger');
-        if (trigger) {
-            trigger.addEventListener('click', e => {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                open();
-            }, true);
-        }
-    }
-
-    window.YariChat = { open, close, backToInbox, openWith: openChatWith, send: sendMessage };
-
-    window.addEventListener('DOMContentLoaded', () => {
-        autoBindTrigger();
-        const storedUid = localStorage.getItem('yk_player_uid');
-        if (storedUid) bindFirebaseListeners(storedUid);
-        if (window.firebase && firebase.auth) {
-            firebase.auth().onAuthStateChanged(user => {
-                if (user && user.uid) {
-                    localStorage.setItem('yk_player_uid', user.uid);
-                    bindFirebaseListeners(user.uid);
-                }
-            });
-        }
-    });
+    window.addEventListener('popstate', () => { const o = document.getElementById('ykChatOverlay'); if (o && o.classList.contains('open')) { close(); if (window.YariFriends) YariFriends.open('messages'); } });
+    function open() { if (window.YariFriends && typeof YariFriends.open === 'function') YariFriends.open('messages'); }
+    window.YariChat = { open, close, backToInbox, openWith, send };
 })();

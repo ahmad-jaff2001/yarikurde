@@ -1,308 +1,12 @@
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>پڕۆفایلی شاهانە | یاری کوردی</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <style>
-        :root {
-            --bg-dark: #05030f;
-            --gold: #ffb800;
-            --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
-            --card-bg: rgba(18, 12, 42, 0.78);
-            --text-main: #ffffff;
-            --text-muted: #a49ec8;
-            --purple-glow: rgba(168, 85, 247, 0.45);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Vazirmatn', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background: linear-gradient(to bottom, rgba(5, 3, 15, 0.85), rgba(5, 3, 15, 0.98)), 
-                        url('images.png/background.png') no-repeat center top / cover fixed;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-        }
-
-        .profile-wrapper {
-            width: 100%;
-            max-width: 480px;
-            position: relative;
-            padding-bottom: 30px;
-        }
-
-        .cover-section {
-            position: relative;
-            width: 100%;
-            height: 190px;
-            background: linear-gradient(to bottom, transparent, var(--bg-dark)), url('images.png/background.png') center/cover;
-            border-bottom: 1.5px solid rgba(255, 184, 0, 0.3);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-            margin-bottom: 45px;
-        }
-
-        .close-btn {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            width: 40px;
-            height: 40px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(8px);
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 18px;
-            text-decoration: none;
-            cursor: pointer;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            z-index: 10;
-        }
-
-        .avatar-container {
-            position: absolute;
-            bottom: -50px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 106px;
-            height: 106px;
-            border-radius: 50%;
-            padding: 4px;
-            background: var(--gold-gradient);
-            box-shadow: 0 0 25px rgba(255, 184, 0, 0.5);
-            z-index: 5;
-        }
-
-        .avatar-img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            border: 3px solid #120d29;
-            object-fit: cover;
-            background: #0f172a;
-        }
-
-        .personal-info {
-            text-align: center;
-            padding: 10px 20px 0;
-        }
-
-        .p-name {
-            font-size: 22px;
-            font-weight: 900;
-            color: var(--text-main);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .p-id {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--gold);
-            margin-top: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            cursor: pointer;
-            letter-spacing: 1px;
-        }
-
-        .badges-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 12px;
-        }
-
-        .badge-pill {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: var(--text-main);
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .p-bio {
-            font-size: 12.5px;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-top: 10px;
-            padding: 0 10px;
-            line-height: 1.6;
-        }
-
-        .section-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1.5px solid var(--purple-glow);
-            border-radius: 22px;
-            margin: 16px;
-            padding: 18px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .section-title {
-            position: absolute;
-            top: 0;
-            right: 0;
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            padding: 5px 18px;
-            border-bottom-left-radius: 18px;
-            font-size: 12px;
-            font-weight: 900;
-        }
-
-        /* دیزاینی نوێی بەشی ئاست (Level VIP) */
-        .yk-vip-level-card {
-            background: radial-gradient(circle at top left, #1d0f3f 0%, #0d061f 100%);
-            border: 1.5px solid rgba(255, 184, 0, 0.4);
-            border-radius: 22px;
-            padding: 18px 22px;
-            margin: 16px;
-            box-shadow: 0 12px 35px rgba(0,0,0,0.7), inset 0 0 20px rgba(168, 85, 247, 0.15);
-            position: relative;
-            z-index: 10;
-        }
-        .yk-vlc-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-        .yk-vlc-title {
-            font-size: 15px;
-            font-weight: 900;
-            color: #f8fafc;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-        .yk-vlc-badge {
-            background: linear-gradient(135deg, #ffd000, #ff8800);
-            color: #140a00;
-            font-size: 15px;
-            font-weight: 900;
-            padding: 5px 16px;
-            border-radius: 14px;
-            box-shadow: 0 5px 15px rgba(255, 184, 0, 0.4);
-        }
-        .yk-vlc-progress-container {
-            width: 100%;
-            height: 26px;
-            background: #05020f;
-            border: 1.5px solid rgba(255, 255, 255, 0.12);
-            border-radius: 13px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: inset 0 3px 8px rgba(0,0,0,0.8);
-        }
-        .yk-vlc-progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #f59e0b, #ffd000);
-            border-radius: 11px;
-            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 0 12px rgba(255, 184, 0, 0.6);
-            position: relative;
-        }
-        .yk-vlc-progress-bar::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 100%);
-            border-radius: 11px;
-        }
-        .yk-vlc-xp-text {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12.5px;
-            font-weight: 900;
-            color: #fff;
-            text-shadow: 0 1px 4px #000;
-            letter-spacing: 0.5px;
-            direction: ltr;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px dashed rgba(255,255,255,0.15);
-        }
-
-        .stat-box { text-align: center; }
-        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 800; }
-        .stat-value { font-size: 18px; font-weight: 900; color: var(--text-main); margin-top: 4px; }
-        .stat-value.highlight { color: var(--gold); }
-
-        .league-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            margin-top: 16px;
-        }
-
-        .league-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .league-text { font-size: 11.5px; font-weight: 800; color: var(--text-muted); }
-
-        .row-between {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 20px;
-            padding-bottom: 12px;
-            border-bottom: 1px dashed rgba(255,255,255,0.15);
-        }
-
-        .row-title { font-size: 14.5px; font-weight: 900; color: var(--text-main); }
-        .row-value { font-size: 13px; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 6px; }
-
-        .gifts-container {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin-top: 14px;
-        }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05030f">
+<title>پڕۆفایل | یاری کوردی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
     /* یاری کوردی: دوایین ڕووکاری بەڕێوەبەر پێش پیشاندانی پەڕە جێبەجێ دەکات، تا وێنە و نووسینی کۆن بۆ چرکەیەکیش دەرنەکەون */
     (function () {
@@ -341,349 +45,506 @@
         } catch (e) {}
     })();
     </script>
+<style>
+:root{--bg:#05030f;--gold:#ffd000;--gold2:#ff8800;--ink:#fff;--mute:#a49ec8;--line:rgba(255,255,255,.14);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{font-family:Vazirmatn,'Segoe UI Emoji','Apple Color Emoji',sans-serif;color:var(--ink);min-height:100vh;display:flex;justify-content:center;overflow-x:hidden}
+button{font-family:inherit}
+.pf{position:relative;width:100%;max-width:520px;padding-bottom:calc(var(--sb) + 40px)}
+/* ---- هێرۆ ---- */
+.hero{position:relative;height:300px;overflow:hidden;border-radius:0 0 38px 38px;isolation:isolate}
+.hero .cov{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);opacity:0;transition:opacity .6s}
+.hero .cov.on{opacity:1}
+.aur{position:absolute;inset:-30%;background:radial-gradient(circle at 30% 35%,rgba(168,85,247,.85),transparent 38%),radial-gradient(circle at 75% 30%,rgba(255,77,141,.7),transparent 36%),radial-gradient(circle at 55% 75%,rgba(255,176,46,.55),transparent 40%),radial-gradient(circle at 15% 80%,rgba(34,211,238,.45),transparent 35%),#14093a;filter:blur(18px) saturate(140%);animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(14deg) scale(1.12)}100%{transform:rotate(-10deg) scale(1.05)}}
+.hex{position:absolute;inset:0;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 64l28 16v17M28 64L0 80v17' fill='none' stroke='white' stroke-width='1'/%3E%3C/svg%3E");background-size:44px 76px;mix-blend-mode:overlay}
+.spark{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:fly linear infinite;opacity:0}
+@keyframes fly{0%{transform:translateY(40px);opacity:0}15%{opacity:.9}100%{transform:translateY(-260px);opacity:0}}
+.fade{position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(transparent,var(--bg))}
+.topb{position:absolute;top:calc(var(--st) + 12px);left:14px;right:14px;display:flex;justify-content:space-between;z-index:5}
+.gb{width:44px;height:44px;border-radius:15px;border:1px solid rgba(255,255,255,.35);background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.3)}
+.gb:active{transform:scale(.92)}
+/* ---- وێنە ---- */
+.avw{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:4;width:150px;height:150px}
+.avring{position:absolute;inset:0;border-radius:50%;padding:5px;background:conic-gradient(from 0deg,#ffd000,#ff8a00,#ff4d8d,#a855f7,#22d3ee,#ffd000);animation:spin 6s linear infinite;box-shadow:0 0 40px rgba(255,140,60,.45),0 0 80px rgba(168,85,247,.35)}
+.avring.live{animation-duration:2.2s;padding:6px}
+.avring.plain{background:conic-gradient(from 0deg,#ffd000,#ff8a00,#ffd000,#a855f7,#ffd000)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.avin{position:absolute;inset:5px;border-radius:50%;overflow:hidden;border:5px solid var(--bg);background:#1b1442;cursor:pointer}
+.avring.live+.avin{inset:7px}
+.avin img{width:100%;height:100%;object-fit:cover;display:block}
+.cam{position:absolute;bottom:10px;left:6px;width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);color:#3a1d00;display:flex;align-items:center;justify-content:center;font-size:15px;border:3px solid var(--bg);box-shadow:0 6px 16px rgba(245,158,11,.5);cursor:pointer;z-index:2}
+.lvorb{position:absolute;bottom:-4px;right:2px;min-width:52px;height:34px;padding:0 10px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:14px;color:#2a1500;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);border:3px solid var(--bg);box-shadow:0 6px 18px rgba(245,158,11,.55);z-index:2;transform:rotate(-6deg)}
+.lvorb small{font-size:10px;opacity:.75}
+.ondot{position:absolute;top:14px;left:14px;width:22px;height:22px;border-radius:50%;background:#22c55e;border:4px solid var(--bg);box-shadow:0 0 16px #22c55e;z-index:2;display:none}
+/* ---- ناسنامە ---- */
+.idn{position:relative;text-align:center;padding:16px 18px 0}
+.nick{display:inline-flex;align-items:center;gap:8px;font-size:clamp(26px,8vw,34px);font-weight:900;line-height:1.3;background:linear-gradient(100deg,#fff 0%,#fff 35%,#ffe58a 50%,#fff 65%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 5s ease-in-out infinite;word-break:break-word}
+@keyframes shim{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.nick .vf{font-size:.55em;color:#ffd000;-webkit-text-fill-color:#ffd000;filter:drop-shadow(0 0 8px rgba(255,208,0,.7))}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(255,255,255,.08);border:1px solid var(--line);cursor:pointer;direction:ltr}
+.chip.un{color:#ffd000;border-color:rgba(255,208,0,.45);background:rgba(255,208,0,.1)}
+.chip.id{color:#c9c2f5}
+.chip i{font-size:11px;opacity:.8}
+.bio{margin:12px auto 0;max-width:420px;font-size:14.5px;font-weight:600;line-height:1.85;color:#e2dcff;white-space:pre-wrap;word-break:break-word}
+.bio.empty{color:var(--mute);font-style:italic}
+/* ---- دوگمەکان ---- */
+.acts{display:flex;gap:10px;padding:18px 16px 0}
+.btn{flex:1;height:52px;border-radius:18px;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.45);background:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.1) 48%,rgba(255,255,255,.04) 52%,rgba(255,255,255,.14) 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 6px rgba(10,10,60,.25),0 5px 0 rgba(20,18,70,.6),0 12px 24px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}
+.btn::after{content:'';position:absolute;left:8%;right:8%;top:3px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0));pointer-events:none}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 2px 1px rgba(255,255,255,.5),0 1px 0 rgba(20,18,70,.6)}
+.btn.gold{color:#3a1d00;border-color:rgba(255,250,210,.95);background:linear-gradient(180deg,#fff3b0 0%,#ffd23a 42%,#f8b416 52%,#f59e0b 80%,#ffc24a 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -4px 8px rgba(170,80,0,.45),0 5px 0 #a35400,0 14px 28px rgba(245,158,11,.4)}
+.btn.gold::before{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.7),transparent);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.btn.green{border-color:rgba(187,247,208,.85);background:linear-gradient(180deg,rgba(134,239,172,.75),rgba(22,163,74,.8));box-shadow:inset 0 2px 1px rgba(255,255,255,.6),0 5px 0 #14532d,0 12px 24px rgba(22,163,74,.3)}
+.btn.sq{flex:0 0 52px}
+.btn:disabled{opacity:.6}
+/* ---- کارتەکان ---- */
+.sec{margin:18px 14px 0;padding:16px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.sec h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;margin-bottom:12px}
+.sec h3 i{color:var(--gold)}
+.sec h3 .cnt{margin-right:auto;font-size:12px;font-weight:800;color:var(--mute);padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07)}
+.wallet{display:flex;gap:10px;justify-content:center;margin:16px 14px 0}
+.wal{flex:1;max-width:200px;display:flex;align-items:center;gap:9px;height:48px;padding:0 14px;border-radius:16px;background:rgba(18,12,42,.7);border:1.5px solid rgba(255,208,0,.4);font-weight:900;font-size:16px}
+.wal.dm{border-color:rgba(56,189,248,.45)}
+.wal i{font-size:18px}.wal span{flex:1;color:#ffd000}.wal.dm span{color:#38bdf8}
+.wal button{width:26px;height:26px;border-radius:50%;border:0;font-weight:900;cursor:pointer;color:#1a0f00;background:linear-gradient(135deg,#ffd000,#ff8800)}
+.wal.dm button{color:#fff;background:linear-gradient(135deg,#38bdf8,#0284c7)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stt{padding:12px 4px;border-radius:18px;text-align:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.stt i{font-size:18px;margin-bottom:6px;display:block}
+.stt b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.stt span{font-size:11px;font-weight:800;color:var(--mute)}
+.lvbar{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+.lvbar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#ffd000,#fff3b0);box-shadow:0 0 18px rgba(255,208,0,.6);transition:width 1.4s cubic-bezier(.2,1,.3,1)}
+.lvbar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);background-size:60% 100%;background-repeat:no-repeat;animation:bar 2.2s linear infinite}
+@keyframes bar{from{background-position:-60% 0}to{background-position:160% 0}}
+.lvrow{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:var(--mute)}
+.lvrow b{color:#fff;font-size:15px}
+/* ---- دەستکەوتەکان ---- */
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.md{position:relative;padding:12px 6px 10px;border-radius:20px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);cursor:pointer;transition:transform .15s}
+.md:active{transform:scale(.95)}
+.medal{position:relative;width:68px;height:68px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;background:var(--m,linear-gradient(145deg,#4b4a63,#2a293b));box-shadow:inset 0 3px 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.4),0 0 0 3px rgba(255,255,255,.12)}
+.medal::before{content:'';position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 55%),rgba(0,0,0,.18);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.medal i{position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.md.lock .medal{filter:grayscale(1) brightness(.55)}
+.md .lk{position:absolute;bottom:-4px;left:-2px;z-index:2;width:24px;height:24px;border-radius:50%;background:#2a2540;color:#c9c2f5;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.md.t5 .medal{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:inset 0 3px 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.35),0 0 18px rgba(255,120,220,.6)}50%{box-shadow:inset 0 3px 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.35),0 0 30px rgba(120,220,255,.8)}}
+.md b{display:block;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md .tier{font-size:10.5px;font-weight:800;color:var(--mute)}
+.stars{display:flex;justify-content:center;gap:2px;margin:4px 0 6px;font-size:9px;color:rgba(255,255,255,.2)}
+.stars .on{color:#ffd000;filter:drop-shadow(0 0 3px rgba(255,208,0,.8))}
+.mp{height:5px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 8px}
+.mp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a855f7,#ff4d8d,#ffd000)}
+/* ---- ڕیکۆرد و دیاری ---- */
+.recs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rec{padding:12px 6px;border-radius:18px;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)}
+.rec .ic{width:44px;height:44px;margin:0 auto 6px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:inset 0 2px 1px rgba(255,255,255,.45),0 6px 14px rgba(0,0,0,.35)}
+.rec b{display:block;font-size:18px;font-weight:900;color:#ffd000}
+.rec span{font-size:11px;font-weight:800;color:var(--mute)}
+.gifts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gift{padding:8px 4px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,208,0,.25);display:flex;flex-direction:column;align-items:center;gap:6px}
+.gift img,.gift video{width:58px;height:58px;border-radius:12px;object-fit:cover}
+.gift em{font-style:normal;min-width:30px;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:900;color:#140a00;background:linear-gradient(135deg,#ffd000,#ff8800);text-align:center}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);font-weight:700;font-size:13px;padding:14px}
+.cta{display:flex;align-items:center;gap:12px;margin:16px 14px 0;padding:14px;border-radius:22px;cursor:pointer;background:linear-gradient(135deg,rgba(255,208,0,.22),rgba(255,77,141,.16));border:1.5px solid rgba(255,208,0,.55);box-shadow:0 10px 26px rgba(255,170,0,.18);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(255,170,0,.18)}50%{box-shadow:0 10px 36px rgba(255,170,0,.4)}}
+.cta .ic{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#3a1d00;background:linear-gradient(180deg,#fff3b0,#f59e0b);flex-shrink:0}
+.cta b{display:block;font-size:15px;font-weight:900}.cta span{font-size:12.5px;font-weight:700;color:#e2dcff}
+/* ---- پەنجەرەی خوارەوە ---- */
+.sheet-bg{position:fixed;inset:0;z-index:900;background:rgba(3,2,12,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.on{display:flex}
+.sheet{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;padding:10px 18px calc(var(--sb) + 20px);border-radius:30px 30px 0 0;background:linear-gradient(170deg,#1f1650,#0d0826);border:1px solid rgba(255,255,255,.18);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.6);animation:up .32s cubic-bezier(.2,1,.3,1)}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.grab{width:46px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 14px}
+.sheet h2{font-size:20px;font-weight:900;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.fld{margin-bottom:16px}
+.fld label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900;color:#e2dcff;margin-bottom:7px}
+.fld label small{font-size:11.5px;color:var(--mute);font-weight:700}
+.inp{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18)}
+.inp:focus-within{border-color:rgba(255,208,0,.75);box-shadow:0 0 0 4px rgba(255,208,0,.12)}
+.inp input,.inp textarea{flex:1;min-width:0;border:0;outline:none;background:none;color:#fff;font:700 16px Vazirmatn,sans-serif}
+.inp textarea{resize:none;height:84px;padding:12px 0;line-height:1.7}
+.inp .at{color:#ffd000;font-weight:900;font-size:17px}
+.inp.ltr{direction:ltr}
+.inp.ltr input{text-align:left}
+.hint{margin-top:6px;font-size:12px;font-weight:700;color:var(--mute);line-height:1.7}
+.hint.ok{color:#4ade80}.hint.bad{color:#fca5a5}
+.inp.dis{opacity:.55}
+.avedit{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.avedit img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #ffd000}
+.mdl-tiers{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mdl-tier{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.mdl-tier .medal{width:44px;height:44px;margin:0;font-size:16px}
+.mdl-tier b{flex:1;font-size:14px}.mdl-tier span{font-size:12px;font-weight:800;color:var(--mute)}
+.mdl-tier.got{border-color:rgba(255,208,0,.45);background:rgba(255,208,0,.07)}
+.mdl-tier.got span{color:#4ade80}
+/* ---- دەرکەوتن ---- */
+.rv{opacity:0;transform:translateY(18px);animation:rv .7s cubic-bezier(.2,1,.3,1) forwards}
+@keyframes rv{to{opacity:1;transform:none}}
+.toastp{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translate(-50%,-20px);z-index:999999;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:12px 20px;border-radius:18px;font-weight:800;font-size:14px;background:linear-gradient(150deg,rgba(60,44,150,.95),rgba(22,16,60,.95));border:1px solid rgba(255,255,255,.28);opacity:0;transition:.3s;pointer-events:none;max-width:88vw;text-align:center}
+.toastp.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.aur,.avring,.nick,.btn.gold::before,.spark,.md.t5 .medal,.cta,.lvbar i::after{animation:none!important}.rv{animation:none;opacity:1;transform:none}}
+@media (max-width:360px){.stats{grid-template-columns:repeat(2,1fr)}.ach{grid-template-columns:repeat(2,1fr)}}
+</style>
 </head>
 <body>
-
-    <div class="profile-wrapper">
-        <div class="cover-section">
-            <a href="javascript:history.back()" class="close-btn"><i class="fa-solid fa-arrow-right"></i></a>
-            <div class="avatar-container" id="avatarBox" onclick="triggerAvatarUpload()" style="cursor:pointer;" title="گۆڕینی وێنەی پڕۆفایل">
-                <img id="profAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt="Avatar" class="avatar-img">
-                <div id="editAvatarBtn" style="position:absolute; bottom:2px; right:2px; width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#ffd000,#ff8800); border:2px solid #120d29; color:#1a0f00; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 3px 10px rgba(0,0,0,0.7);">
-                    <i class="fa-solid fa-camera"></i>
-                </div>
-                <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileChange(event)">
-            </div>
-        </div>
-
-        <div class="personal-info">
-            <div class="p-name">
-                <span id="profName">یاریزان</span>
-                <i id="editNameBtn" class="fa-solid fa-pen-to-square" style="font-size:13px; cursor:pointer; color: var(--text-muted);" onclick="editProfile()"></i>
-            </div>
-            <div class="p-id" onclick="copyMyID()" title="کۆپیکردنی ئایدی">
-                <span>ID:</span> <span id="profID">00000000</span>
-                <i class="fa-regular fa-copy"></i>
-            </div>
-            
-            <div class="badges-row">
-                <div class="badge-pill">🇮🇶 کوردستان</div>
-                <div class="badge-pill"><i class="fa-solid fa-crown" style="color:#ffd000;"></i> یاری کوردی</div>
-            </div>
-
-            <!-- جزدان تەنها بۆ پڕۆفایلی خۆت دەردەکەوێت و ڕاستەوخۆ بە YariWallet بەستراوەتەوە -->
-            <div id="myWalletStrip" style="display:flex; gap:10px; align-items:center; justify-content:center; padding:10px;">
-                <div style="display:flex; align-items:center; gap:8px; background:rgba(18,12,42,0.85); border:1.5px solid rgba(255,184,0,0.45); padding:6px 14px; border-radius:20px;">
-                    <i class="fa-solid fa-coins" style="color:#ffd000; font-size:15px;"></i>
-                    <span data-wallet="gold" id="profGoldText" style="color:#ffd000; font-weight:900; font-size:14px;">0</span>
-                    <button onclick="if(window.YariWallet) YariWallet.openStore('gold')" style="background:linear-gradient(135deg,#ffd000,#ff8800); border:none; border-radius:50%; width:20px; height:20px; font-weight:900; color:#1a0f00; cursor:pointer;">+</button>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; background:rgba(18,12,42,0.85); border:1.5px solid rgba(56,189,248,0.45); padding:6px 14px; border-radius:20px;">
-                    <i class="fa-solid fa-gem" style="color:#38bdf8; font-size:15px;"></i>
-                    <span data-wallet="diamonds" id="profDiamondsText" style="color:#38bdf8; font-weight:900; font-size:14px;">0</span>
-                    <button onclick="if(window.YariWallet) YariWallet.openStore('diamonds')" style="background:linear-gradient(135deg,#38bdf8,#0284c7); border:none; border-radius:50%; width:20px; height:20px; font-weight:900; color:#fff; cursor:pointer;">+</button>
-                </div>
-            </div>
-            
-            <div class="p-bio" id="profBio" onclick="editBio()" style="cursor:pointer;" title="گۆڕینی بایۆ">
-                <span id="profBioText">بەخێربێن بۆ پڕۆفایلەکەم لە یاری کوردی 👑</span>
-                <i id="editBioBtn" class="fa-solid fa-pen" style="font-size:11px; margin-right:6px; color:var(--gold);"></i>
-            </div>
-        </div>
-
-        <!-- بەشی ئاستی یاریزان (دیزاینی نوێی VIP) -->
-        <div class="yk-vip-level-card">
-            <div class="yk-vlc-header">
-                <div class="yk-vlc-title">
-                    <i class="fa-solid fa-star" style="color:#ffd000;"></i> ئاستی یاریزان
-                </div>
-                <div class="yk-vlc-badge">Lv.<span id="profLevelNum">1</span></div>
-            </div>
-            <div class="yk-vlc-progress-container">
-                <div class="yk-vlc-progress-bar" id="profLevelBar" style="width: 0%;"></div>
-                <div class="yk-vlc-xp-text" id="profLevelXP">0 / 500</div>
-            </div>
-        </div>
-
-        <!-- ئاماری ڕاستەقینەی یارییەکان -->
-        <div class="section-card">
-            <div class="section-title">گشتی یارییەکان</div>
-            
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="stat-label">یاری کراو</div>
-                    <div class="stat-value" id="profGamesPlayed">0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-label">ڕێژەی بردنەوە</div>
-                    <div class="stat-value highlight" id="profWinRate">0%</div>
-                </div>
-            </div>
-
-            <div class="league-row">
-                <span style="font-size:13px; font-weight:900; color: var(--gold);">League</span>
-                <div class="league-item">
-                    <div style="font-size:24px;">🏆</div>
-                    <div class="league-text" id="profCurLeague">سەرەتا</div>
-                </div>
-                <div class="league-item">
-                    <div style="font-size:24px;">🏅</div>
-                    <div class="league-text" id="profBestLeague">سەرەتا</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- دیارییە ڕاستەقینەکانی یاریزان -->
-        <div class="section-card">
-            <div class="section-title">دەستکەوتەکان</div>
-            
-            <div class="row-between" style="margin-top: 10px;">
-                <div class="row-title">پلەی یاریزان</div>
-                <div class="row-value" id="profVipStatus"><i class="fa-solid fa-crown"></i> یاریزانی نوێ</div>
-            </div>
-
-            <div class="row-between" style="border-bottom:none; padding-bottom:0;">
-                <div class="row-title">دیارییە وەرگیراوەکان (Gifts)</div>
-                <div class="row-value" id="profGiftsTotalCount">0 دیاری</div>
-            </div>
-            
-            <div class="gifts-container" id="receivedGiftsGrid">
-                <div style="grid-column:1/-1; text-align:center; color:var(--text-muted); font-size:12px; padding:12px 0;">
-                    هێشتا هیچ دیارییەک وەرنەگیراوە 🎁
-                </div>
-            </div>
-        </div>
-
+<div class="pf" id="pf">
+  <div class="hero" id="hero">
+    <div class="aur"></div><div class="cov" id="cov"></div><div class="hex"></div><div id="sparks"></div><div class="fade"></div>
+    <div class="topb"><button class="gb" id="bBack" aria-label="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button><button class="gb" id="bMore" aria-label="زیاتر"><i class="fa-solid fa-ellipsis"></i></button></div>
+    <div class="avw rv" style="animation-delay:.05s">
+      <div class="avring plain" id="avRing"></div>
+      <div class="avin" id="avIn"><img id="profAvatar" src="images.png/controller.png" onerror="this.src='images.png/controller.png'" alt=""></div>
+      <div class="ondot" id="onDot"></div>
+      <div class="cam" id="bCam" style="display:none"><i class="fa-solid fa-camera"></i></div>
+      <div class="lvorb" dir="ltr"><small>Lv.</small><span id="profLevelNum">١</span></div>
+      <input type="file" id="avatarFileInput" accept="image/*" hidden>
     </div>
+  </div>
 
+  <div class="idn rv" style="animation-delay:.12s">
+    <div class="nick"><span id="profName">یاریزان</span></div>
+    <div class="chips"><span class="chip un" id="chipUn" style="display:none"><span id="profUser"></span><i class="fa-regular fa-copy"></i></span><span class="chip id" id="chipId"><i class="fa-solid fa-id-badge"></i> ID: <span id="profID">00000000</span></span></div>
+    <div class="bio" id="profBioText"></div>
+  </div>
+
+  <div class="acts rv" id="acts" style="animation-delay:.18s"></div>
+  <div id="ctaBox"></div>
+
+  <div class="wallet rv" id="myWalletStrip" style="display:none;animation-delay:.22s">
+    <div class="wal"><i class="fa-solid fa-coins" style="color:#ffd000"></i><span data-wallet="gold" id="profGoldText">٠</span><button onclick="window.YariWallet&&YariWallet.openStore('gold')">+</button></div>
+    <div class="wal dm"><i class="fa-solid fa-gem" style="color:#38bdf8"></i><span data-wallet="diamonds" id="profDiamondsText">٠</span><button onclick="window.YariWallet&&YariWallet.openStore('diamonds')">+</button></div>
+  </div>
+
+  <div class="sec rv" style="animation-delay:.26s">
+    <div class="stats">
+      <div class="stt"><i class="fa-solid fa-gamepad" style="color:#a78bfa"></i><b data-count id="profGamesPlayed">٠</b><span>یاری</span></div>
+      <div class="stt"><i class="fa-solid fa-trophy" style="color:#ffd000"></i><b data-count id="profWins">٠</b><span>بردنەوە</span></div>
+      <div class="stt"><i class="fa-solid fa-percent" style="color:#4ade80"></i><b id="profWinRate">٠</b><span>ڕێژەی بردنەوە</span></div>
+      <div class="stt"><i class="fa-solid fa-user-group" style="color:#22d3ee"></i><b data-count id="profFriends">٠</b><span>هاوڕێ</span></div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="lvrow"><span><i class="fa-solid fa-star" style="color:#ffd000"></i> ئاستی <b id="lvTxt">١</b></span><span id="profLevelXP">٠ / ٥٠٠ XP</span></div>
+      <div class="lvbar"><i id="profLevelBar"></i></div>
+    </div>
+  </div>
+
+  <div class="sec rv" style="animation-delay:.32s">
+    <h3><i class="fa-solid fa-medal"></i> دەستکەوتەکان <span class="cnt" id="achCnt"></span></h3>
+    <div class="ach" id="ach"></div>
+  </div>
+
+  <div class="sec rv" style="animation-delay:.38s">
+    <h3><i class="fa-solid fa-ranking-star"></i> باشترین ڕیکۆردەکان</h3>
+    <div class="recs" id="recs"></div>
+  </div>
+
+  <div class="sec rv" style="animation-delay:.44s">
+    <h3><i class="fa-solid fa-gift"></i> دیارییەکان <span class="cnt" id="profGiftsTotalCount">٠</span></h3>
+    <div class="gifts" id="receivedGiftsGrid"><div class="empty">هێشتا هیچ دیارییەک وەرنەگیراوە 🎁</div></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" onclick="event.stopPropagation()"></div></div>
+<div class="toastp" id="toastp"></div>
 <script>window.__ykBoot && __ykBoot.run();</script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-    <script src="sound-engine.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="sound-engine.js"></script>
 <script src="online-engine.js"></script>
-    <script src="auth-engine.js"></script>
-    <script src="wallet-engine.js"></script>
-    <script src="admin-engine.js"></script>
+<script src="auth-engine.js"></script>
+<script src="wallet-engine.js"></script>
+<script src="admin-engine.js"></script>
+<script src="social-engine.js"></script>
+<script src="chat-engine.js"></script>
+<script>
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const S = () => window.YariSocial;
+    const DEF_AV = 'images.png/controller.png';
+    const KD = '٠١٢٣٤٥٦٧٨٩', kd = n => String(n).replace(/\d/g, d => KD[d]), fmt = n => kd(Math.round(Number(n) || 0).toLocaleString('en-US'));
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const qs = new URLSearchParams(location.search), qUid = qs.get('uid');
+    const D = { name: '', avatar: DEF_AV, bio: '', username: '', storyLast: 0, xp: 0, gamesPlayed: 0, gamesWon: 0, gifts: 0, giftsObj: null, stories: 0, owned: 0, gold: 0, friends: 0, lb: {}, cover: '' };
+    let uid = '', self = false, bound = '', offs = [], rel = 'none', online = false, firstCount = true;
 
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const queryUid = urlParams.get('uid');
-        let activeTargetUid = queryUid || localStorage.getItem('yk_player_uid') || '';
-        let boundProfileUid = '';
+    function toast(t) { const el = $('toastp'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2400); }
+    const myUid = () => (S() && S().myUid()) || localStorage.getItem('yk_player_uid') || '';
+    const fbOk = () => !!(window.firebase && firebase.apps && firebase.apps.length);
 
-        function getCurrentMyUid() {
-            return localStorage.getItem('yk_player_uid')
-                || (window.firebase && firebase.auth && firebase.auth().currentUser ? firebase.auth().currentUser.uid : '');
+    /* ---------- جوانکاری: ئەستێرەی فڕیو ---------- */
+    (function sparks() { const b = $('sparks'); for (let i = 0; i < 22; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.left = (Math.random() * 100) + '%'; s.style.bottom = (Math.random() * 40) + '%'; s.style.animationDuration = (4 + Math.random() * 6) + 's'; s.style.animationDelay = (Math.random() * 6) + 's'; s.style.opacity = 0; b.appendChild(s); } })();
+
+    /* ---------- بەستنەوە بە داتابەیس ---------- */
+    function bind(u) {
+        if (!u || !fbOk() || bound === u) return;
+        bound = u; uid = u; self = !qUid || qUid === myUid();
+        offs.forEach(f => f()); offs = [];
+        const db = firebase.database(), P = k => db.ref('players/' + u + '/' + k);
+        const live = (k, fn) => { const r = P(k), cb = s => { fn(s.val()); }; r.on('value', cb); offs.push(() => r.off('value', cb)); };
+        live('name', v => { D.name = v || (self ? localStorage.getItem('yk_player_name') : '') || 'یاریزان'; idn(); });
+        live('avatar', v => { D.avatar = S() ? S().safeImg(v || (self ? localStorage.getItem('yk_player_avatar') : '')) : (v || DEF_AV); idn(); });
+        live('bio', v => { D.bio = v || ''; idn(); });
+        live('username', v => { D.username = v || ''; idn(); cta(); });
+        live('storyLast', v => { D.storyLast = v || 0; ring(); });
+        live('xp', v => { D.xp = Number(v) || 0; stats(); ach(); });
+        live('gamesPlayed', v => { D.gamesPlayed = Number(v) || 0; stats(); ach(); });
+        live('gamesWon', v => { D.gamesWon = Number(v) || 0; stats(); ach(); });
+        live('storyCount', v => { D.stories = Number(v) || 0; ach(); });
+        live('equippedSkins', v => { let sk = v; if (!sk && self) { try { sk = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}'); } catch (e) { sk = {}; } } D.cover = sk && sk.cover && sk.cover.img ? String(sk.cover.img) : ''; cover(); });
+        live('receivedGifts', v => { D.giftsObj = v; const l = v ? Object.values(v) : []; D.gifts = l.reduce((a, g) => a + (Number(g && (g.count || g.qty)) || 1), 0); gifts(); ach(); });
+        live('ownedItems', v => { D.owned = v ? Object.keys(v).filter(k => v[k]).length : 0; ach(); });
+        live('wallet/gold', v => { D.gold = Number(v) || 0; ach(); });
+        const fr = db.ref('friends/' + u), fcb = s => { D.friends = s.numChildren ? s.numChildren() : Object.keys(s.val() || {}).length; stats(); ach(); };
+        fr.on('value', fcb); offs.push(() => fr.off('value', fcb));
+        ['shirinkhor', 'gol', 'halo'].forEach(g => db.ref('leaderboard/' + g + '/' + u + '/score').once('value').then(s => { D.lb[g] = Number(s.val()) || 0; recs(); ach(); }).catch(() => { }));
+        if (!self) {
+            const on = db.ref('onlinePlayers/' + u), ocb = s => { online = !!s.val(); $('onDot').style.display = online ? 'block' : 'none'; };
+            on.on('value', ocb); offs.push(() => on.off('value', ocb));
+            if (S()) S().relation(u).then(r => { rel = r; acts(); });
         }
+        $('profID').textContent = S() ? S().shortId(u) : u.slice(0, 10);
+        $('bCam').style.display = self ? 'flex' : 'none';
+        $('myWalletStrip').style.display = self ? 'flex' : 'none';
+        if (self && window.YariWallet) { try { YariWallet.syncFromServer(); YariWallet.updateWalletUI(); } catch (e) { } }
+        acts(); recs(); ach();
+    }
 
-        function copyMyID() {
-            const idText = document.getElementById('profID').innerText;
-            navigator.clipboard?.writeText(idText).then(() => {
-                alert('ID یەکە کۆپی کرا: ' + idText);
-            });
+    /* ---------- ناسنامە ---------- */
+    function idn() {
+        $('profName').textContent = D.name || 'یاریزان';
+        document.title = (D.name || 'پڕۆفایل') + ' | یاری کوردی';
+        const im = $('profAvatar'); if (im.getAttribute('src') !== D.avatar) im.src = D.avatar;
+        $('chipUn').style.display = D.username ? '' : 'none'; $('profUser').textContent = '@' + D.username;
+        const b = $('profBioText'); b.textContent = D.bio || (self ? 'بایۆیەک بۆ خۆت بنووسە... ✍️' : ''); b.classList.toggle('empty', !D.bio);
+        ring();
+    }
+    function ring() {
+        const live = D.storyLast && Date.now() - D.storyLast < 86400000;
+        $('avRing').className = 'avring ' + (live ? 'live' : 'plain');
+    }
+    function cover() { const c = $('cov'); if (D.cover) { c.style.backgroundImage = `url("${D.cover.replace(/["\\]/g, '\\$&')}")`; c.classList.add('on'); } else c.classList.remove('on'); }
+    const pct = v => kd((Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '')) + '٪';
+    function countUp(el, to, isPct) {
+        if (!firstCount) { el.textContent = isPct ? pct(to) : fmt(to); return; }
+        const t0 = performance.now(), d = 1100;
+        const f = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3), v = to * e; el.textContent = isPct ? pct(v) : fmt(v); if (k < 1) requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+    }
+    let statsT = 0;
+    function stats() {
+        clearTimeout(statsT); statsT = setTimeout(() => {
+            const L = S() ? S().levelFromXp(D.xp) : { level: 1, xp: 0, next: 500, pct: 0 };
+            D.level = L.level;
+            $('profLevelNum').textContent = kd(L.level); $('lvTxt').textContent = kd(L.level);
+            $('profLevelXP').textContent = fmt(L.xp) + ' / ' + fmt(L.next) + ' XP';
+            $('profLevelBar').style.width = Math.max(2, L.pct) + '%';
+            if (self) localStorage.setItem('yk_player_level', String(L.level));
+            countUp($('profGamesPlayed'), D.gamesPlayed); countUp($('profWins'), D.gamesWon); countUp($('profFriends'), D.friends);
+            const wr = D.gamesPlayed ? D.gamesWon / D.gamesPlayed * 100 : 0; countUp($('profWinRate'), wr, 2);
+            setTimeout(() => firstCount = false, 1200);
+        }, 120);
+    }
+
+    /* ---------- دوگمەکان ---------- */
+    function acts() {
+        const a = $('acts');
+        if (self) {
+            a.innerHTML = `<button class="btn gold" id="aEdit"><i class="fa-solid fa-pen-to-square"></i> دەستکاری پڕۆفایل</button><button class="btn" id="aStory"><i class="fa-solid fa-circle-plus"></i> ستۆری</button>`;
+            $('aEdit').onclick = () => editSheet(); $('aStory').onclick = () => window.YariStory ? YariStory.openComposer() : toast('...');
+            return;
         }
+        const fb = { friend: ['green', 'fa-user-check', 'هاوڕێن'], outgoing: ['', 'fa-clock', 'داواکاری نێردرا'], incoming: ['gold', 'fa-check', 'پەسەندکردن'], none: ['gold', 'fa-user-plus', 'زیادکردنی هاوڕێ'] }[rel] || ['gold', 'fa-user-plus', 'زیادکردنی هاوڕێ'];
+        a.innerHTML = `<button class="btn ${fb[0]}" id="aRel"><i class="fa-solid ${fb[1]}"></i> ${fb[2]}</button><button class="btn" id="aMsg"><i class="fa-solid fa-paper-plane"></i> نامە</button>`;
+        $('aRel').onclick = async () => {
+            if (!myUid()) { toast('پێویستە بچیتە ژوورەوە'); return; }
+            const b = $('aRel'); b.disabled = true;
+            try {
+                if (rel === 'none') await S().sendFriendRequest(uid);
+                else if (rel === 'incoming') await S().acceptFriendRequest(uid);
+                else if (rel === 'outgoing') await S().cancelFriendRequest(uid);
+                else if (rel === 'friend') { await S().removeFriend(uid, D.name); }
+                rel = await S().relation(uid);
+            } catch (e) { toast('هەڵەیەک ڕوویدا'); }
+            acts();
+        };
+        $('aMsg').onclick = () => { if (window.YariChat) YariChat.openWith(uid, D.name, D.avatar); };
+    }
+    function cta() {
+        const box = $('ctaBox');
+        if (self && fbOk() && !D.username && bound) {
+            box.innerHTML = `<div class="cta" id="ctaU"><div class="ic"><i class="fa-solid fa-at"></i></div><div><b>یوزەرنەیمێکی تایبەت هەڵبژێرە</b><span>بۆ ئەوەی هاوڕێکانت بە ئاسانی بتدۆزنەوە</span></div></div>`;
+            $('ctaU').onclick = () => editSheet('username');
+        } else box.innerHTML = '';
+    }
 
-        function editProfile() {
-            const myUid = getCurrentMyUid();
-            if (queryUid && queryUid !== myUid) return;
-            const newName = prompt('ناوی نوێ بنووسە:', document.getElementById('profName').innerText);
-            if (newName && newName.trim().length > 0) {
-                const clean = newName.trim();
-                localStorage.setItem('yk_player_name', clean);
-                document.getElementById('profName').innerText = clean;
-                if (window.firebase && myUid) {
-                    firebase.database().ref(`players/${myUid}`).update({ name: clean });
-                }
-            }
-        }
-
-        function editBio() {
-            const myUid = getCurrentMyUid();
-            if (queryUid && queryUid !== myUid) return;
-            const currentBio = document.getElementById('profBioText').innerText;
-            const newBio = prompt('بایۆی نوێ بنووسە (Bio):', currentBio);
-            if (newBio !== null && newBio.trim().length > 0) {
-                const cleanBio = newBio.trim().substring(0, 120);
-                localStorage.setItem('yk_player_bio', cleanBio);
-                document.getElementById('profBioText').innerText = cleanBio;
-                if (window.firebase && myUid) {
-                    firebase.database().ref(`players/${myUid}`).update({ bio: cleanBio });
-                }
-            }
-        }
-
-        function triggerAvatarUpload() {
-            const myUid = getCurrentMyUid();
-            if (queryUid && queryUid !== myUid) return;
-            const inp = document.getElementById('avatarFileInput');
-            if (inp) inp.click();
-        }
-
-        function handleAvatarFileChange(event) {
-            const file = event.target.files && event.target.files[0];
-            const myUid = getCurrentMyUid();
-            if (!file || !myUid) return;
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                const img = new Image();
-                img.onload = function () {
-                    const canvas = document.createElement('canvas');
-                    const size = 220;
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-
-                    const minSide = Math.min(img.width, img.height);
-                    const sx = (img.width - minSide) / 2;
-                    const sy = (img.height - minSide) / 2;
-                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-
-                    const compressedAvatar = canvas.toDataURL('image/jpeg', 0.82);
-                    document.getElementById('profAvatar').src = compressedAvatar;
-                    localStorage.setItem('yk_player_avatar', compressedAvatar);
-
-                    if (window.firebase && firebase.apps.length) {
-                        firebase.database().ref(`players/${myUid}`).update({ avatar: compressedAvatar });
-                    }
-                    alert('وێنەی پڕۆفایلەکەت بە سەرکەوتوویی گۆڕدرا ✅');
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        const pendingGiftMedia = new Set();
-        function renderReceivedGifts(giftsObj) {
-            const grid = document.getElementById('receivedGiftsGrid');
-            const totalBadge = document.getElementById('profGiftsTotalCount');
-            if (!grid) return;
-
-            const list = giftsObj ? Object.values(giftsObj) : [];
-            const totalCount = list.reduce((sum, item) => sum + (Number(item.count || item.qty) || 1), 0);
-            if (totalBadge) totalBadge.innerText = totalCount + ' دیاری';
-
-            if (list.length === 0) {
-                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#94a3b8; font-size:12px; padding:16px;">0</div>`;
-                return;
-            }
-
-            grid.innerHTML = list.map(g => {
-                const count = Number(g.count || g.qty) || 1;
-                // وێنەی دیارییەکانی بەڕێوەبەر وەک «ykm:» هەڵدەگیرێن و لێرەدا دەکرێنەوە بە وێنە
-                const rawRef = String(g.media || g.icon || g.img || g.image || '').trim();
-                const isRef = rawRef.indexOf('ykm:') === 0 && window.YariAdmin && YariAdmin.media;
-                const rawSrc = isRef ? (YariAdmin.media.peek(rawRef) || '') : rawRef;
-                if (isRef && !rawSrc && !pendingGiftMedia.has(rawRef)) {
-                    pendingGiftMedia.add(rawRef);
-                    YariAdmin.media.resolve(rawRef).then((u) => { if (u) renderReceivedGifts(giftsObj); });
-                }
-                const safeSrc = rawSrc.replace(/"/g, '"');
-                const isVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(rawSrc);
-                const isImage = !isVideo && (rawSrc.includes('/') || rawSrc.includes('.') || rawSrc.startsWith('data:'));
-
-                let mediaHtml = '';
-                if (isVideo) {
-                    mediaHtml = `<video src="${safeSrc}" autoplay loop muted playsinline style="width:68px; height:68px; border-radius:14px; object-fit:cover; display:block;"></video>`;
-                } else if (isImage) {
-                    mediaHtml = `<img src="${safeSrc}" onerror="this.src='images.png/controller.png'" style="width:68px; height:68px; border-radius:14px; object-fit:cover; display:block;" alt="">`;
-                } else {
-                    mediaHtml = `<div style="width:68px; height:68px; border-radius:14px; background:rgba(255,184,0,0.12); display:flex; align-items:center; justify-content:center;"><i class="fa-solid fa-gift" style="font-size:30px; color:#ffd000;"></i></div>`;
-                }
-
-                return `
-                    <div style="background:rgba(15,9,36,0.85); border:1px solid rgba(255,184,0,0.35); border-radius:16px; padding:10px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
-                        ${mediaHtml}
-                        <div style="min-width:38px; padding:2px 10px; border-radius:10px; background:linear-gradient(135deg,#ffd000,#ff8800); color:#140a00; font-size:12.5px; font-weight:900; text-align:center;">
-                            ${count}
-                        </div>
-                    </div>
-                `;
+    /* ---------- دەستکەوتەکان ---------- */
+    const TIERS = [
+        { n: 'داخراو', m: 'linear-gradient(145deg,#f4b183,#b8682e 55%,#7a3e14)' },
+        { n: 'برۆنز', m: 'linear-gradient(145deg,#f4b183,#b8682e 55%,#7a3e14)' },
+        { n: 'زیو', m: 'linear-gradient(145deg,#ffffff,#b8c2d6 50%,#6b7590)' },
+        { n: 'زێڕ', m: 'linear-gradient(145deg,#fff3b0,#ffc531 50%,#b8740a)' },
+        { n: 'ئەڵماس', m: 'linear-gradient(145deg,#e0fbff,#5ad8ff 50%,#1e6fd9)' },
+        { n: 'ئەفسانە', m: 'conic-gradient(from 20deg,#ff4d8d,#ffd000,#4ade80,#22d3ee,#a855f7,#ff4d8d)' }
+    ];
+    const ACH = [
+        { k: 'games', n: 'یاریزانی چالاک', ic: 'fa-gamepad', u: 'یاری', d: 'هەر یارییەکی ئۆنلاین بکە', t: [1, 10, 100, 500, 1000], v: () => D.gamesPlayed },
+        { k: 'wins', n: 'براوە', ic: 'fa-trophy', u: 'بردنەوە', d: 'لە یارییەکاندا ببەوە', t: [1, 10, 50, 200, 500], v: () => D.gamesWon },
+        { k: 'level', n: 'بەرزبوونەوە', ic: 'fa-arrow-up-right-dots', u: 'ئاست', d: 'XP کۆبکەرەوە و ئاستت بەرز بکەرەوە', t: [5, 10, 25, 50, 75], v: () => D.level || 1 },
+        { k: 'friends', n: 'کۆمەڵایەتی', ic: 'fa-user-group', u: 'هاوڕێ', d: 'هاوڕێی نوێ زیاد بکە', t: [1, 5, 20, 50, 100], v: () => D.friends },
+        { k: 'gifts', n: 'خۆشەویست', ic: 'fa-gift', u: 'دیاری', d: 'دیاری لە یاریزانانی تر وەربگرە', t: [1, 10, 50, 200, 1000], v: () => D.gifts },
+        { k: 'stories', n: 'چیرۆکبێژ', ic: 'fa-circle-play', u: 'ستۆری', d: 'ستۆری بڵاو بکەرەوە', t: [1, 10, 50, 150, 365], v: () => D.stories },
+        { k: 'shirin', n: 'شیرینخۆر', ic: 'fa-worm', u: 'خاڵ', d: 'لە یاریی شیرینخۆر خاڵ کۆبکەرەوە', t: [300, 1000, 2500, 5000, 10000], v: () => D.lb.shirinkhor || 0 },
+        { k: 'gol', n: 'گۆڵچی', ic: 'fa-futbol', u: 'گۆڵ', d: 'لە یەک یاریی گۆڵ! دا گۆڵ بکە', t: [1, 3, 5, 7, 10], v: () => D.lb.gol || 0 },
+        { k: 'rich', n: 'دەوڵەمەند', ic: 'fa-coins', u: 'ئاڵتوون', d: 'ئاڵتوون کۆبکەرەوە', t: [10000, 50000, 100000, 500000, 1000000], v: () => D.gold },
+        { k: 'collect', n: 'کۆکەرەوە', ic: 'fa-gem', u: 'شت', d: 'شت لە بازاڕ بکڕە', t: [1, 5, 10, 25, 50], v: () => D.owned },
+        { k: 'halo', n: 'پاڵەوانی هالۆ', ic: 'fa-crosshairs', u: 'خاڵ', d: 'لە یاریی هالۆ خاڵ کۆبکەرەوە', t: [50, 200, 500, 1000, 2500], v: () => D.lb.halo || 0 },
+        { k: 'vet', n: 'پاشای یاری کوردی', ic: 'fa-crown', u: 'دەستکەوت', d: 'دەستکەوتەکانی تر بە ئاستی زێڕ بگەیەنە', t: [1, 3, 5, 8, 10], v: () => ACH.filter(a => a.k !== 'vet' && tierOf(a) >= 3).length }
+    ];
+    const tierOf = a => { const v = a.v() || 0; let t = 0; a.t.forEach(x => { if (v >= x) t++; }); return t; };
+    let achT = 0;
+    function ach() {
+        clearTimeout(achT); achT = setTimeout(() => {
+            const box = $('ach'); let got = 0, total = ACH.length * 5;
+            box.innerHTML = ACH.map((a, i) => {
+                const t = tierOf(a), v = a.v() || 0; got += t;
+                const prev = t ? a.t[t - 1] : 0, next = a.t[Math.min(4, t)], pct = t >= 5 ? 100 : Math.max(3, Math.min(100, (v - prev) / Math.max(1, next - prev) * 100));
+                return `<div class="md ${t ? 't' + t : 'lock'}" data-i="${i}"><div class="medal" style="--m:${TIERS[t].m}"><i class="fa-solid ${a.ic}"></i>${t ? '' : '<span class="lk"><i class="fa-solid fa-lock"></i></span>'}</div><b>${esc(a.n)}</b><div class="stars">${[1, 2, 3, 4, 5].map(s => `<i class="fa-solid fa-star ${s <= t ? 'on' : ''}"></i>`).join('')}</div><div class="mp"><i style="width:${pct}%"></i></div></div>`;
             }).join('');
-        }
+            $('achCnt').textContent = kd(got) + ' / ' + kd(total);
+            box.querySelectorAll('.md').forEach(m => m.onclick = () => achSheet(ACH[m.dataset.i]));
+        }, 150);
+    }
+    function achSheet(a) {
+        const t = tierOf(a), v = a.v() || 0;
+        openSheet(`<div style="text-align:center"><div class="medal" style="--m:${TIERS[t].m};width:96px;height:96px;font-size:38px;margin:4px auto 10px${t ? '' : ';filter:grayscale(1) brightness(.6)'}"><i class="fa-solid ${a.ic}"></i></div>
+            <h2 style="justify-content:center;margin-bottom:4px">${esc(a.n)}</h2><div style="color:var(--mute);font-weight:700;font-size:13.5px">${esc(a.d)}</div>
+            <div style="margin-top:10px;font-weight:900;font-size:15px">ئێستا: <span style="color:#ffd000">${fmt(v)}</span> ${esc(a.u)} • <span style="color:#ffd000">${TIERS[t].n}</span></div></div>
+            <div class="mdl-tiers">${a.t.map((x, i) => `<div class="mdl-tier ${v >= x ? 'got' : ''}"><div class="medal" style="--m:${TIERS[i + 1].m}${v >= x ? '' : ';filter:grayscale(1) brightness(.6)'}"><i class="fa-solid ${a.ic}"></i></div><b>${TIERS[i + 1].n}</b><span>${v >= x ? '<i class="fa-solid fa-check"></i> بەدەستهات' : fmt(x) + ' ' + esc(a.u)}</span></div>`).join('')}</div>`);
+    }
 
-        function bindProfileToServer(uid) {
-            if (!uid || !window.firebase || !firebase.apps.length) return;
-            if (boundProfileUid === uid) return;
-            boundProfileUid = uid;
+    /* ---------- ڕیکۆرد و دیاری ---------- */
+    function recs() {
+        const G = [['shirinkhor', 'شیرینخۆر', 'fa-worm', 'linear-gradient(135deg,#f472b6,#be185d)', 'خاڵ'], ['gol', 'گۆڵ!', 'fa-futbol', 'linear-gradient(135deg,#4ade80,#15803d)', 'گۆڵ'], ['halo', 'هالۆ', 'fa-crosshairs', 'linear-gradient(135deg,#60a5fa,#1d4ed8)', 'خاڵ']];
+        $('recs').innerHTML = G.map(g => `<div class="rec"><div class="ic" style="background:${g[3]}"><i class="fa-solid ${g[2]}"></i></div><b>${D.lb[g[0]] ? fmt(D.lb[g[0]]) : '—'}</b><span>${g[1]}</span></div>`).join('');
+    }
+    const pend = new Set();
+    function gifts() {
+        const grid = $('receivedGiftsGrid'), list = D.giftsObj ? Object.values(D.giftsObj).filter(Boolean) : [];
+        $('profGiftsTotalCount').textContent = fmt(D.gifts) + ' دیاری';
+        if (!list.length) { grid.innerHTML = '<div class="empty">هێشتا هیچ دیارییەک وەرنەگیراوە 🎁</div>'; return; }
+        grid.innerHTML = list.map(g => {
+            const n = Number(g.count || g.qty) || 1, raw = String(g.media || g.icon || g.img || g.image || '').trim();
+            const isRef = raw.indexOf('ykm:') === 0 && window.YariAdmin && YariAdmin.media;
+            const src = isRef ? (YariAdmin.media.peek(raw) || '') : raw;
+            if (isRef && !src && !pend.has(raw)) { pend.add(raw); YariAdmin.media.resolve(raw).then(u => { if (u) gifts(); }); }
+            const vid = /\.(mp4|webm|mov)(\?.*)?$/i.test(src), img = !vid && (src.includes('/') || src.includes('.') || src.startsWith('data:'));
+            const m = vid ? `<video src="${esc(src)}" autoplay loop muted playsinline></video>` : img ? `<img src="${esc(src)}" onerror="this.src='${DEF_AV}'" alt="">` : `<div style="width:58px;height:58px;border-radius:12px;background:rgba(255,184,0,.12);display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-gift" style="font-size:26px;color:#ffd000"></i></div>`;
+            return `<div class="gift">${m}<em>×${kd(n)}</em></div>`;
+        }).join('');
+    }
 
-            const myUid = getCurrentMyUid();
-            const isSelf = !queryUid || queryUid === myUid;
+    /* ---------- پەنجەرەکان ---------- */
+    function openSheet(html) {
+        $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheetBg').classList.add('on');
+        try { if (!history.state || !history.state.pfSheet) history.pushState({ pfSheet: 1 }, ''); } catch (e) { }
+    }
+    function closeSheet(fromPop) { if (!$('sheetBg').classList.contains('on')) return; $('sheetBg').classList.remove('on'); if (!fromPop) { try { if (history.state && history.state.pfSheet) history.back(); } catch (e) { } } }
+    $('sheetBg').onclick = () => closeSheet();
+    window.addEventListener('popstate', () => closeSheet(true));
 
-            document.getElementById('editNameBtn').style.display = isSelf ? 'inline-block' : 'none';
-            document.getElementById('editBioBtn').style.display = isSelf ? 'inline-block' : 'none';
-            document.getElementById('editAvatarBtn').style.display = isSelf ? 'flex' : 'none';
-            document.getElementById('myWalletStrip').style.display = isSelf ? 'flex' : 'none';
-
-            if (isSelf && window.YariWallet) {
-                window.YariWallet.syncFromServer();
-            }
-
-            const cleanID = uid.replace(/[^0-9]/g, '').substring(0, 10) || uid.substring(0, 10);
-            document.getElementById('profID').innerText = cleanID;
-
-            firebase.database().ref(`players/${uid}`).on('value', snap => {
-                const data = snap.val() || {};
-                const pName = data.name || (isSelf ? localStorage.getItem('yk_player_name') : '') || 'یاریزان';
-                const pAvatar = data.avatar || (isSelf ? localStorage.getItem('yk_player_avatar') : '') || 'images.png/controller.png';
-
-                document.getElementById('profName').innerText = pName;
-                document.getElementById('profAvatar').src = pAvatar;
-                                // کەڤەری کڕاو لە بازاڕ
-                let skins = data.equippedSkins;
-                if (!skins && isSelf) { try { skins = JSON.parse(localStorage.getItem('yk_bazaar_equipped_skins') || '{}'); } catch (e) { skins = {}; } }
-                const cov = skins && skins.cover && skins.cover.img ? String(skins.cover.img) : '';
-                const coverEl = document.querySelector('.cover-section');
-                if (coverEl) coverEl.style.backgroundImage = cov ? `linear-gradient(to bottom, transparent 50%, var(--bg-dark)), url("${cov.replace(/["\\]/g, '\\$&')}")` : '';
-                if (data.bio) document.getElementById('profBioText').innerText = data.bio;
-
-                if (isSelf && window.YariWallet) {
-                    window.YariWallet.updateWalletUI();
-                }
-
-                // ئاست و XPـی ڕاستەقینە
-                // هەمان یاسای ژوورە دەنگییەکان: ئاستی N پێویستی بە 250×N×(N−1) خاڵە، تا Lv.99 (زیاتر لە ٥ ساڵ)
-                const xp = Math.max(0, Number(data.xp) || 0);
-                const xpFor = (l) => 250 * (l - 1) * l;
-                let lvl = Math.max(1, Math.min(99, Math.floor((1 + Math.sqrt(1 + (4 * xp) / 250)) / 2)));
-                while (lvl < 99 && xpFor(lvl + 1) <= xp) lvl++;
-                while (lvl > 1 && xpFor(lvl) > xp) lvl--;
-                const curXp = xpFor(lvl);
-                const nextXp = lvl >= 99 ? curXp : xpFor(lvl + 1);
-                const pct = lvl >= 99 ? 100 : Math.round(((xp - curXp) / Math.max(1, nextXp - curXp)) * 100);
-                if (isSelf) localStorage.setItem('yk_player_level', String(lvl));
-                document.getElementById('profLevelNum').innerText = lvl;
-                document.getElementById('profLevelBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
-                document.getElementById('profLevelXP').innerText = `${xp.toLocaleString()} / ${nextXp.toLocaleString()}`;
-
-                // ئاماری یارییەکان
-                const played = data.gamesPlayed || 0;
-                const wins = data.gamesWon || 0;
-                const winRate = played > 0 ? ((wins / played) * 100).toFixed(1) + '%' : '0%';
-                document.getElementById('profGamesPlayed').innerText = played.toLocaleString();
-                document.getElementById('profWinRate').innerText = winRate;
-
-                if (played >= 50) {
-                    document.getElementById('profCurLeague').innerText = 'پاڵەوان';
-                    document.getElementById('profBestLeague').innerText = 'پاڵەوان';
-                }
-
-                // دیارییە ڕاستەقینەکان
-                renderReceivedGifts(data.receivedGifts);
-
-            });
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            if (activeTargetUid) bindProfileToServer(activeTargetUid);
+    async function editSheet(focus) {
+        if (!S() || !myUid()) { toast('پێویستە بچیتە ژوورەوە'); return; }
+        openSheet(`<h2><i class="fa-solid fa-pen-to-square" style="color:#ffd000"></i> دەستکاری پڕۆفایل</h2>
+          <div class="avedit"><img id="eAv" src="${esc(D.avatar)}" onerror="this.src='${DEF_AV}'"><div style="flex:1"><div style="font-weight:900;margin-bottom:8px">وێنەی پڕۆفایل</div><button class="btn" id="eAvBtn" style="height:44px;font-size:14px"><i class="fa-solid fa-camera"></i> گۆڕینی وێنە</button></div></div>
+          <div class="fld"><label>نیکنەیم <small id="eNickLeft">...</small></label><div class="inp"><input id="eNick" maxlength="24" value="${esc(D.name)}" placeholder="ناوی نمایشکراو (کوردی یان ئینگلیزی)"></div><div class="hint" id="eNickHint">ئەو ناوەی خەڵک دەیبینن. کوردی و ئینگلیزی و ئیمۆجی ڕێگەپێدراوە.</div></div>
+          <div class="fld"><label>یوزەرنەیم <small id="eUnLeft">...</small></label><div class="inp ltr" id="eUnBox"><span class="at">@</span><input id="eUn" maxlength="20" value="${esc(D.username)}" placeholder="username" autocapitalize="off" autocomplete="off" spellcheck="false"></div><div class="hint" id="eUnHint">تەنها پیتی ئینگلیزی، ژمارە، _ و . — مانگی یەک جار دەگۆڕدرێت</div></div>
+          <div class="fld"><label>بایۆ <small id="eBioN">${kd((D.bio || '').length)}/١٤٠</small></label><div class="inp"><textarea id="eBio" maxlength="140" placeholder="شتێک دەربارەی خۆت بنووسە...">${esc(D.bio)}</textarea></div></div>
+          <button class="btn gold" id="eSave" style="width:100%;height:56px;font-size:17px"><i class="fa-solid fa-check"></i> پاشەکەوتکردن</button>`);
+        $('eAvBtn').onclick = () => $('avatarFileInput').click();
+        const nick = $('eNick'), un = $('eUn'), bio = $('eBio');
+        bio.oninput = () => $('eBioN').textContent = kd(bio.value.length) + '/١٤٠';
+        let nInfo = { left: 2 }, uInfo = { canChange: true };
+        try { [nInfo, uInfo] = await Promise.all([S().nickInfo(), S().usernameInfo()]); } catch (e) { }
+        $('eNickLeft').textContent = 'ئەمڕۆ ' + kd(nInfo.left) + ' گۆڕینت ماوە';
+        if (nInfo.left <= 0) { nick.disabled = true; nick.parentElement.classList.add('dis'); $('eNickHint').textContent = 'ئەمڕۆ هەردوو گۆڕینەکەت بەکارهێنا — سبەی دەتوانیت دووبارە بیگۆڕیت 🌙'; }
+        if (!uInfo.canChange) { un.disabled = true; $('eUnBox').classList.add('dis'); $('eUnLeft').textContent = 'دوای ' + S().timeLeft(uInfo.nextAt) + ' دەتوانیت بیگۆڕیت'; }
+        else $('eUnLeft').textContent = D.username ? 'مانگی یەک جار' : 'یەکەم جار';
+        const nh = $('eNickHint'), uh = $('eUnHint');
+        nick.oninput = () => { const e = S().checkNickFormat(nick.value); nh.className = 'hint ' + (e ? 'bad' : 'ok'); nh.textContent = e || '✓ نیکنەیمێکی جوانە'; };
+        let ut = 0;
+        un.oninput = () => {
+            un.value = un.value.toLowerCase().replace(/\s/g, ''); clearTimeout(ut);
+            const v = un.value; if (v === D.username) { uh.className = 'hint'; uh.textContent = 'یوزەرنەیمی ئێستات'; return; }
+            const e = S().checkUsernameFormat(v); if (e) { uh.className = 'hint bad'; uh.textContent = e; return; }
+            uh.className = 'hint'; uh.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> پشکنین...';
+            ut = setTimeout(async () => { const o = await S().usernameOwner(v); if (un.value !== v) return; if (o && o !== myUid()) { uh.className = 'hint bad'; uh.innerHTML = '✗ <bdi dir="ltr">@' + esc(v) + '</bdi> پێشتر وەرگیراوە'; } else { uh.className = 'hint ok'; uh.innerHTML = '✓ <bdi dir="ltr">@' + esc(v) + '</bdi> بەردەستە'; } }, 420);
+        };
+        if (focus === 'username' && !un.disabled) setTimeout(() => un.focus(), 300);
+        $('eSave').onclick = async () => {
+            const b = $('eSave'); b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> پاشەکەوت دەکرێت...';
+            const errs = [];
+            try { if (!nick.disabled && S().cleanNick(nick.value) !== D.name) await S().setNickname(nick.value); } catch (e) { errs.push(e.message); }
+            try { if (!un.disabled && un.value && un.value !== D.username) await S().setUsername(un.value); } catch (e) { errs.push(e.message); }
+            try { if (bio.value.trim() !== (D.bio || '')) await S().setBio(bio.value); } catch (e) { errs.push(e.message); }
+            if (errs.length) { toast(errs[0]); b.disabled = false; b.innerHTML = '<i class="fa-solid fa-check"></i> پاشەکەوتکردن'; return; }
+            toast('پڕۆفایلەکەت نوێ کرایەوە ✅'); closeSheet();
+        };
+    }
+    function moreSheet() {
+        const link = location.origin + location.pathname + '?uid=' + encodeURIComponent(uid);
+        openSheet(`<h2><i class="fa-solid fa-ellipsis" style="color:#ffd000"></i> ${esc(D.name)}</h2>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${self ? '<button class="btn" data-a="edit"><i class="fa-solid fa-pen-to-square"></i> دەستکاری پڕۆفایل</button><button class="btn" data-a="story"><i class="fa-solid fa-circle-plus"></i> ستۆریی نوێ</button>' : ''}
+            ${D.username ? '<button class="btn" data-a="un"><i class="fa-solid fa-at"></i> کۆپیکردنی یوزەرنەیم</button>' : ''}
+            <button class="btn" data-a="id"><i class="fa-solid fa-id-badge"></i> کۆپیکردنی ID</button>
+            <button class="btn" data-a="link"><i class="fa-solid fa-link"></i> کۆپیکردنی لینکی پڕۆفایل</button>
+            ${!self && rel === 'friend' ? '<button class="btn" data-a="rm" style="color:#fca5a5"><i class="fa-solid fa-user-minus"></i> لابردنی هاوڕێ</button>' : ''}
+          </div>`);
+        $('sheet').querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+            const a = b.dataset.a;
+            if (a === 'edit') { closeSheet(); setTimeout(() => editSheet(), 260); return; }
+            if (a === 'story') { closeSheet(); window.YariStory && YariStory.openComposer(); return; }
+            if (a === 'rm') { closeSheet(); if (await S().removeFriend(uid, D.name)) { rel = 'none'; acts(); } return; }
+            copy(a === 'un' ? '@' + D.username : a === 'id' ? $('profID').textContent : link); closeSheet();
         });
+    }
+    async function copy(t) { try { await navigator.clipboard.writeText(t); toast('کۆپی کرا ✅'); } catch (e) { toast(t); } }
 
-        window.addEventListener('yk-auth-ready', (e) => {
-            if (!queryUid && e.detail && e.detail.uid) {
-                bindProfileToServer(e.detail.uid);
-            }
-        });
-    </script>
+    /* ---------- ڕووداوەکان ---------- */
+    $('bBack').onclick = () => { if (history.length > 1 && document.referrer) history.back(); else location.href = 'index.html'; };
+    $('bMore').onclick = moreSheet;
+    $('chipUn').onclick = () => copy('@' + D.username);
+    $('chipId').onclick = () => copy($('profID').textContent);
+    $('profBioText').onclick = () => { if (self) editSheet(); };
+    $('avIn').onclick = () => {
+        if (D.storyLast && Date.now() - D.storyLast < 86400000 && window.YariStory) YariStory.openViewer([uid], 0);
+        else if (self) $('avatarFileInput').click();
+    };
+    $('bCam').onclick = e => { e.stopPropagation(); $('avatarFileInput').click(); };
+    $('avatarFileInput').onchange = async e => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !S()) return;
+        try { toast('وێنەکە بار دەکرێت...'); const img = await S().compress(f, 360, 0.84, true); await S().setAvatar(img); D.avatar = img; idn(); const ea = $('eAv'); if (ea) ea.src = img; toast('وێنەی پڕۆفایلەکەت گۆڕدرا ✅'); }
+        catch (er) { toast('ئەم وێنەیە ناخوێنرێتەوە'); }
+    };
+    document.addEventListener('yk-story-change', () => { if (self && S()) S().peek(uid, true).then(p => { if (p) { D.storyLast = p.storyLast || 0; ring(); } }); });
+
+    /* ---------- دەستپێکردن ---------- */
+    function start() { const u = qUid || myUid(); if (u) bind(u); }
+    window.addEventListener('DOMContentLoaded', start);
+    window.addEventListener('yk-auth-ready', e => { if (!qUid && e.detail && e.detail.uid) bind(e.detail.uid); });
+    try { if (fbOk()) firebase.auth().onAuthStateChanged(u => { if (u && u.uid) { localStorage.setItem('yk_player_uid', u.uid); if (!qUid) bind(u.uid); else if (qUid === u.uid && !self) { bound = ''; bind(u.uid); } } }); } catch (e) { }
+    // پیشاندانی خێرا پێش هاتنی داتا
+    D.name = qUid ? '' : (localStorage.getItem('yk_player_name') || 'یاریزان'); D.avatar = qUid ? DEF_AV : (localStorage.getItem('yk_player_avatar') || DEF_AV); D.bio = qUid ? '' : (localStorage.getItem('yk_player_bio') || '');
+    self = !qUid; idn(); acts(); recs(); stats(); ach();
+})();
+</script>
 </body>
 </html>

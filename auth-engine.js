@@ -14,8 +14,9 @@
         const oldData = { name: nameS.val(), avatar: avatarS.val(), wallet: walletS.val() };
         setTimeout(() => slimReceivedGifts(playerRef, uid), 15000);
 
-        const finalName = customName || user.displayName || oldData.name || localStorage.getItem('yk_player_name') || 'یاریزان';
-        const finalAvatar = user.photoURL || oldData.avatar || localStorage.getItem('yk_player_avatar') || 'images.png/controller.png';
+        // ناو و وێنەی هەڵگیراو لە داتابەیس لە پێشترن (تا گۆڕینی نیکنەیم و وێنە بە هەر چوونەژوورەوەیەک نەگەڕێتەوە بۆ هی Google)
+        const finalName = customName || oldData.name || user.displayName || localStorage.getItem('yk_player_name') || 'یاریزان';
+        const finalAvatar = oldData.avatar || user.photoURL || localStorage.getItem('yk_player_avatar') || 'images.png/controller.png';
 
         localStorage.setItem('yk_player_uid', uid);
         localStorage.setItem('yk_player_name', finalName);
