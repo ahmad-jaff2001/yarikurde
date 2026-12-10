@@ -834,15 +834,15 @@ const YKPieces = (function () {
 
   // ------------------------------------------------------------ ڕێکخستن ---
   const THEMES = {
-    green: ['#ebecd0', '#779556', 'سەوز'], brown: ['#f0d9b5', '#b58863', 'قاوەیی'], blue: ['#dee3e6', '#8ca2ad', 'شین'],
+    blue: ['#e4eef6', '#6f9fc4', 'شین'], green: ['#ebecd0', '#779556', 'سەوز'], brown: ['#f0d9b5', '#b58863', 'قاوەیی'],
     purple: ['#e8e0f2', '#8e72b8', 'مۆر'], night: ['#cbc8c1', '#56544f', 'شەو']
   };
-  const SET = Object.assign({ theme: 'green', pieces: 'classic', sound: true, coords: true, dots: true, lastHl: true, autoQueen: false, premove: true, confirmResign: true }, (() => { try { return JSON.parse(localStorage.getItem('yk_chess_set') || '{}'); } catch (e) { return {}; } })());
-  if (!THEMES[SET.theme] && String(SET.theme).indexOf('bz_') !== 0) SET.theme = 'green';
+  const SET = Object.assign({ theme: 'blue', pieces: 'classic', sound: true, coords: true, dots: true, lastHl: true, autoQueen: false, premove: true, confirmResign: true }, (() => { try { return JSON.parse(localStorage.getItem('yk_chess_set') || '{}'); } catch (e) { return {}; } })());
+  if (!THEMES[SET.theme] && String(SET.theme).indexOf('bz_') !== 0) SET.theme = 'blue';
   if (!YKPieces.SETS[SET.pieces]) SET.pieces = 'classic';
   function saveSet() { try { localStorage.setItem('yk_chess_set', JSON.stringify(SET)); } catch (e) {} }
   function applyTheme() {
-    const t = THEMES[SET.theme] || THEMES.green;
+    const t = THEMES[SET.theme] || THEMES.blue;
     document.documentElement.style.setProperty('--sq-l', t[0]);
     document.documentElement.style.setProperty('--sq-d', t[1]);
   }
@@ -1181,7 +1181,7 @@ const YKPieces = (function () {
   }
 
   // ------------------------------------------------------------ داتا ---
-  const TCS = [['bullet', 60, 0], ['bullet', 60, 1], ['bullet', 120, 1], ['blitz', 180, 0], ['blitz', 180, 2], ['blitz', 300, 0], ['rapid', 600, 0], ['rapid', 600, 5], ['rapid', 900, 10]];
+  const TCS = [['bullet', 60, 0], ['blitz', 180, 2], ['rapid', 600, 0]];
   const CATS = { bullet: ['گوللە', 'fa-bolt', 'Bullet'], blitz: ['بلیتز', 'fa-fire', 'Blitz'], rapid: ['ڕاپید', 'fa-stopwatch', 'Rapid'] };
   const tcLabel = (tc) => `${tc[1] / 60} | ${tc[2]}`;
   const tcId = (tc) => `${tc[1]}_${tc[2]}`;
@@ -2121,27 +2121,34 @@ const YKPieces = (function () {
   }
 
   // ------------------------------------------------------------ سەرەتا ---
-  const savedTc = localStorage.getItem('yk_chess_tc');
-  let tcIndex = savedTc == null ? 4 : Number(savedTc);
-  if (!(tcIndex >= 0 && tcIndex < TCS.length)) tcIndex = 4;
+  // سێ کاتی سەرەکی: ١ خولەک، ٣+٢، ١٠ خولەک
+  const savedTc = localStorage.getItem('yk_chess_tc2');
+  let tcIndex = TCS.findIndex((t) => t[1] + '_' + t[2] === savedTc);
+  if (tcIndex < 0) tcIndex = 1;
   const currentTc = () => TCS[tcIndex];
   let botLv = Number(localStorage.getItem('yk_chess_botlv')) || 3;
   let botColor = localStorage.getItem('yk_chess_botcol') || 'random';
 
   function renderLobby() {
     const tc = currentTc();
-    $('myRatings').innerHTML = ['bullet', 'blitz', 'rapid'].map((c) => {
-      const r = myRating(c);
-      return `<div class="rchip ${tc[0] === c ? 'on' : ''}"><i class="fa-solid ${CATS[c][1]} cat-${c}"></i><b class="num">${r ? r.r : '—'}</b><small>${CATS[c][0]}</small></div>`;
+    const rt = $('myRatings');
+    if (rt) rt.style.display = 'none';
+    $('tcGrid').innerHTML = TCS.map((t, i) => {
+      const r = myRating(t[0]), on = i === tcIndex;
+      return `<button type="button" class="tcc ${on ? 'on' : ''}" aria-pressed="${on}" onclick="YKChess.pickTc(${i})">
+        <span class="ic"><i class="fa-solid ${CATS[t[0]][1]} cat-${t[0]}"></i></span>
+        <b class="num">${tcLabel(t)}</b>
+        <small>${CATS[t[0]][0]}</small>
+        <span class="elo num"><i class="fa-solid fa-chess-board"></i>${r ? r.r : '—'}</span>
+        <span class="tick"><i class="fa-solid fa-check"></i></span>
+      </button>`;
     }).join('');
-    const groups = ['bullet', 'blitz', 'rapid'];
-    $('tcGrid').innerHTML = groups.map((g) => `<div class="tcrow"><span><i class="fa-solid ${CATS[g][1]} cat-${g}"></i> ${CATS[g][0]} <small style="color:var(--dim);font-weight:700">${CATS[g][2]}</small></span><div class="tcbtns">${TCS.map((t, i) => (t[0] === g ? `<button class="tc num ${i === tcIndex ? 'on' : ''}" onclick="YKChess.pickTc(${i})">${tcLabel(t)}</button>` : '')).join('')}</div></div>`).join('');
     $('playTc').textContent = tcLabel(tc);
     checkResume();
   }
   function pickTc(i) {
     tcIndex = i;
-    try { localStorage.setItem('yk_chess_tc', String(i)); } catch (e) {}
+    try { localStorage.setItem('yk_chess_tc2', TCS[i][1] + '_' + TCS[i][2]); } catch (e) {}
     renderLobby();
   }
 
