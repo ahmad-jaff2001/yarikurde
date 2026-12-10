@@ -53,7 +53,7 @@ body{font-family:Vazirmatn,'Segoe UI Emoji','Apple Color Emoji',sans-serif;color
 button{font-family:inherit}
 .pf{position:relative;width:100%;max-width:520px;padding-bottom:calc(var(--sb) + 40px)}
 /* ---- هێرۆ ---- */
-.hero{position:relative;height:300px;overflow:hidden;border-radius:0 0 38px 38px;isolation:isolate}
+.hero{position:relative;height:272px;overflow:hidden;border-radius:0 0 38px 38px;isolation:isolate}
 .hero .cov{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);opacity:0;transition:opacity .6s}
 .hero .cov.on{opacity:1}
 .aur{position:absolute;inset:-30%;background:radial-gradient(circle at 30% 35%,rgba(168,85,247,.85),transparent 38%),radial-gradient(circle at 75% 30%,rgba(255,77,141,.7),transparent 36%),radial-gradient(circle at 55% 75%,rgba(255,176,46,.55),transparent 40%),radial-gradient(circle at 15% 80%,rgba(34,211,238,.45),transparent 35%),#14093a;filter:blur(18px) saturate(140%);animation:aur 14s ease-in-out infinite alternate}
@@ -66,18 +66,18 @@ button{font-family:inherit}
 .gb{width:44px;height:44px;border-radius:15px;border:1px solid rgba(255,255,255,.35);background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.3)}
 .gb:active{transform:scale(.92)}
 /* ---- وێنە ---- */
-.avw{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:4;width:150px;height:150px}
-.avring{position:absolute;inset:0;border-radius:50%;padding:5px;background:conic-gradient(from 0deg,#ffd000,#ff8a00,#ff4d8d,#a855f7,#22d3ee,#ffd000);animation:spin 6s linear infinite;box-shadow:0 0 40px rgba(255,140,60,.45),0 0 80px rgba(168,85,247,.35)}
-.avring.live{animation-duration:2.2s;padding:6px}
-.avring.plain{background:conic-gradient(from 0deg,#ffd000,#ff8a00,#ffd000,#a855f7,#ffd000)}
+.avw{position:absolute;left:0;right:0;margin:0 auto;bottom:16px;z-index:4;width:122px;height:122px}
+.avring{position:absolute;inset:0;border-radius:50%;padding:4px;background:conic-gradient(from 0deg,#ffd000,#ff8a00,#ff4d8d,#a855f7,#22d3ee,#ffd000);animation:spin 6s linear infinite;box-shadow:0 0 22px rgba(255,170,60,.4),0 10px 30px rgba(0,0,0,.45)}
+.avring.live{animation-duration:2.2s;padding:5px}
+.avring.plain{background:conic-gradient(from 0deg,#fff3b0,#ffd23a,#f59e0b,#ffd23a,#fff3b0,#f59e0b,#fff3b0)}
 @keyframes spin{to{transform:rotate(360deg)}}
-.avin{position:absolute;inset:5px;border-radius:50%;overflow:hidden;border:5px solid var(--bg);background:#1b1442;cursor:pointer}
-.avring.live+.avin{inset:7px}
+.avin{position:absolute;inset:4px;border-radius:50%;overflow:hidden;border:3px solid var(--bg);background:#1b1442;cursor:pointer}
+.avring.live+.avin{inset:5px}
 .avin img{width:100%;height:100%;object-fit:cover;display:block}
-.cam{position:absolute;bottom:10px;left:6px;width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);color:#3a1d00;display:flex;align-items:center;justify-content:center;font-size:15px;border:3px solid var(--bg);box-shadow:0 6px 16px rgba(245,158,11,.5);cursor:pointer;z-index:2}
-.lvorb{position:absolute;bottom:-4px;right:2px;min-width:52px;height:34px;padding:0 10px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:14px;color:#2a1500;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);border:3px solid var(--bg);box-shadow:0 6px 18px rgba(245,158,11,.55);z-index:2;transform:rotate(-6deg)}
-.lvorb small{font-size:10px;opacity:.75}
-.ondot{position:absolute;top:14px;left:14px;width:22px;height:22px;border-radius:50%;background:#22c55e;border:4px solid var(--bg);box-shadow:0 0 16px #22c55e;z-index:2;display:none}
+.cam{position:absolute;bottom:2px;left:0;width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);color:#3a1d00;display:flex;align-items:center;justify-content:center;font-size:13px;border:3px solid var(--bg);box-shadow:0 6px 16px rgba(245,158,11,.5);cursor:pointer;z-index:2}
+.lvorb{position:absolute;bottom:-2px;right:-6px;min-width:44px;height:26px;padding:0 8px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:12px;color:#2a1500;background:linear-gradient(180deg,#fff3b0,#ffd23a 45%,#f59e0b);border:3px solid var(--bg);box-shadow:0 6px 18px rgba(245,158,11,.55);z-index:2;transform:rotate(-6deg)}
+.lvorb small{font-size:9px;opacity:.75}
+.ondot{position:absolute;top:8px;left:8px;width:18px;height:18px;border-radius:50%;background:#22c55e;border:4px solid var(--bg);box-shadow:0 0 16px #22c55e;z-index:2;display:none}
 /* ---- ناسنامە ---- */
 .idn{position:relative;text-align:center;padding:16px 18px 0}
 .nick{display:inline-flex;align-items:center;gap:8px;font-size:clamp(26px,8vw,34px);font-weight:900;line-height:1.3;background:linear-gradient(100deg,#fff 0%,#fff 35%,#ffe58a 50%,#fff 65%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 5s ease-in-out infinite;word-break:break-word}
@@ -105,6 +105,10 @@ button{font-family:inherit}
 .sec{margin:18px 14px 0;padding:16px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.35);position:relative;overflow:hidden}
 .sec h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;margin-bottom:12px}
 .sec h3 i{color:var(--gold)}
+.gclr{width:32px;height:32px;flex-shrink:0;border-radius:11px;border:1px solid rgba(255,107,129,.5);background:rgba(255,77,109,.14);color:#ff8193;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gclr i{color:#ff8193!important}
+.gclr:active{transform:scale(.9)}
+.btn.red{background:linear-gradient(180deg,#ff8a9c,#e11d48 60%,#be123c);border-color:rgba(255,210,218,.7)}
 .sec h3 .cnt{margin-right:auto;font-size:12px;font-weight:800;color:var(--mute);padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07)}
 .wallet{display:flex;gap:10px;justify-content:center;margin:16px 14px 0}
 .wal{flex:1;max-width:200px;display:flex;align-items:center;gap:9px;height:48px;padding:0 14px;border-radius:16px;background:rgba(18,12,42,.7);border:1.5px solid rgba(255,208,0,.4);font-weight:900;font-size:16px}
@@ -245,7 +249,7 @@ button{font-family:inherit}
   </div>
 
   <div class="sec rv" style="animation-delay:.44s">
-    <h3><i class="fa-solid fa-gift"></i> دیارییەکان <span class="cnt" id="profGiftsTotalCount">٠</span></h3>
+    <h3><i class="fa-solid fa-gift"></i> دیارییەکان <span class="cnt" id="profGiftsTotalCount">٠</span><button class="gclr" id="bGiftClr" style="display:none" aria-label="سڕینەوەی دیارییەکان"><i class="fa-solid fa-trash-can"></i></button></h3>
     <div class="gifts" id="receivedGiftsGrid"><div class="empty">هێشتا هیچ دیارییەک وەرنەگیراوە 🎁</div></div>
   </div>
 </div>
@@ -275,6 +279,8 @@ button{font-family:inherit}
     const D = { name: '', avatar: DEF_AV, bio: '', username: '', storyLast: 0, xp: 0, gamesPlayed: 0, gamesWon: 0, gifts: 0, giftsObj: null, stories: 0, owned: 0, gold: 0, friends: 0, lb: {}, cover: '' };
     let uid = '', self = false, bound = '', offs = [], rel = 'none', online = false, firstCount = true;
 
+    // وێنەی گووگڵ بە بنەڕەت ٩٦ پیکسڵە و تەڵخ دەردەکەوێت؛ وەشانی ٤٠٠ پیکسڵ داوا دەکەین
+    const hiRes = u => /googleusercontent\.com/.test(u || '') ? String(u).replace(/=s\d+(-c)?(?=$|\?)/, '=s400-c') : u;
     function toast(t) { const el = $('toastp'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2400); }
     const myUid = () => (S() && S().myUid()) || localStorage.getItem('yk_player_uid') || '';
     const fbOk = () => !!(window.firebase && firebase.apps && firebase.apps.length);
@@ -290,7 +296,7 @@ button{font-family:inherit}
         const db = firebase.database(), P = k => db.ref('players/' + u + '/' + k);
         const live = (k, fn) => { const r = P(k), cb = s => { fn(s.val()); }; r.on('value', cb); offs.push(() => r.off('value', cb)); };
         live('name', v => { D.name = v || (self ? localStorage.getItem('yk_player_name') : '') || 'یاریزان'; idn(); });
-        live('avatar', v => { D.avatar = S() ? S().safeImg(v || (self ? localStorage.getItem('yk_player_avatar') : '')) : (v || DEF_AV); idn(); });
+        live('avatar', v => { D.avatar = hiRes(S() ? S().safeImg(v || (self ? localStorage.getItem('yk_player_avatar') : '')) : (v || DEF_AV)); idn(); });
         live('bio', v => { D.bio = v || ''; idn(); });
         live('username', v => { D.username = v || ''; idn(); cta(); });
         live('storyLast', v => { D.storyLast = v || 0; ring(); });
@@ -439,6 +445,7 @@ button{font-family:inherit}
     function gifts() {
         const grid = $('receivedGiftsGrid'), list = D.giftsObj ? Object.values(D.giftsObj).filter(Boolean) : [];
         $('profGiftsTotalCount').textContent = fmt(D.gifts) + ' دیاری';
+        $('bGiftClr').style.display = self && list.length ? 'flex' : 'none';
         if (!list.length) { grid.innerHTML = '<div class="empty">هێشتا هیچ دیارییەک وەرنەگیراوە 🎁</div>'; return; }
         grid.innerHTML = list.map(g => {
             const n = Number(g.count || g.qty) || 1, raw = String(g.media || g.icon || g.img || g.image || '').trim();
@@ -458,6 +465,20 @@ button{font-family:inherit}
     }
     function closeSheet(fromPop) { if (!$('sheetBg').classList.contains('on')) return; $('sheetBg').classList.remove('on'); if (!fromPop) { try { if (history.state && history.state.pfSheet) history.back(); } catch (e) { } } }
     $('sheetBg').onclick = () => closeSheet();
+    // سڕینەوەی هەموو دیارییە وەرگیراوەکان (تەنها خاوەنی پڕۆفایل)
+    $('bGiftClr').onclick = () => {
+        if (!self || !uid) return;
+        openSheet(`<h2><i class="fa-solid fa-trash-can" style="color:#ff6b81"></i> سڕینەوەی دیارییەکان</h2>
+          <p style="color:var(--mute);line-height:1.8;margin-bottom:18px">هەموو ${fmt(D.gifts)} دیارییەکەت بە یەکجاری دەسڕدرێنەوە و ژمارەکەیان دەبێتە سفر. ئەمە ناگەڕێتەوە.</p>
+          <div style="display:flex;gap:10px"><button class="btn" id="gcNo">نەخێر</button><button class="btn red" id="gcYes"><i class="fa-solid fa-trash-can"></i> بیسڕەوە</button></div>`);
+        $('gcNo').onclick = () => closeSheet();
+        $('gcYes').onclick = () => {
+            $('gcYes').disabled = true;
+            firebase.database().ref('players/' + uid + '/receivedGifts').remove()
+                .then(() => { closeSheet(); toast('هەموو دیارییەکان سڕدرانەوە'); })
+                .catch(() => { $('gcYes').disabled = false; toast('نەسڕدرایەوە، دووبارە هەوڵ بدەوە'); });
+        };
+    };
     window.addEventListener('popstate', () => closeSheet(true));
 
     async function editSheet(focus) {
@@ -542,7 +563,7 @@ button{font-family:inherit}
     window.addEventListener('yk-auth-ready', e => { if (!qUid && e.detail && e.detail.uid) bind(e.detail.uid); });
     try { if (fbOk()) firebase.auth().onAuthStateChanged(u => { if (u && u.uid) { localStorage.setItem('yk_player_uid', u.uid); if (!qUid) bind(u.uid); else if (qUid === u.uid && !self) { bound = ''; bind(u.uid); } } }); } catch (e) { }
     // پیشاندانی خێرا پێش هاتنی داتا
-    D.name = qUid ? '' : (localStorage.getItem('yk_player_name') || 'یاریزان'); D.avatar = qUid ? DEF_AV : (localStorage.getItem('yk_player_avatar') || DEF_AV); D.bio = qUid ? '' : (localStorage.getItem('yk_player_bio') || '');
+    D.name = qUid ? '' : (localStorage.getItem('yk_player_name') || 'یاریزان'); D.avatar = qUid ? DEF_AV : hiRes(localStorage.getItem('yk_player_avatar') || DEF_AV); D.bio = qUid ? '' : (localStorage.getItem('yk_player_bio') || '');
     self = !qUid; idn(); acts(); recs(); stats(); ach();
 })();
 </script>
