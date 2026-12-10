@@ -1227,21 +1227,25 @@ const QKComm = (function () {
        ===================================================================== */
     const cv = $('cv'), cx = cv.getContext('2d');
     let vw = 0, vh = 0, dpr = 1, W = 0, H = 0, sky = null;
-    const CAM = { yaw: 0, pitch: 1.0, dist: 15, tz: 0.25 };
+    // کامێرای ڕێک لە سەرەوە: تەختە چوارگۆشەی تەواوە (بێ لارکردن) ، بەرزییەکانیش بە ئاراستەی سەرەوە دەکشێن
+    const FLAT = 1.5707, LIFT = 0.85;
+    const CAM = { yaw: 0, pitch: FLAT, dist: 20, tz: 0 };
+    let LK = 0;      // ئەگەر کامێرا ڕێک بێت LIFT ، ئەگینا ٠
     const VIEW = { x: 0, y: 0, w: 100, h: 100 };
     let cp = [0, 0, 0], cr = [1, 0, 0], cu = [0, 1, 0], cf = [0, 0, -1], FL = 1, OX = 0, OY = 0, lobbyFit = false;
     function basis() {
+        LK = Math.max(0, Math.min(1, (CAM.pitch - 1.2) / (FLAT - 1.2))) * LIFT;
         const ce = Math.cos(CAM.pitch), se = Math.sin(CAM.pitch);
         cp = [CAM.dist * ce * Math.sin(CAM.yaw), CAM.dist * se, CAM.tz + CAM.dist * ce * Math.cos(CAM.yaw)];
         const f = [-cp[0], -cp[1], CAM.tz - cp[2]], fl = Math.hypot(f[0], f[1], f[2]); cf = [f[0] / fl, f[1] / fl, f[2] / fl];
         const r = [-cf[2], 0, cf[0]], rl = Math.hypot(r[0], r[2]) || 1; cr = [r[0] / rl, 0, r[2] / rl];
         cu = [cr[1] * cf[2] - cr[2] * cf[1], cr[2] * cf[0] - cr[0] * cf[2], cr[0] * cf[1] - cr[1] * cf[0]];
     }
-    function rawP(x, h, z) { const dx = x - cp[0], dy = h - cp[1], dz = z - cp[2]; const zc = Math.max(0.05, dx * cf[0] + dy * cf[1] + dz * cf[2]); return [(dx * cr[0] + dy * cr[1] + dz * cr[2]) / zc, (dx * cu[0] + dy * cu[1] + dz * cu[2]) / zc, zc]; }
+    function rawP(x, h, z) { const dx = x - cp[0], dy = h - cp[1], dz = z - cp[2]; const zc = Math.max(0.05, dx * cf[0] + dy * cf[1] + dz * cf[2]); return [(dx * cr[0] + dy * cr[1] + dz * cr[2]) / zc, (dx * cu[0] + dy * cu[1] + dz * cu[2] + h * LK) / zc, zc]; }
     function P(x, h, z) { const r = rawP(x, h, z); return { x: OX + FL * r[0], y: OY - FL * r[1], s: FL / r[2], z: r[2] }; }
     function elev(x, h, z) { const dx = x - cp[0], dy = h - cp[1], dz = z - cp[2]; return Math.min(1, Math.max(0.12, Math.abs(dy) / Math.hypot(dx, dy, dz))); }
     function unP(sx, sy, h) {      // شاشە ← خاڵی سەر ڕووی تەختە
-        const a = (sx - OX) / FL, b = (OY - sy) / FL;
+        const a = (sx - OX) / FL, b = (OY - sy) / FL - (LK ? h * LK / Math.max(1, cp[1] - h) : 0);
         const d = [cf[0] + a * cr[0] + b * cu[0], cf[1] + a * cr[1] + b * cu[1], cf[2] + a * cr[2] + b * cu[2]];
         if (Math.abs(d[1]) < 1e-6) return null; const t = (h - cp[1]) / d[1]; if (t < 0) return null;
         return { x: cp[0] + d[0] * t, z: cp[2] + d[2] * t };
@@ -1249,7 +1253,7 @@ const QKComm = (function () {
     function fit() {
         basis();
         const pts = [];
-        if (lobbyFit) { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; for (const h of [0.9, -0.6]) pts.push(rawP(Math.cos(a) * 6.55, h, Math.sin(a) * 6.55)); } }
+        if (lobbyFit) { for (const x of [-5.3, 5.3]) for (const z of [-5.3, 5.3]) for (const h of [0.9, -0.6]) pts.push(rawP(x, h, z)); }
         else { for (const x of [-4.75, 4.75]) for (const z of [-4.75, 4.75]) for (const h of [0.75, -0.62]) pts.push(rawP(x, h, z)); }
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
@@ -1325,7 +1329,7 @@ const QKComm = (function () {
         const sides = [[[-CH, CH], [CH, CH], [0, 0, 1]], [[CH, CH], [CH, -CH], [1, 0, 0]], [[CH, -CH], [-CH, -CH], [0, 0, -1]], [[-CH, -CH], [-CH, CH], [-1, 0, 0]]];
         for (const [a, b, n] of sides) {
             const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-            if ((cp[0] - mx) * n[0] + (cp[2] - mz) * n[2] <= 0) continue;
+            if (LK ? n[2] <= 0.5 : (cp[0] - mx) * n[0] + (cp[2] - mz) * n[2] <= 0) continue;
             const p0 = P(a[0], LIP, a[1]), p1 = P(b[0], LIP, b[1]), p2 = P(b[0], BOT, b[1]), p3 = P(a[0], BOT, a[1]);
             quad(g, p0, p1, p2, p3);
             const lit = 0.55 + 0.45 * Math.max(0, n[2] * 0.8 - n[0] * 0.5);
@@ -1431,6 +1435,7 @@ const QKComm = (function () {
         g.globalAlpha = a * Math.max(0.15, 1 - h * 0.7); g.drawImage(SHADOW, p.x - r, p.y - r * e, r * 2, r * 2 * e); g.globalAlpha = 1;
     }
     function drawReflection(g, mat, king, x, z, h, k) {
+        if (LK) return;
         const T = PT * k * (king ? 2 : 1);
         band(g, pnt(x, -h - T, z, k), pnt(x, -h, z, k), mat, 0.2, true);
     }
@@ -1881,7 +1886,7 @@ const QKComm = (function () {
 
     /* ---------- وێنەکێشانی هەموو شت ---------- */
     let camTw = null;
-    const GAME_PITCH = 1.13, GAME_DIST = 16;
+    const GAME_PITCH = FLAT, GAME_DIST = 20;
     function camTo(pitch, dist, dur) { const y0 = CAM.yaw, ty = Math.round(y0 / TAU) * TAU; camTw = { t: 0, dur, a: { yaw: y0, pitch: CAM.pitch, dist: CAM.dist }, b: { yaw: ty, pitch, dist } }; }
     function stepCam(dt) {
         if (camTw) {
@@ -1891,8 +1896,7 @@ const QKComm = (function () {
             fit();
         } else if (state === 'lobby') {
             // کامێرا جێگیرە تا وێنەی تەختە کاش بکرێت و لۆبی بە ٦٠ وێنە لە چرکەیەک بڕوات
-            const y = 0.26;
-            if (CAM.yaw !== y || CAM.pitch !== 0.62 || CAM.dist !== 15) { CAM.yaw = y; CAM.pitch = 0.62; CAM.dist = 15; fit(); }
+            if (CAM.yaw !== 0 || CAM.pitch !== FLAT || CAM.dist !== GAME_DIST) { CAM.yaw = 0; CAM.pitch = FLAT; CAM.dist = GAME_DIST; fit(); }
         }
     }
     function render() {
@@ -1936,7 +1940,7 @@ const QKComm = (function () {
             else if (mt && p.sq === G.sel && !anim) h = 0.22 + 0.05 * Math.sin(T * 6);
             if (p.delay > 0) continue;
             const pop = p.pop ? Math.max(0, 1 - (T - p.pop) / 0.6) : 0;
-            list.push({ p, x, z, h, k: 1 + pop * 0.35 * Math.sin(pop * Math.PI), d: P(x, 0, z).z });
+            list.push({ p, x, z, h, k: 1 + pop * 0.35 * Math.sin(pop * Math.PI), d: -(z + h * 2.5) });
         }
         list.sort((a, b) => b.d - a.d);
         cx.save(); boardPoly(cx, 4, 0); cx.clip();
@@ -2190,11 +2194,11 @@ const QKComm = (function () {
         render();
     }
     function cardMode(o) { state = 'card'; G.gid++; $('lobby').classList.add('hidden'); $('hud').classList.add('hidden'); camTw = null; Object.assign(CAM, o.cam); lobbyFit = false; FIT_SHIFT = 0; Object.assign(VIEW, o.view); fit(); boardKey = ''; }
-    if (location.hostname === '127.0.0.1') window.DM = { cardMode, get FL() { return FL; }, G, ENG, get pieces() { return pieces; }, get anim() { return anim; }, get state() { return state; }, get mode() { return mode; }, NETG, CFG, startBot, startLocal, build: () => buildPieces(false), promote, shatter, parts, toLobby, tap, playMove, sqXZ, P, myTurn, endGame, resign, CAM, render, save };
+    if (location.hostname === '127.0.0.1') window.DM = { cardMode, get FL() { return FL; }, G, ENG, get pieces() { return pieces; }, get anim() { return anim; }, get state() { return state; }, get mode() { return mode; }, NETG, CFG, startBot, startLocal, build: () => buildPieces(false), promote, shatter, parts, toLobby, tap, playMove, sqXZ, xzSq, P, unP, myTurn, endGame, resign, CAM, render, save };
     resize(); toLobby();
     requestAnimationFrame(frame);
 
 })();
 </script>
 </body>
-</html>
+</html>s
