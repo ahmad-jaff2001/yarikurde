@@ -84,6 +84,23 @@
 .ykc-menu .it{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:none;color:#fff;font:800 14px Vazirmatn,sans-serif;cursor:pointer;text-align:right}
 .ykc-menu .it:active{background:rgba(255,255,255,.08)}
 .ykc-menu .it.red{color:#fca5a5}
+.ykc-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ykc-b img{-webkit-touch-callout:none}
+#ykcDlg{position:fixed;inset:0;z-index:100080;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);direction:rtl;font-family:Vazirmatn,sans-serif;color:#fff;animation:ykCIn .22s ease}
+#ykcDlg .bx{width:100%;max-width:520px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-radius:28px 28px 0 0;background:linear-gradient(170deg,#21174f,#0d0826);border:1px solid rgba(255,255,255,.18);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+#ykcDlg .gr{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:0 auto 14px}
+#ykcDlg .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+#ykcDlg .hd img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,107,129,.7)}
+#ykcDlg .hd b{font-size:18px;font-weight:900}
+#ykcDlg p{color:#b9b2ea;font-size:13.5px;line-height:1.8;margin:4px 0 16px}
+#ykcDlg .db{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-bottom:10px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:800 15px Vazirmatn,sans-serif;text-align:right;cursor:pointer}
+#ykcDlg .db i{width:22px;text-align:center;font-size:17px;color:#fca5a5}
+#ykcDlg .db small{display:block;font-weight:600;font-size:11.5px;color:#a49ec8;margin-top:2px}
+#ykcDlg .db.red{background:linear-gradient(180deg,rgba(255,77,109,.3),rgba(190,18,60,.3));border-color:rgba(255,120,140,.55)}
+#ykcDlg .db.red i{color:#fff}
+#ykcDlg .db.ghost{justify-content:center;color:#b9b2ea;background:none}
+#ykcDlg .db:active{transform:scale(.98)}
+#ykcDlg .db:disabled{opacity:.5}
 #ykImgView{position:fixed;inset:0;z-index:100070;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 #ykImgView img{max-width:96vw;max-height:90vh;border-radius:14px}
 `;
@@ -103,7 +120,7 @@
         if (!me || !uid) { S() && S().toast('بۆ نامەناردن پێویستە بچیتە ژوورەوە'); return; }
         if (uid === me) return;
         detach();
-        state.uid = uid; state.name = name || 'یاریزان'; state.avatar = S().safeImg(avatar || DEF_AV); state.msgs = new Map();
+        state.uid = uid; state.name = name || 'یاریزان'; state.avatar = S().safeImg(avatar || DEF_AV); state.msgs = new Map(); state.clr = 0; state.hide = {}; state.prefReady = false;
         const o = overlay(); o.classList.add('open');
         try { if (!history.state || !history.state.ykChat) history.pushState({ ykChat: 1 }, ''); } catch (e) { }
         renderShell();
@@ -115,6 +132,9 @@
         const onRem = s => { state.msgs.delete(s.key); schedule(); };
         mref.on('child_added', onAdd); mref.on('child_changed', onChg); mref.on('child_removed', onRem);
         state.refs.push(() => { mref.off('child_added', onAdd); mref.off('child_changed', onChg); mref.off('child_removed', onRem); });
+        // نامە سڕاوەکان بۆ من (سڕینەوەی چات یان نامە «تەنها بۆ من»)
+        const pref = db().ref('inbox/' + me + '/' + uid), onPref = s => { const v = s.val() || {}; state.clr = Number(v.clr) || 0; state.hide = v.hide || {}; state.prefReady = true; schedule(); };
+        pref.on('value', onPref); state.refs.push(() => pref.off('value', onPref));
         db().ref('inbox/' + me + '/' + uid + '/unread').set(0).catch(() => { });
         // ئۆنلاین و دەنووسێت
         const on = db().ref('onlinePlayers/' + uid), onOn = s => { state.online = !!s.val(); headInfo(); };
@@ -139,6 +159,7 @@
             <div class="ykc-head">
                 <button class="ykc-ib" data-back title="گەڕانەوە"><i class="fa-solid fa-arrow-right"></i></button>
                 <div class="ykc-who"><div class="yk-ring seen" id="ykcRing"><img id="ykcAv" src="${esc(state.avatar)}" onerror="this.src='${DEF_AV}'"></div><div style="min-width:0"><b id="ykcName">${esc(state.name)}</b><small id="ykcSub">...</small></div></div>
+                <button class="ykc-ib" data-more title="زیاتر"><i class="fa-solid fa-ellipsis-vertical"></i></button>
                 <button class="ykc-ib" data-prof title="پڕۆفایل"><i class="fa-solid fa-user"></i></button>
             </div>
             <div class="ykc-body" id="ykcBody"></div>
@@ -155,6 +176,10 @@
             </div></div>`;
         o.querySelector('[data-back]').onclick = backToInbox;
         o.querySelector('[data-prof]').onclick = () => { location.href = 'profile.html?uid=' + encodeURIComponent(state.uid); };
+        o.querySelector('[data-more]').onclick = e => {
+            e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect();
+            popMenu(`<button class="it red" data-a="clear"><i class="fa-solid fa-trash-can"></i> سڕینەوەی چات</button>`, r.left + r.width / 2, r.bottom + 8, true, a => { if (a === 'clear') askDelete(state.uid, state.name, state.avatar); });
+        };
         o.querySelector('.ykc-who').onclick = () => {
             const p = state.info; if (p && window.YariStory && YariStory.hasStory(p)) YariStory.openViewer([state.uid], 0); else location.href = 'profile.html?uid=' + encodeURIComponent(state.uid);
         };
@@ -166,7 +191,7 @@
         o.querySelectorAll('#ykcEmo button').forEach(b => b.onclick = () => { ta.value += b.textContent; ta.dispatchEvent(new Event('input')); });
         o.querySelector('#ykcFile').onchange = async e => {
             const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-            try { S().toast('وێنەکە دەنێردرێت...', 1200); const img = await S().compress(f, 900, 0.72, false); await S().sendMessage(state.uid, { img }); }
+            try { S().toast('وێنەکە دەنێردرێت...', 1200); const img = await S().compress(f, 1280, 0.85, false, 480000); await S().sendMessage(state.uid, { img }); }
             catch (er) { S().toast('ناردنی وێنەکە سەرکەوتوو نەبوو'); }
         };
         headInfo(); draw();
@@ -203,7 +228,8 @@
     function draw() {
         const box = document.getElementById('ykcBody'); if (!box) return;
         const me = S().myUid(), esc = S().esc;
-        const arr = [...state.msgs.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        if (!state.prefReady) { box.innerHTML = ''; return; }
+        const arr = [...state.msgs.values()].filter(m => (m.ts || 0) > state.clr && !state.hide[m.id]).sort((a, b) => (a.ts || 0) - (b.ts || 0));
         const near = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
         if (!arr.length) {
             box.innerHTML = `<div class="ykc-empty"><div class="yk-ring live"><img src="${esc(state.avatar)}" onerror="this.src='${DEF_AV}'"></div>یەکەم نامە بۆ <b style="color:#ffd000">${esc(state.name)}</b> بنێرە 👋<br><span style="font-size:12px;color:#8f88c0">سڵاوێک بکە یان ئیمۆجییەک بنێرە</span></div><div class="ykc-type" id="ykcType"><i></i><i></i><i></i></div>`;
@@ -226,18 +252,20 @@
         });
         h += '<div class="ykc-type" id="ykcType"><i></i><i></i><i></i></div>';
         box.innerHTML = h; typingDots();
-        box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = e => { e.stopPropagation(); zoom(im.src); });
+        box.querySelectorAll('[data-zoom]').forEach(im => im.onclick = e => { e.stopPropagation(); const bb = im.closest('.ykc-b'); if (bb && bb._lp && Date.now() - bb._lp < 900) return; zoom(im.src); });
         box.querySelectorAll('.ykc-row').forEach(r => bindMsg(r));
         if (near || !state.drawn) { state.drawn = true; scrollEnd(true); }
     }
     function scrollEnd(instant) { const b = document.getElementById('ykcBody'); if (!b) return; if (instant) { b.style.scrollBehavior = 'auto'; b.scrollTop = b.scrollHeight; b.style.scrollBehavior = ''; } else b.scrollTop = b.scrollHeight; }
     function bindMsg(row) {
-        const id = row.dataset.id; let t = 0, lastTap = 0;
+        const id = row.dataset.id; let t = 0, lastTap = 0, sx = 0, sy = 0;
         const b = row.querySelector('.ykc-b'); if (!b) return;
-        b.addEventListener('pointerdown', e => { t = setTimeout(() => { t = 0; menu(id, e.clientX, e.clientY); }, 480); });
-        b.addEventListener('pointerup', () => { if (t) { clearTimeout(t); t = 0; const n = Date.now(); if (n - lastTap < 300) react(id, '❤️'); lastTap = n; } });
-        b.addEventListener('pointerleave', () => { if (t) { clearTimeout(t); t = 0; } });
-        b.addEventListener('contextmenu', e => { e.preventDefault(); menu(id, e.clientX, e.clientY); });
+        const cancel = () => { if (t) { clearTimeout(t); t = 0; } };
+        b.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; cancel(); t = setTimeout(() => { t = 0; b._lp = Date.now(); try { navigator.vibrate && navigator.vibrate(12); } catch (er) { } menu(id, sx, sy); }, 450); });
+        b.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+        b.addEventListener('pointerup', () => { if (t) { cancel(); const n = Date.now(); if (n - lastTap < 300) react(id, '❤️'); lastTap = n; } });
+        b.addEventListener('pointerleave', cancel); b.addEventListener('pointercancel', cancel);
+        b.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); b._lp = Date.now(); menu(id, e.clientX, e.clientY); });
     }
     function react(id, em) {
         const me = S().myUid(), cid = S().chatId(me, state.uid), m = state.msgs.get(id); if (!m || m.deleted) return;
@@ -247,12 +275,13 @@
     }
     function menu(id, x, y) {
         document.querySelectorAll('.ykc-menu').forEach(m => m.remove());
-        const m = state.msgs.get(id); if (!m || m.deleted) return;
+        const m = state.msgs.get(id); if (!m) return;
         const me = S().myUid(), mine = m.senderUid === me;
         const el = document.createElement('div'); el.className = 'ykc-menu';
-        el.innerHTML = `<div class="rx">${['❤️', '😂', '😮', '😢', '🔥', '👍'].map(e => `<button>${e}</button>`).join('')}</div>
-            ${m.text ? '<button class="it" data-a="copy"><i class="fa-regular fa-copy"></i> کۆپیکردن</button>' : ''}
-            ${mine ? '<button class="it red" data-a="del"><i class="fa-solid fa-trash"></i> سڕینەوە بۆ هەردووکمان</button>' : ''}`;
+        el.innerHTML = `${m.deleted ? '' : `<div class="rx">${['❤️', '😂', '😮', '😢', '🔥', '👍'].map(e => `<button>${e}</button>`).join('')}</div>`}
+            ${m.text && !m.deleted ? '<button class="it" data-a="copy"><i class="fa-regular fa-copy"></i> کۆپیکردن</button>' : ''}
+            <button class="it red" data-a="hide"><i class="fa-solid fa-eye-slash"></i> سڕینەوە تەنها بۆ من</button>
+            ${mine && !m.deleted ? '<button class="it red" data-a="del"><i class="fa-solid fa-trash"></i> سڕینەوە بۆ هەردووکمان</button>' : ''}`;
         document.body.appendChild(el);
         const w = el.offsetWidth, hgt = el.offsetHeight;
         el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - hgt - 8, y - hgt - 10)) + 'px';
@@ -263,8 +292,45 @@
         el.querySelectorAll('.it').forEach(b => b.onclick = async () => {
             if (b.dataset.a === 'copy') { try { await navigator.clipboard.writeText(m.text); S().toast('کۆپی کرا ✅'); } catch (e) { } }
             if (b.dataset.a === 'del') { const cid = S().chatId(me, state.uid); db().ref('messages/' + cid + '/' + id).update({ deleted: true, text: '', img: null }).catch(() => { }); }
+            if (b.dataset.a === 'hide') S().hideMessage(state.uid, id).catch(() => S().toast('نەسڕدرایەوە، دووبارە هەوڵ بدەوە'));
             close();
         });
+    }
+    // مینیوی بچووک لە شوێنی (x,y)
+    function popMenu(html, x, y, below, onPick) {
+        document.querySelectorAll('.ykc-menu').forEach(m => m.remove());
+        const el = document.createElement('div'); el.className = 'ykc-menu'; el.innerHTML = html; document.body.appendChild(el);
+        const w = el.offsetWidth, hgt = el.offsetHeight;
+        el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px';
+        el.style.top = Math.max(8, Math.min(innerHeight - hgt - 8, below ? y : y - hgt - 10)) + 'px';
+        const close = () => { el.remove(); document.removeEventListener('pointerdown', out, true); };
+        const out = e => { if (!el.contains(e.target)) close(); };
+        setTimeout(() => document.addEventListener('pointerdown', out, true), 10);
+        el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); onPick(b.dataset.a); });
+    }
+    // پرسیاری سڕینەوەی چات (لە ناو چات یان لە لیستی نامەکان)
+    function askDelete(uid, name, avatar) {
+        if (!uid || !S()) return;
+        css(); document.getElementById('ykcDlg')?.remove();
+        const esc = S().esc, el = document.createElement('div'); el.id = 'ykcDlg';
+        el.innerHTML = `<div class="bx" onclick="event.stopPropagation()"><div class="gr"></div>
+            <div class="hd"><img src="${esc(S().safeImg(avatar || DEF_AV))}" onerror="this.src='${DEF_AV}'"><b>سڕینەوەی چات</b></div>
+            <p>چاتەکەت لەگەڵ <b style="color:#ffd000">${esc(name || 'یاریزان')}</b> دەسڕدرێتەوە. ئەمە ناگەڕێتەوە.</p>
+            <button class="db" data-me><i class="fa-solid fa-eye-slash"></i><span>سڕینەوە تەنها بۆ من<small>لای ئەو هەروەک خۆی دەمێنێت</small></span></button>
+            <button class="db red" data-both><i class="fa-solid fa-trash-can"></i><span>سڕینەوە بۆ هەردووکمان<small>هەموو نامەکان بۆ هەردووکتان دەسڕدرێنەوە</small></span></button>
+            <button class="db ghost" data-no>پاشگەزبوونەوە</button></div>`;
+        document.body.appendChild(el);
+        const close = () => el.remove();
+        el.onclick = close; el.querySelector('[data-no]').onclick = close;
+        const go = async (both, btn) => {
+            el.querySelectorAll('.db').forEach(b => { b.disabled = true; });
+            try {
+                await S().deleteChat(uid, both); close(); S().toast('چاتەکە سڕدرایەوە ✅');
+                const o = document.getElementById('ykChatOverlay'); if (o && o.classList.contains('open') && state.uid === uid) backToInbox();
+            } catch (e) { el.querySelectorAll('.db').forEach(b => { b.disabled = false; }); S().toast('نەسڕدرایەوە، دووبارە هەوڵ بدەوە'); }
+        };
+        el.querySelector('[data-me]').onclick = e => go(false, e.currentTarget);
+        el.querySelector('[data-both]').onclick = e => go(true, e.currentTarget);
     }
     function zoom(src) { const v = document.createElement('div'); v.id = 'ykImgView'; v.innerHTML = `<img src="${S().esc(src)}">`; v.onclick = () => v.remove(); document.body.appendChild(v); }
     async function send() {
@@ -288,5 +354,5 @@
     }
     window.addEventListener('popstate', () => { const o = document.getElementById('ykChatOverlay'); if (o && o.classList.contains('open')) { close(); if (window.YariFriends) YariFriends.open('messages'); } });
     function open() { if (window.YariFriends && typeof YariFriends.open === 'function') YariFriends.open('messages'); }
-    window.YariChat = { open, close, backToInbox, openWith, send };
+    window.YariChat = { open, close, backToInbox, openWith, send, askDelete };
 })();

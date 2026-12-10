@@ -53,6 +53,10 @@
         if (document.getElementById('ykHubCss')) return;
         const s = document.createElement('style'); s.id = 'ykHubCss';
         s.textContent = `
+.ykh-card[data-chat]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ykh-card.lp{transform:scale(.97);transition:transform .15s}
+.ykh-hint{margin:14px 0 4px;text-align:center;font-size:12px;font-weight:700;color:#8f88c0}
+.ykh-hint i{margin-left:5px}
 #ykFriendsOverlay{position:fixed;inset:0;z-index:100000;display:none;justify-content:center;background:rgba(3,2,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);direction:rtl;font-family:Vazirmatn,sans-serif;color:#fff}
 #ykFriendsOverlay.open{display:flex}
 .ykh{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#0a0620;animation:ykHubUp .34s cubic-bezier(.2,1,.3,1)}
@@ -149,6 +153,7 @@
                     <div class="ykh-mid"><div class="ykh-nm"><span>${esc(i.name)}</span></div><div class="ykh-mt ${un ? 'u' : ''}">${c.senderUid === me ? '<i class="fa-solid fa-reply" style="font-size:10px"></i> تۆ: ' : ''}${esc(c.lastMessage || '')}</div></div>
                     <span class="ykh-tm">${S().timeAgo(c.lastMessageTs)}</span>${un ? `<span class="ykh-un">${S().kd(c.unread > 99 ? '99+' : c.unread)}</span>` : ''}</div>`;
             }).join('');
+            if (state.inboxList.length) body += `<div class="ykh-hint"><i class="fa-regular fa-hand-pointer"></i> بۆ سڕینەوەی چاتێک، پەنجەت لەسەری ڕابگرە</div>`;
         } else if (tab === 'friends') {
             if (!friends.length) body = `<div class="ykh-empty"><div class="ic"><i class="fa-solid fa-user-group"></i></div>هێشتا هیچ هاوڕێیەکت نییە<br><button class="ykh-btn gold" style="margin:12px auto 0" data-tab="add"><i class="fa-solid fa-user-plus"></i> هاوڕێ بدۆزەوە</button></div>`;
             else body = `<div class="ykh-sec"><i class="fa-solid fa-users"></i> ${S().kd(friends.length)} هاوڕێ • <span style="color:#4ade80">${S().kd(friends.filter(f => state.online[f.uid]).length)} ئۆنلاین</span></div>` + friends.map(f => {
@@ -197,7 +202,22 @@
     }
     function wire(root) {
         root.querySelectorAll('[data-tab]').forEach(b => b.onclick = e => { e.stopPropagation(); setTab(b.dataset.tab); });
-        root.querySelectorAll('[data-chat]').forEach(b => b.onclick = e => { e.stopPropagation(); openChat(b.dataset.chat); });
+        root.querySelectorAll('[data-chat]').forEach(b => b.onclick = e => { e.stopPropagation(); if (b._lp && Date.now() - b._lp < 900) return; openChat(b.dataset.chat); });
+        // پەنجە ڕاگرتن لەسەر چاتێک ← سڕینەوە
+        root.querySelectorAll('.ykh-card[data-chat]').forEach(card => {
+            let t = 0, sx = 0, sy = 0;
+            const cancel = () => { if (t) { clearTimeout(t); t = 0; } card.classList.remove('lp'); };
+            const ask = () => {
+                const u = card.dataset.chat, c = state.inboxList.find(x => x.partnerUid === u) || {}, i = pinfo(u, { name: c.partnerName, avatar: c.partnerAvatar });
+                card._lp = Date.now(); card.classList.remove('lp');
+                try { navigator.vibrate && navigator.vibrate(15); } catch (er) { }
+                if (window.YariChat && YariChat.askDelete) YariChat.askDelete(u, i.name, i.avatar);
+            };
+            card.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; cancel(); card.classList.add('lp'); t = setTimeout(() => { t = 0; ask(); }, 520); });
+            card.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => card.addEventListener(ev, cancel));
+            card.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); ask(); });
+        });
         root.querySelectorAll('[data-prof]').forEach(b => b.onclick = e => { if (e.target.closest('[data-chat],[data-rm],[data-acc],[data-dec],[data-add],[data-cancel],[data-story]')) return; location.href = 'profile.html' + (b.dataset.prof && b.dataset.prof !== state.myUid ? '?uid=' + encodeURIComponent(b.dataset.prof) : ''); });
         root.querySelectorAll('[data-story]').forEach(b => b.onclick = e => { e.stopPropagation(); if (window.YariStory) YariStory.openViewer([b.dataset.story], 0); });
         root.querySelectorAll('[data-rm]').forEach(b => b.onclick = async e => { e.stopPropagation(); const u = b.dataset.rm; await S().removeFriend(u, pinfo(u, state.friendsMap[u]).name); });

@@ -94,16 +94,35 @@
         });
     }
     // square: بڕینی چوارگۆشە (بۆ وێنەی پڕۆفایل) ، ئەگەر نا قەبارەی گشتی بە maxSide
-    async function compress(file, maxSide, quality, square) {
-        const img = await readImage(file);
+    // بچووککردنەوەی وێنە بە کوالیتیی بەرز:
+    // ١) قۆناغ بە قۆناغ نیوە دەکرێتەوە (نەک یەکجار) ← لێوارەکان تیژ و پاک دەمێننەوە
+    // ٢) کوالیتی هەرگیز زۆر دانابەزێت؛ ئەگەر قەبارە زۆر بوو، وێنەکە کەمێک بچووکتر دەکرێت نەک تێکبشکێت
+    const WEBP = (() => { try { return document.createElement('canvas').toDataURL('image/webp', 0.8).indexOf('data:image/webp') === 0; } catch (e) { return false; } })();
+    function drawScaled(img, sx, sy, sw, sh, w, h) {
+        let src = img, x = sx, y = sy, cw = sw, ch = sh;
+        while (cw >= w * 2 && ch >= h * 2) {
+            const nw = Math.round(cw / 2), nh = Math.round(ch / 2), t = document.createElement('canvas'); t.width = nw; t.height = nh;
+            const tg = t.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(src, x, y, cw, ch, 0, 0, nw, nh);
+            src = t; x = 0; y = 0; cw = nw; ch = nh;
+        }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
+        g.drawImage(src, x, y, cw, ch, 0, 0, w, h);
+        return c;
+    }
+    async function compress(file, maxSide, quality, square, maxLen) {
+        const img = await readImage(file), lim = maxLen || 190000;
         let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
         if (square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
-        const k = Math.min(1, maxSide / Math.max(sw, sh)), w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
-        g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-        let q = quality, out = c.toDataURL('image/jpeg', q);
-        while (out.length > 190000 && q > 0.45) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }
+        let k = Math.min(1, maxSide / Math.max(sw, sh)), out = '';
+        const enc = (c, q) => WEBP ? c.toDataURL('image/webp', q) : c.toDataURL('image/jpeg', q);
+        for (let pass = 0; pass < 5; pass++) {
+            const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k)), c = drawScaled(img, sx, sy, sw, sh, w, h);
+            let q = quality; out = enc(c, q);
+            while (out.length > lim && q > quality - 0.14) { q -= 0.05; out = enc(c, q); }
+            if (out.length <= lim) return out;
+            k *= 0.84;
+        }
         return out;
     }
 
@@ -260,6 +279,28 @@
         const p = await peek(to) || {};
         await d.ref('inbox/' + me + '/' + to).update({ lastMessage: preview.slice(0, 120), lastMessageTs: now, partnerName: p.name || 'یاریزان', partnerAvatar: p.avatar || DEF_AV, senderUid: me, unread: 0 });
         d.ref('inbox/' + to + '/' + me).transaction(c => { c = c || {}; c.lastMessage = preview.slice(0, 120); c.lastMessageTs = now; c.partnerName = myName(); c.partnerAvatar = myAvatar(); c.senderUid = me; c.unread = (c.unread || 0) + 1; return c; });
+    }
+
+    // سڕینەوەی چات: «تەنها بۆ من» ← کاتی سڕینەوە لە inbox ی خۆم پاشەکەوت دەکرێت و نامە کۆنەکان بۆ من دەشاردرێنەوە
+    //                 «بۆ هەردووکمان» ← هەموو نامەکان بە یەکجاری دەسڕدرێنەوە
+    async function deleteChat(to, both) {
+        const me = myUid(); if (!me || !to || !ok()) throw new Error('پێویستە بچیتە ژوورەوە');
+        const d = db(), cid = chatId(me, to);
+        if (both) {
+            try { await d.ref('messages/' + cid).remove(); }
+            catch (e) {
+                const v = (await d.ref('messages/' + cid).once('value')).val() || {}, up = {};
+                Object.keys(v).forEach(k => { up[k] = null; });
+                if (Object.keys(up).length) await d.ref('messages/' + cid).update(up);
+            }
+            await d.ref('inbox/' + to + '/' + me).remove().catch(() => { });
+            d.ref('typing/' + cid).remove().catch(() => { });
+        }
+        await d.ref('inbox/' + me + '/' + to).set({ clr: Date.now() });
+    }
+    async function hideMessage(to, id) {
+        const me = myUid(); if (!me || !to || !id || !ok()) return;
+        await db().ref('inbox/' + me + '/' + to + '/hide/' + id).set(true);
     }
 
     /* =========================================================================
@@ -551,7 +592,7 @@
             root.querySelector('[data-x]').onclick = close;
             root.querySelector('input[type=file]').onchange = async e => {
                 const f = e.target.files && e.target.files[0]; if (!f) return;
-                try { st.img = await compress(f, 1080, 0.74, false); st.mode = 'img'; edit(); } catch (er) { toast('ئەم وێنەیە ناخوێنرێتەوە'); }
+                try { toast('وێنەکە ئامادە دەکرێت...'); st.img = await compress(f, 1440, 0.86, false, 700000); st.mode = 'img'; edit(); } catch (er) { toast('ئەم وێنەیە ناخوێنرێتەوە'); }
             };
             root.querySelector('[data-txt]').onclick = () => { st.mode = 'txt'; edit(); };
         };
@@ -583,7 +624,7 @@
         checkUsernameFormat, usernameOwner, usernameInfo, setUsername, UNAME_DAYS, timeLeft,
         checkNickFormat, cleanNick, nickInfo, setNickname, NICK_PER_DAY, setBio, setAvatar,
         startPresence, sendFriendRequest, cancelFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, relation,
-        chatId, sendMessage, onFriends
+        chatId, sendMessage, deleteChat, hideMessage, onFriends
     };
     window.YariStory = { hasStory, storyUnseen, load: loadStories, post: postStory, remove: deleteStory, openViewer, openComposer, renderRail, cleanup: cleanupMine, css };
 
