@@ -6,562 +6,104 @@
     <title>یاری کوردی | Yari Kurdi</title>
     <link rel="icon" href="images.png/controller.png">
 
-    <link rel="preload" as="image" href="images.png/background.png">
     <link rel="preload" as="image" href="images.png/gamer-hero.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <style>
-        :root {
-            --bg-dark: #05030f;
-            --gold: #ffb800;
-            --gold-gradient: linear-gradient(135deg, #ffd000 0%, #ff8800 100%);
-            --text-main: #ffffff;
-            --text-muted: #a49ec8;
-        }
+        /* ===== یاری کوردی — ڕووکاری شینی ئاسمانی =====
+           شاشەکە جێگیرە: سەرەوە ناجووڵێت، تەنها کارتەکان سکڕۆڵ دەکەن */
+        :root { --sk: #1FA2EB; --sk-deep: #1288D4; --sk-ink: #08243D; --sk-ink2: #0F3557; --sk-mute: #6B7C90; --sk-coin: #FFC83D; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--sk); }
+        body { color: #fff; }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Vazirmatn', 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
+        .app-container { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--sk); overflow: hidden; }
+        .sk-top, .sk-inner { width: 100%; max-width: 560px; margin: 0 auto; }
+        .sk-top { flex-shrink: 0; position: relative; z-index: 3; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 0; }
 
-        body {
-            background: linear-gradient(to bottom, rgba(5, 3, 15, 0.65), rgba(5, 3, 15, 0.95)), 
-                        url('images.png/background.png') no-repeat center top / cover;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            padding-bottom: 95px;
-        }
+        /* ---- سەرەوە ---- */
+        .header { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+        .sk-side { display: flex; align-items: center; gap: 8px; width: 96px; }
+        .sk-side.l { justify-content: flex-end; }
+        .sk-ib, .notif-btn { position: relative; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: var(--sk); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; box-shadow: 0 4px 0 rgba(8, 36, 61, .18); transition: translate .12s, box-shadow .12s; }
+        .sk-ib:active, .notif-btn:active { translate: 0 2px; box-shadow: 0 2px 0 rgba(8, 36, 61, .18); }
+        .notif-badge { position: absolute; top: -3px; left: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #FF3B5C; color: #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid var(--sk); }
+        .profile-pic { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(8, 36, 61, .18); background: var(--sk-ink); }
+        .profile-pic img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+        .online-dot { position: absolute; bottom: -2px; right: -2px; width: 13px; height: 13px; border-radius: 50%; background: #22C55E; border: 2.5px solid var(--sk); }
+        .sk-brand-wrap { display: flex; align-items: center; gap: 8px; }
+        .sk-logo { width: 34px; height: 34px; border-radius: 11px; background: #fff; color: var(--sk); display: flex; align-items: center; justify-content: center; font-size: 16px; rotate: -8deg; box-shadow: 0 3px 0 rgba(8, 36, 61, .2); }
+        .sk-brand { font-size: 25px; font-weight: 900; letter-spacing: -.3px; color: #fff; text-shadow: 0 3px 0 rgba(8, 36, 61, .22); white-space: nowrap; }
+        .sk-brand span { color: var(--sk-ink); text-shadow: none; }
 
-        .app-container {
-            width: 100%;
-            max-width: 480px;
-            padding: 16px;
-            padding-bottom: 115px;
-            position: relative;
-        }
+        /* ---- جزدان ---- */
+        #homeWalletRow { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 0 4px; }
+        .sk-pill { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 5px 0 12px; border-radius: 17px; background: var(--sk-ink); color: #fff; font-size: 14px; font-weight: 900; }
+        .sk-pill .ic { font-size: 15px; }
+        .sk-pill button { width: 25px; height: 25px; border: 0; border-radius: 50%; background: #fff; color: var(--sk-ink); font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer; }
+        .sk-pill button:active { scale: .9; }
 
-        .home-story-bar { margin: 0 0 4px; min-height: 0; }
+        /* ---- بانەری ژوورە دەنگییەکان ---- */
+        .sk-voice { position: relative; display: flex; align-items: center; height: 92px; margin: 16px 0 12px; padding: 0 16px 0 0; border-radius: 20px; background: var(--sk-ink); cursor: pointer; box-shadow: 0 5px 0 rgba(8, 36, 61, .25); transition: scale .15s; }
+        .sk-voice:active { scale: .985; }
+        .sk-voice .sk-vt { position: relative; z-index: 2; flex: 1; min-width: 0; padding-left: 118px; }
+        .sk-voice b { display: block; font-size: 17px; font-weight: 900; line-height: 1.3; }
+        .sk-voice small { display: block; font-size: 12px; font-weight: 600; color: #9CC9EC; margin-top: 2px; }
+        .sk-soon { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin-top: 7px; padding: 0 12px; border-radius: 13px; background: #fff; color: var(--sk-ink); font-size: 12px; font-weight: 900; }
+        .sk-soon i { color: var(--sk); }
+        .sk-soon .dot { width: 7px; height: 7px; border-radius: 50%; background: #FF3B5C; animation: skLive 1.6s ease-out infinite; }
+        @keyframes skLive { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 92, .55); } 100% { box-shadow: 0 0 0 7px rgba(255, 59, 92, 0); } }
+        .hero-character { position: absolute; left: 6px; bottom: 0; height: 112px; width: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); transition: opacity .3s ease; }
+
+        /* ---- بەشی سکڕۆڵ ---- */
+        .sk-scroll { flex: 1; min-height: 0; position: relative; z-index: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+        .sk-scroll::-webkit-scrollbar { display: none; }
+        .sk-inner { padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 104px); }
+        .home-story-bar { margin: 0 -12px 6px; min-height: 0; }
         .home-story-bar:empty { display: none; }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 6px 4px 20px;
-        }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .brand-logo {
-            width: 44px;
-            height: 44px;
-            background: var(--gold-gradient);
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #1a0f00;
-            font-size: 22px;
-            box-shadow: 0 0 20px rgba(255, 184, 0, 0.4);
-        }
-
-        .brand-title {
-            font-size: 22px;
-            font-weight: 900;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.6);
-        }
-
-        .brand-title span { color: var(--gold); }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .notif-btn {
-            position: relative;
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-
-        .notif-badge {
-            position: absolute;
-            top: -2px;
-            right: -2px;
-            background: #ff2e54;
-            color: white;
-            font-size: 11px;
-            font-weight: 800;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 2px solid var(--bg-dark);
-        }
-
-        .profile-pic {
-            position: relative;
-            width: 46px;
-            height: 46px;
-            border-radius: 50%;
-            padding: 2px;
-            background: linear-gradient(135deg, #00f0ff, #a855f7);
-            cursor: pointer;
-        }
-
-        .profile-pic img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            background: #111;
-        }
-
-        .online-dot {
-            position: absolute;
-            bottom: 1px;
-            left: 1px;
-            width: 12px;
-            height: 12px;
-            background: #00e676;
-            border-radius: 50%;
-            border: 2px solid var(--bg-dark);
-        }
-
-        .hero-banner {
-            position: relative;
-            background: linear-gradient(90deg, rgba(20, 10, 50, 0.4) 0%, rgba(20, 10, 50, 0.85) 100%),
-                        url('images.png/background.png') center/cover no-repeat;
-            border-radius: 24px;
-            padding: 16px 20px;
-            margin-top: 15px;
-            margin-bottom: 20px;
-            border: 1.5px solid rgba(168, 85, 247, 0.5);
-            box-shadow: 0 12px 30px rgba(0, 119, 255, 0.2);
-            overflow: visible;
-            display: flex;
-            align-items: center;
-            height: 155px;
-        }
-
-        .hero-banner::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: var(--gold-gradient);
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 2;
-            width: 60%;
-        }
-
-        .mic-badge {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: rgba(139, 92, 246, 0.25);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
-            border: 1.5px solid #a855f7;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #f3e8ff;
-            font-size: 19px;
-            margin-bottom: 10px;
-            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
-        }
-
-        .hero-title {
-            font-size: 23px;
-            font-weight: 900;
-            line-height: 1.2;
-            margin-bottom: 6px;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-        }
-
-        .hero-title span {
-            color: var(--gold);
-            display: block;
-        }
-
-        .hero-title .hero-t1 { font-style: normal; }
-
-        .hero-sub {
-            font-size: 13px;
-            color: #e9d5ff;
-            margin-bottom: 16px;
-        }
-
-        .join-btn {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            border: none;
-            padding: 9px 20px;
-            border-radius: 20px;
-            font-weight: 800;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            box-shadow: 0 4px 15px rgba(255, 184, 0, 0.4);
-            transition: transform 0.2s;
-        }
-
-        .join-btn:active { transform: scale(0.95); }
-        /* بانەری تیکتۆک */
-        .social-hero { cursor: pointer; }
-        .tt-badge {
-            background: #000;
-            border-color: rgba(255, 255, 255, 0.7);
-            color: #fff;
-            font-size: 21px;
-            text-shadow: -2px -1px 0 #25f4ee, 2px 1px 0 #fe2c55;
-            box-shadow: -3px -2px 10px rgba(37, 244, 238, 0.45), 3px 2px 10px rgba(254, 44, 85, 0.45);
-        }
-        .tt-btn {
-            background: var(--gold-gradient);
-            color: #1a0f00;
-            border: none;
-            padding: 9px 18px;
-            border-radius: 20px;
-            font-family: inherit;
-            font-weight: 800;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            box-shadow: 0 4px 15px rgba(255, 184, 0, 0.4);
-            transition: transform 0.2s;
-        }
-        .tt-btn:active { transform: scale(0.95); }
-        .hero-character {
-            position: absolute;
-            left: 5px;
-            bottom: 0;
-            height: 175px;
-            width: auto;
-            z-index: 2;
-            pointer-events: none;
-            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.8));
-        }
-
-        .games-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        .game-card {
-            position: relative;
-            height: 190px;
-            border-radius: 24px;
-            overflow: hidden;
-            cursor: pointer;
-            border: 1.5px solid rgba(255, 255, 255, 0.15);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-            background: linear-gradient(160deg, #1c1446 0%, #0d091e 70%);
-        }
-
-        .game-card:hover { transform: translateY(-5px); }
-
-        .game-card img.bg-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.4s ease, opacity 0.3s ease;
-        }
+        /* ---- کارتی یارییەکان: سێ ستوونی بەرز ---- */
+        .games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; }
+        .games-grid .game-card { position: relative; width: 100%; min-width: 0; border: 0 !important; border-radius: 16px; overflow: hidden; cursor: pointer; aspect-ratio: 3 / 4.4; background: var(--sk-ink); box-shadow: 0 5px 0 rgba(8, 36, 61, .22), 0 10px 18px rgba(8, 36, 61, .16); transition: scale .15s; }
+        .games-grid .game-card:active { scale: .96; }
+        .game-card img.bg-img { position: absolute; top: 0; left: 0; width: 100%; height: calc(100% - 30px); object-fit: cover; display: block; transition: opacity .3s ease; }
+        .game-card[data-card="halo-game"] img.bg-img { object-position: 80% center; }
+        .game-card[data-card="shirinkhor"] img.bg-img { object-position: left center; }
+        .games-grid .game-card .card-overlay { position: absolute; inset: 0; padding: 0; background: none !important; pointer-events: none; }
+        .card-top-icon { position: absolute; top: 7px; right: 7px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .93); color: var(--sk); display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+        .card-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: center; background: var(--sk-ink); }
+        .card-footer > div:first-child { max-width: 94%; text-align: center; }
+        .game-name { font-size: 13px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-desc, .play-arrow { display: none !important; }
+        .yk-card-badge { top: 7px !important; left: 7px !important; }
 
         /* تا ڕێکخستنی بەڕێوەبەر دەگات، وێنەکان پیشان نادرێن (نەک وێنەی کۆن دەربکەوێت) */
         .yk-cold .game-card img.bg-img:not(.yk-in),
         .yk-cold .hero-character:not(.yk-in),
         .yk-cold .coming-soon-img-box img:not(.yk-in) { opacity: 0; }
-        .hero-character, .coming-soon-img-box img { transition: opacity 0.3s ease; }
 
-        .game-card:hover img.bg-img { transform: scale(1.08); }
+        .coming-soon-img-box { margin-top: 14px; border-radius: 18px; overflow: hidden; cursor: pointer; box-shadow: 0 5px 0 rgba(8, 36, 61, .22); transition: scale .15s; }
+        .coming-soon-img-box:active { scale: .98; }
+        .coming-soon-img-box img { display: block; width: 100%; transition: opacity .3s ease; }
 
-        .card-overlay {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, rgba(5, 3, 15, 0.98) 12%, rgba(5, 3, 15, 0.2) 60%, transparent 100%);
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
+        /* ---- دوگمەکانی خوارەوە: حەبی سپیی بەرز ---- */
+        .sk-nav { position: fixed; z-index: 50; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: min(calc(100% - 28px), 520px); height: 64px; padding: 0 6px; border-radius: 32px; background: #fff; display: flex; align-items: center; box-shadow: 0 12px 30px rgba(8, 36, 61, .3), 0 3px 0 rgba(8, 36, 61, .08); }
+        .sk-nav .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--sk-mute); cursor: pointer; position: relative; transition: color .15s; }
+        .sk-nav .nav-item i { font-size: 19px; transition: translate .15s; }
+        .sk-nav .nav-item span { font-size: 10.5px; font-weight: 800; }
+        .sk-nav .nav-item.on { color: var(--sk); }
+        .sk-nav .nav-item.on i { translate: 0 -1px; }
+        .sk-nav .nav-item:active i { scale: .88; }
+        .sk-nav .nav-bazaar-center .ctr { width: 54px; height: 54px; margin-top: -30px; border-radius: 50%; background: var(--sk); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 21px; border: 5px solid #fff; box-shadow: 0 8px 16px rgba(31, 162, 235, .45); }
+        .sk-nav .nav-bazaar-center span { color: var(--sk-ink); }
 
-        .card-top-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 10px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            align-self: flex-start;
-        }
+        .toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; translate: -50% -120px; max-width: calc(100% - 32px); background: var(--sk-ink); color: #fff; padding: 13px 22px; border-radius: 50px; border: 1.5px solid rgba(255, 255, 255, .35); font-size: 14px; font-weight: 800; text-align: center; box-shadow: 0 12px 30px rgba(8, 36, 61, .45); transition: translate .4s cubic-bezier(.175, .885, .32, 1.275); z-index: 999; }
+        .toast.show { translate: -50% 0; }
 
-        .card-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-        }
-
-        .game-name {
-            font-size: 18px;
-            font-weight: 800;
-            margin-bottom: 2px;
-        }
-
-        .game-desc {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .play-arrow {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 14px;
-            flex-shrink: 0;
-        }
-
-        .card-chess { border-color: rgba(255, 184, 0, 0.5); box-shadow: 0 8px 25px rgba(255, 184, 0, 0.15); }
-        .card-chess .play-arrow { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; }
-        .card-chess .card-top-icon { color: #fbbf24; }
-
-        .card-domino { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 25px rgba(139, 92, 246, 0.15); }
-        .card-domino .play-arrow { background: #7c3aed; box-shadow: 0 0 12px #7c3aed; }
-        .card-domino .card-top-icon { color: #c4b5fd; }
-
-        .card-ludo { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 8px 25px rgba(16, 185, 129, 0.15); }
-        .card-ludo .play-arrow { background: #10b981; box-shadow: 0 0 12px #10b981; }
-        .card-ludo .card-top-icon { color: #6ee7b7; }
-
-        .card-cards { border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.15); }
-        .card-cards .play-arrow { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
-        .card-cards .card-top-icon { color: #fca5a5; }
-
-        .card-halo { border-color: rgba(0, 240, 255, 0.5); box-shadow: 0 8px 25px rgba(0, 240, 255, 0.15); }
-        .card-halo .play-arrow { background: #0ea5e9; box-shadow: 0 0 12px #0ea5e9; }
-        .card-halo .card-top-icon { color: #00f0ff; }
-        .card-shirin { border-color: rgba(244, 114, 182, 0.6); box-shadow: 0 8px 25px rgba(236, 72, 153, 0.2); }
-        .card-shirin .play-arrow { background: #ec4899; box-shadow: 0 0 12px #ec4899; }
-        .card-shirin .card-top-icon { color: #f9a8d4; }
-        .card-dama { border-color: rgba(255, 210, 60, 0.65); box-shadow: 0 8px 25px rgba(124, 77, 255, 0.28); }
-        .card-dama .play-arrow { background: #7c4dff; box-shadow: 0 0 12px #a78bfa; }
-        .card-dama .card-top-icon { color: #ffd23a; }
-
-        .coming-soon-img-box {
-            width: 100%;
-            border-radius: 22px;
-            overflow: hidden;
-            cursor: pointer;
-            box-shadow: 0 8px 25px rgba(0, 119, 255, 0.2);
-            transition: transform 0.2s;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .coming-soon-img-box:active { transform: scale(0.97); }
-
-        .coming-soon-img-box img {
-            width: 100%;
-            display: block;
-        }
-/* شریتی خوارەوەی شاهانە بە دوگمەی زێڕینی بازاڕ لە ناوەڕاست */
-        .bottom-nav {
-            position: fixed;
-            bottom: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 16px);
-            max-width: 464px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            z-index: 100;
-            pointer-events: none;
-        }
-
-        .nav-wing {
-            pointer-events: auto;
-            flex: 1;
-            height: 72px;
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            background: linear-gradient(180deg, rgba(36, 11, 72, 0.92) 0%, rgba(11, 4, 26, 0.98) 100%);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border-top: 2px solid rgba(168, 85, 247, 0.7);
-            border-bottom: 1px solid rgba(139, 92, 246, 0.16);
-            box-shadow:
-                0 -4px 22px rgba(139, 92, 246, 0.25),
-                0 12px 32px rgba(0, 0, 0, 0.88),
-                inset 0 10px 20px rgba(168, 85, 247, 0.22);
-            padding: 0 6px;
-        }
-
-        .nav-wing-right {
-            border-radius: 26px 34px 18px 14px;
-            border-right: 1.5px solid rgba(168, 85, 247, 0.55);
-            border-left: 1.5px solid rgba(168, 85, 247, 0.4);
-            padding-left: 14px;
-            margin-left: -8px;
-        }
-
-        .nav-wing-left {
-            border-radius: 34px 26px 14px 18px;
-            border-left: 1.5px solid rgba(168, 85, 247, 0.55);
-            border-right: 1.5px solid rgba(168, 85, 247, 0.4);
-            padding-right: 14px;
-            margin-right: -8px;
-        }
-
-        .nav-item {
-            position: relative;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            color: #d6ccf5;
-            text-decoration: none;
-            font-size: 11px;
-            font-weight: 800;
-            height: 100%;
-            cursor: pointer;
-            transition: transform 0.2s ease, color 0.2s ease;
-        }
-
-        .nav-item:active {
-            transform: scale(0.92);
-        }
-
-        .nav-item i {
-            font-size: 22px;
-            color: #cfc3f5;
-            filter: drop-shadow(0 2px 6px rgba(168, 85, 247, 0.35));
-            transition: color 0.2s ease, transform 0.2s ease, filter 0.2s ease;
-        }
-
-        .nav-item.active:not(.nav-bazaar-center) {
-            color: #ffffff;
-        }
-
-        .nav-item.active:not(.nav-bazaar-center) i {
-            color: #ffe066;
-            transform: translateY(-2px);
-            filter: drop-shadow(0 0 10px rgba(255, 208, 0, 0.85));
-        }
-
-        /* دوگمەی زێڕینی بازاڕ لە ناوەڕاستدا */
-        .nav-item.nav-bazaar-center {
-            pointer-events: auto;
-            flex: 0 0 86px;
-            width: 86px;
-            height: 86px;
-            z-index: 5;
-            border-radius: 23px;
-            background: radial-gradient(circle at 50% 42%, rgba(255, 196, 36, 0.36) 0%, rgba(120, 56, 8, 0.5) 55%, rgba(20, 9, 3, 0.96) 100%);
-            border: 2px solid #ffd54f;
-            color: #fff3c4;
-            gap: 6px;
-            margin-bottom: -2px;
-            box-shadow:
-                0 0 24px rgba(255, 174, 0, 0.58),
-                0 10px 28px rgba(0, 0, 0, 0.94),
-                inset 0 2px 12px rgba(255, 224, 102, 0.44),
-                inset 0 -10px 18px rgba(255, 145, 0, 0.28);
-        }
-
-        .nav-item.nav-bazaar-center::after {
-            content: '';
-            position: absolute;
-            bottom: -3px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 48%;
-            height: 4px;
-            border-radius: 99px;
-            background: #fffbeb;
-            box-shadow: 0 0 14px 4px rgba(255, 196, 0, 0.95);
-            pointer-events: none;
-        }
-
-        .nav-item.nav-bazaar-center i {
-            font-size: 28px;
-            background: linear-gradient(180deg, #fffbeb 0%, #ffe066 45%, #f59e0b 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 12px rgba(255, 196, 0, 0.85));
-        }
-
-        .nav-item.nav-bazaar-center span {
-            font-size: 12.5px;
-            font-weight: 900;
-            color: #fff2be;
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
-        }
-
-        .toast {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-100px);
-            background: #181030;
-            color: white;
-            padding: 14px 24px;
-            border-radius: 50px;
-            border: 1px solid var(--gold);
-            font-size: 14px;
-            font-weight: 800;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
-            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            z-index: 999;
-        }
-
-        .toast.show { transform: translateX(-50%) translateY(0); }
+        @media (max-width: 360px) { .sk-brand { font-size: 21px; } .sk-side { width: 88px; } .sk-ib, .notif-btn, .profile-pic { width: 38px; height: 38px; } .game-name { font-size: 12px; } }
+        @media (prefers-reduced-motion: reduce) { .sk-soon .dot { animation: none; } }
     </style>
     <script>
     /* یاری کوردی: دوایین ڕووکاری بەڕێوەبەر پێش پیشاندانی پەڕە جێبەجێ دەکات، تا وێنە و نووسینی کۆن بۆ چرکەیەکیش دەرنەکەون */
@@ -607,205 +149,197 @@
     <div id="toast" class="toast">بەم زووانە ئەم بەشە چالاک دەبێت!</div>
 
     <div class="app-container">
-        <header class="header">
-            <div class="brand">
-                <div class="brand-logo">
-                    <i class="fa-solid fa-crown"></i>
+        <div class="sk-top">
+            <header class="header">
+                <div class="sk-side">
+                    <div class="profile-pic" onclick="window.location.href='profile.html'">
+                        <img id="homeProfileAvatar" src="images.png/controller.png" alt="پڕۆفایل">
+                        <span class="online-dot"></span>
+                    </div>
+                    <div class="notif-btn" onclick="showMessage('٣ ئاگادارکردنەوەی نوێت هەیە')">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notif-badge">3</span>
+                    </div>
                 </div>
-                <div class="brand-title" id="appMainBrandTitle" data-no-translate="true">یاری <span>کوردی</span></div>
+                <div class="sk-brand-wrap">
+                    <div class="sk-logo"><i class="fa-solid fa-crown"></i></div>
+                    <div class="sk-brand" id="appMainBrandTitle" data-no-translate="true">یاری <span>کوردی</span></div>
+                </div>
+                <div class="sk-side l">
+                    <button class="sk-ib" onclick="if (window.YariFriends) YariFriends.open('messages')" aria-label="نامەکان"><i class="fa-solid fa-comment-dots"></i></button>
+                </div>
+            </header>
+
+            <div id="homeWalletRow">
+                <div class="sk-pill">
+                    <i class="fa-solid fa-coins ic" style="color:var(--sk-coin)"></i>
+                    <span data-wallet="gold">5,000</span>
+                    <button onclick="YariWallet.openStore('gold')" aria-label="کڕینی ئاڵتوون">+</button>
+                </div>
+                <div class="sk-pill">
+                    <span class="ic">💎</span>
+                    <span data-wallet="diamonds">50</span>
+                    <button onclick="if (YariWallet.exchangeDiamondsToGold(5)) showMessage('٥ ئەڵماس گۆڕدرا بۆ ٥٠٠ ئاڵتوون'); else showMessage('ئەڵماسی پێویستت نییە');" aria-label="گۆڕینەوەی ئەڵماس">+</button>
+                </div>
             </div>
 
-            <div class="header-actions">
-                <div class="notif-btn" onclick="showMessage('٣ ئاگادارکردنەوەی نوێت هەیە')">
-                    <i class="fa-solid fa-bell"></i>
-                    <span class="notif-badge">3</span>
+            <section class="sk-voice" onclick="showMessage('🎙️ ژوورە دەنگییەکان بەم زووانە دەکرێنەوە!')">
+                <img src="images.png/gamer-hero.png" alt="" class="hero-character">
+                <div class="sk-vt">
+                    <b>ژوورە دەنگییەکان</b>
+                    <small>قسە و گۆرانی لەگەڵ هاوڕێکانت</small>
+                    <span class="sk-soon"><span class="dot"></span><i class="fa-solid fa-microphone"></i> بەم زووانە</span>
                 </div>
-                <div class="profile-pic" onclick="window.location.href='profile.html'">
-                    <img id="homeProfileAvatar" src="images.png/controller.png" alt="Profile">
-                    <span class="online-dot"></span>
-                </div>
-            </div>
-        </header>
-
-        <div id="homeWalletRow" style="display:flex; gap:10px; align-items:center; justify-content:center; padding:10px;">
-            <div style="display:flex; align-items:center; gap:8px; background:rgba(18,12,42,0.85); border:1.5px solid rgba(255,184,0,0.45); padding:6px 14px; border-radius:20px; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
-                <i class="fa-solid fa-coins" style="color:#ffd000;"></i>
-                <span data-wallet="gold" style="color:#ffd000; font-weight:900; font-size:14px;">5,000</span>
-                <button onclick="YariWallet.openStore('gold')" style="background:linear-gradient(135deg,#ffd000,#ff8800); border:none; border-radius:50%; width:20px; height:20px; font-weight:900; color:#1a0f00; cursor:pointer;">+</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; background:rgba(18,12,42,0.85); border:1.5px solid rgba(56,189,248,0.45); padding:6px 14px; border-radius:20px; box-shadow:0 4px 15px rgba(0,0,0,0.5);">
-                <span style="font-size:16px;">💎</span>
-                <span data-wallet="diamonds" style="color:#38bdf8; font-weight:900; font-size:14px;">50</span>
-                <button onclick="if(YariWallet.exchangeDiamondsToGold(5)) alert('٥ ئەڵماس گۆڕدرا بۆ ٥٠٠ گۆڵد!'); else alert('ئەڵماسی پێویستت نییە!');" style="background:linear-gradient(135deg,#38bdf8,#0284c7); border:none; border-radius:50%; width:20px; height:20px; font-weight:900; color:#fff; cursor:pointer;">+</button>
-            </div>
+            </section>
         </div>
 
-        <!-- ستۆریی هاوڕێکان -->
-        <div id="ykStoryBar" class="home-story-bar"></div>
+        <div class="sk-scroll" id="skScroll">
+            <div class="sk-inner">
+                <!-- ستۆریی هاوڕێکان -->
+                <div id="ykStoryBar" class="home-story-bar"></div>
 
-                 <section class="hero-banner social-hero" onclick="showMessage('🎙️ ژوورە دەنگییەکان بەم زووانە دەکرێنەوە!')">
-            <div class="hero-content">
-                <div class="mic-badge">
-                    <i class="fa-solid fa-microphone"></i>
-                </div>
-                <h1 class="hero-title"><em class="hero-t1">ژوورە دەنگییەکان</em> <span class="hero-t2">بەم زووانە</span></h1>
-                <p class="hero-sub">قسە و گۆرانی لەگەڵ هاوڕێکانت</p>
-                <button class="tt-btn" onclick="event.stopPropagation(); showMessage('🎙️ ژوورە دەنگییەکان بەم زووانە دەکرێنەوە!')">
-                    <i class="fa-solid fa-microphone"></i>
-                    <span>چاوەڕێمان بکە</span>
-                </button>
-            </div>
-            <img src="images.png/gamer-hero.png" alt="" class="hero-character">
-        </section>
-
-        <main class="games-grid">
-            <div class="game-card card-chess" data-card="chess" onclick="openGame('chess.html', 'شەترەنج')">
-                <img src="images.png/chess.png" alt="Chess" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-star"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">شەترەنج</div>
-                            <div class="game-desc">ستراتیژی و زیرەکی</div>
+            <main class="games-grid">
+                <div class="game-card card-chess" data-card="chess" onclick="openGame('chess.html', 'شەترەنج')">
+                    <img src="images.png/chess.png" alt="Chess" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-star"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">شەترەنج</div>
+                                <div class="game-desc">ستراتیژی و زیرەکی</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-chess" data-card="billiard" onclick="openGame('billiard.html', 'بڵیاردی شاهانە')">
-                <img src="images.png/Royal-Billiard.png" alt="Billiard" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon" style="background: linear-gradient(135deg, #ffd000, #ff8800); color: #1a0f00;">
-                        <i class="fa-solid fa-crown"></i>
-                    </div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">بڵیاردی شاهانە</div>
-                            <div class="game-desc">8 Ball Pool • ١٥ مێز و ئۆنڵاین</div>
+                <div class="game-card card-chess" data-card="billiard" onclick="openGame('billiard.html', 'بڵیاردی شاهانە')">
+                    <img src="images.png/Royal-Billiard.png" alt="Billiard" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon" style="background: linear-gradient(135deg, #ffd000, #ff8800); color: #1a0f00;">
+                            <i class="fa-solid fa-crown"></i>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">بڵیاردی شاهانە</div>
+                                <div class="game-desc">8 Ball Pool • ١٥ مێز و ئۆنڵاین</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-domino" data-card="domino" onclick="openGame('domino.html', 'دۆمینە')">
-                <img src="images.png/domino.jpg" alt="Dominoes" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-dice-five"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">دۆمینە</div>
-                            <div class="game-desc">یارییە کلاسیکییەکە</div>
+                <div class="game-card card-domino" data-card="domino" onclick="openGame('domino.html', 'دۆمینە')">
+                    <img src="images.png/domino.jpg" alt="Dominoes" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-dice-five"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">دۆمینە</div>
+                                <div class="game-desc">یارییە کلاسیکییەکە</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-ludo" data-card="ludo" onclick="openGame('ludo.html', 'لودۆ')">
-                <img src="images.png/ludo.png" alt="Ludo" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-dice"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">لودۆ</div>
-                            <div class="game-desc">پێکەوە یاری بکەن</div>
+                <div class="game-card card-ludo" data-card="ludo" onclick="openGame('ludo.html', 'لودۆ')">
+                    <img src="images.png/ludo.png" alt="Ludo" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-dice"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">لودۆ</div>
+                                <div class="game-desc">پێکەوە یاری بکەن</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-domino" data-card="okay" onclick="openGame('okay.html', 'ئۆکەی')">
-                <img src="images.png/okay.png" alt="ئۆکەی" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-crown"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">ئۆکەی</div>
-                            <div class="game-desc">کۆنکانی تەختە و پوول</div>
+                <div class="game-card card-domino" data-card="okay" onclick="openGame('okay.html', 'ئۆکەی')">
+                    <img src="images.png/okay.png" alt="ئۆکەی" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-crown"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">ئۆکەی</div>
+                                <div class="game-desc">کۆنکانی تەختە و پوول</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-halo" data-card="halo-game" onclick="openGame('halo-game.html', 'یاری هەڵۆ')">
-                <img src="images.png/hallo.png" alt="یاری هەڵۆ" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-feather-pointed"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">یاری هەڵۆ</div>
-                            <div class="game-desc">بفڕە بەسەر چیاکاندا</div>
+                <div class="game-card card-halo" data-card="halo-game" onclick="openGame('halo-game.html', 'یاری هەڵۆ')">
+                    <img src="images.png/hallo.png" alt="یاری هەڵۆ" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-feather-pointed"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">یاری هەڵۆ</div>
+                                <div class="game-desc">بفڕە بەسەر چیاکاندا</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
 
-            <div class="game-card card-shirin" data-card="shirinkhor" onclick="openGame('shirinkhor.html', 'شیرینخۆر')">
-                <img src="images.png/shirinkhor.png" alt="شیرینخۆر" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-worm"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">شیرینخۆر</div>
-                            <div class="game-desc">بخۆ و گەورە ببە</div>
+                <div class="game-card card-shirin" data-card="shirinkhor" onclick="openGame('shirinkhor.html', 'شیرینخۆر')">
+                    <img src="images.png/shirinkhor.png" alt="شیرینخۆر" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-worm"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">شیرینخۆر</div>
+                                <div class="game-desc">بخۆ و گەورە ببە</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
-            <div class="game-card card-dama" data-card="dama" onclick="openGame('dama.html', 'دامە')">
-                <img src="images.png/dama.png" alt="دامە" class="bg-img">
-                <div class="card-overlay">
-                    <div class="card-top-icon"><i class="fa-solid fa-chess-board"></i></div>
-                    <div class="card-footer">
-                        <div>
-                            <div class="game-name">دامە</div>
-                            <div class="game-desc">دامەی کوردی ئۆنلاین</div>
+                <div class="game-card card-dama" data-card="dama" onclick="openGame('dama.html', 'دامە')">
+                    <img src="images.png/dama.png" alt="دامە" class="bg-img">
+                    <div class="card-overlay">
+                        <div class="card-top-icon"><i class="fa-solid fa-chess-board"></i></div>
+                        <div class="card-footer">
+                            <div>
+                                <div class="game-name">دامە</div>
+                                <div class="game-desc">دامەی کوردی ئۆنلاین</div>
+                            </div>
+                            <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                         </div>
-                        <div class="play-arrow"><i class="fa-solid fa-chevron-left"></i></div>
                     </div>
                 </div>
-            </div>
-        </main>
+            </main>
 
-        <section class="coming-soon-img-box" onclick="showMessage('بەم زووانە یاری نوێ زیاد دەکرێت!')">
-            <img src="images.png/comengson.png" alt="یاری زیاتر بەڕێوەیە">
-        </section>
+                <section class="coming-soon-img-box" onclick="showMessage('بەم زووانە یاری نوێ زیاد دەکرێت!')">
+                    <img src="images.png/comengson.png" alt="یاری زیاتر بەڕێوەیە">
+                </section>
+            </div>
+        </div>
     </div>
 
-    <nav class="bottom-nav">
-        <div class="nav-wing nav-wing-right">
-            <div class="nav-item active" onclick="setActiveNav(this, 'سەرەکی')">
-                <i class="fa-solid fa-house"></i>
-                <span>سەرەکی</span>
-            </div>
-
-            <div class="nav-item" onclick="setActiveNav(this, 'ڕیزبەندی')">
-                <i class="fa-solid fa-trophy"></i>
-                <span>ڕیزبەندی</span>
-            </div>
+    <nav class="bottom-nav sk-nav">
+        <div class="nav-item on" onclick="setActiveNav(this, 'سەرەکی')">
+            <i class="fa-solid fa-house"></i>
+            <span>سەرەکی</span>
         </div>
-
-      <div class="nav-item nav-bazaar-center" onclick="window.location.href='bazaar.html'">
-            <i class="fa-solid fa-store"></i>
+        <div class="nav-item" onclick="setActiveNav(this, 'ڕیزبەندی')">
+            <i class="fa-solid fa-trophy"></i>
+            <span>ڕیزبەندی</span>
+        </div>
+        <div class="nav-item nav-bazaar-center" onclick="window.location.href='bazaar.html'">
+            <div class="ctr"><i class="fa-solid fa-store"></i></div>
             <span>بازاڕ</span>
         </div>
-
-        <div class="nav-wing nav-wing-left">
-            <div class="nav-item" onclick="setActiveNav(this, 'هاوڕێکان')">
-                <i class="fa-solid fa-user-group"></i>
-                <span>هاوڕێکان</span>
-            </div>
-
-            <div class="nav-item" onclick="setActiveNav(this, 'ڕێکخستن')">
-                <i class="fa-solid fa-gear"></i>
-                <span>ڕێکخستن</span>
-            </div>
+        <div class="nav-item" onclick="setActiveNav(this, 'هاوڕێکان')">
+            <i class="fa-solid fa-user-group"></i>
+            <span>هاوڕێکان</span>
+        </div>
+        <div class="nav-item" onclick="setActiveNav(this, 'ڕێکخستن')">
+            <i class="fa-solid fa-gear"></i>
+            <span>ڕێکخستن</span>
         </div>
     </nav>
 
@@ -839,8 +373,8 @@
         }
 
         function setActiveNav(element, tabName) {
-            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-            element.classList.add('active');
+            document.querySelectorAll('.sk-nav .nav-item').forEach(item => item.classList.remove('on'));
+            element.classList.add('on');
             if (tabName !== 'سەرەکی') {
                 showMessage(`بەشی ${tabName}`);
             }
@@ -855,6 +389,37 @@
         }
         syncHomeProfileAvatar();
         window.addEventListener('pageshow', syncHomeProfileAvatar);
+
+        // ستوونەکانی کارت بە خێرایی جیاواز دەجووڵێن کاتێک سکڕۆڵ دەکەیت (هەستی نەرمی)
+        // تەنها خاسیەتی translate بەکاردێت، بۆیە لەگەڵ جووڵەی 3D ی کارتەکان تێکناچێت
+        (function softColumns() {
+            const sc = document.getElementById('skScroll'), grid = document.querySelector('.games-grid');
+            if (!sc || !grid || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const BASE = [0, 30, 12], K = [0, 0.13, 0.055];
+            let cards = [], cols = [], raf = 0;
+            function layout() {
+                cards = [...grid.querySelectorAll('.game-card')].filter(c => c.offsetParent !== null);
+                cards.forEach(c => { c.style.translate = ''; });
+                grid.style.paddingBottom = '0px';
+                const xs = [...new Set(cards.map(c => Math.round(c.offsetLeft)))].sort((a, b) => b - a);
+                cols = cards.map(c => Math.max(0, xs.indexOf(Math.round(c.offsetLeft))) % 3);
+                const maxScroll = Math.max(0, sc.scrollHeight - sc.clientHeight);
+                grid.style.paddingBottom = Math.ceil(Math.max(...BASE) + maxScroll * Math.max(...K) * 1.2) + 'px';
+                paint();
+            }
+            function paint() {
+                raf = 0; const s = sc.scrollTop;
+                for (let i = 0; i < cards.length; i++) { const c = cols[i]; cards[i].style.translate = '0 ' + (BASE[c] + s * K[c]).toFixed(1) + 'px'; }
+            }
+            sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+            let lt = 0; const later = () => { clearTimeout(lt); lt = setTimeout(layout, 120); };
+            window.addEventListener('resize', later);
+            new MutationObserver(later).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            new MutationObserver(later).observe(document.head, { childList: true, subtree: true, characterData: true });
+            grid.querySelectorAll('img').forEach(im => im.addEventListener('load', later));
+            if (document.readyState === 'complete') layout(); else window.addEventListener('load', layout);
+            layout();
+        })();
     </script>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -903,5 +468,5 @@
             }
         });
     </script>
-</body>s
+</body>
 </html>
