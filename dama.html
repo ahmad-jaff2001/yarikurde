@@ -1174,8 +1174,11 @@ const QKComm = (function () {
             g.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { const a = rnd() * TAU, r = 60 + rnd() * 40; g.globalAlpha = 0.5 + rnd() * 0.5; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 2, 2); } g.globalAlpha = 1;
         }
         // درەوشانەوەی سەرەوە (شووشەیی)
-        const hl = g.createLinearGradient(-R, -R, R * 0.2, R * 0.2); hl.addColorStop(0, 'rgba(255,255,255,.38)'); hl.addColorStop(0.45, 'rgba(255,255,255,.06)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+        const hl = g.createLinearGradient(-R, -R, R * 0.2, R * 0.2); hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(0.45, 'rgba(255,255,255,.08)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
         g.beginPath(); g.ellipse(-26, -34, 92, 58, -0.7, 0, TAU); g.fillStyle = hl; g.fill();
+        // درەوشانەوەی تیژی شووشە
+        g.save(); g.rotate(-0.75); g.beginPath(); g.ellipse(0, -96, 46, 7, 0, 0, TAU); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill(); g.restore();
+        g.beginPath(); g.arc(-62, -58, 6, 0, TAU); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
         topCache[key] = c; return c;
     }
 
@@ -1204,7 +1207,7 @@ const QKComm = (function () {
         const c = mk(w, h), g = c.getContext('2d');
         const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0b0a2e'); bg.addColorStop(0.5, '#16124a'); bg.addColorStop(1, '#090720'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
         const blob = (x, y, r, col, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba(col, a)); rg.addColorStop(1, rgba(col, 0)); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
-        blob(w * 0.15, h * 0.12, Math.max(w, h) * 0.55, '#7c3aed', 0.28); blob(w * 0.9, h * 0.3, Math.max(w, h) * 0.5, '#db2777', 0.16); blob(w * 0.5, h * 0.95, Math.max(w, h) * 0.6, '#f59e0b', 0.1); blob(w * 0.5, h * 0.5, Math.max(w, h) * 0.45, '#4338ca', 0.22);
+        blob(w * 0.15, h * 0.12, Math.max(w, h) * 0.55, '#8b5cf6', 0.36); blob(w * 0.9, h * 0.3, Math.max(w, h) * 0.5, '#ec4899', 0.2); blob(w * 0.5, h * 0.95, Math.max(w, h) * 0.6, '#f59e0b', 0.12); blob(w * 0.5, h * 0.5, Math.max(w, h) * 0.45, '#4f46e5', 0.3);
         const r = srand(7); g.fillStyle = '#fff';
         for (let i = 0; i < (w * h) / 5200; i++) { g.globalAlpha = 0.15 + r() * 0.6; const s = r() < 0.08 ? 2.2 : 1.1; g.fillRect(r() * w, r() * h, s, s); }
         g.globalAlpha = 1; return c;
@@ -1247,11 +1250,17 @@ const QKComm = (function () {
         if (!lobbyFit) OY += FIT_SHIFT * dpr;
     }
     let FIT_SHIFT = 0;
+    // ئەگەر DPR ی مۆبایل دوای کردنەوەی پەڕە گۆڕا (بەبێ ڕووداوی resize) ، کانڤاس دووبارە بە ڕوونی تەواو دروست دەکرێتەوە
+    let sizeKey = '';
+    const sizeNow = () => (window.devicePixelRatio || 1) + ':' + window.innerWidth + ':' + window.innerHeight;
+    function checkSize() { if (sizeNow() !== sizeKey) resize(); }
     function resize() {
+        sizeKey = sizeNow();
         vw = window.innerWidth; vh = window.innerHeight;
         dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(5200000 / Math.max(1, vw * vh))));
         W = cv.width = Math.round(vw * dpr); H = cv.height = Math.round(vh * dpr);
         cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
         sky = skyCanvas(Math.round(vw * Math.min(dpr, 1.5)), Math.round(vh * Math.min(dpr, 1.5)));
         layout(); boardKey = '';
     }
@@ -1291,7 +1300,7 @@ const QKComm = (function () {
     function safe(v) { const n = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)); return isNaN(n) ? 0 : n; }
 
     /* ---------- تەختەی شووشەیی ---------- */
-    const SQ_L = ['#5b50c4', '#463ca2'], SQ_D = ['#211a56', '#160f3e'];
+    const SQ_L = ['#6c60e6', '#5246c6'], SQ_D = ['#241b62', '#150e40'];
     let boardC = null, boardG = null, boardKey = '';
     function quad(g, a, b, c, d) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(d.x, d.y); g.closePath(); }
     function boardPoly(g, e, h) { quad(g, P(-e, h || 0, -e), P(e, h || 0, -e), P(e, h || 0, e), P(-e, h || 0, e)); }
@@ -1348,25 +1357,25 @@ const QKComm = (function () {
         // هێڵی بەرجەستەیی خانەکان
         g.lineWidth = Math.max(1, 0.03 * P(0, 0, 0).s);
         g.beginPath(); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const a = P(c - 3.96, 0, r - 3.96), b = P(c - 3.04, 0, r - 3.96), e = P(c - 3.96, 0, r - 3.04); g.moveTo(e.x, e.y); g.lineTo(a.x, a.y); g.lineTo(b.x, b.y); }
-        g.strokeStyle = 'rgba(255,255,255,.09)'; g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.2)'; g.stroke();
         g.beginPath(); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const b = P(c - 3.04, 0, r - 3.96), d = P(c - 3.04, 0, r - 3.04), e = P(c - 3.96, 0, r - 3.04); g.moveTo(b.x, b.y); g.lineTo(d.x, d.y); g.lineTo(e.x, e.y); }
-        g.strokeStyle = 'rgba(0,0,20,.28)'; g.stroke();
+        g.strokeStyle = 'rgba(0,0,20,.38)'; g.stroke();
         // درزی زێڕین
         g.beginPath(); for (let k = 1; k < 8; k++) { let a = P(k - 4, 0, -4), b = P(k - 4, 0, 4); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); a = P(-4, 0, k - 4); b = P(4, 0, k - 4); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
-        g.lineWidth = Math.max(1, 0.022 * P(0, 0, 0).s); g.strokeStyle = 'rgba(255,214,102,.32)'; g.stroke();
+        g.lineWidth = Math.max(1, 0.024 * P(0, 0, 0).s); g.strokeStyle = 'rgba(255,214,102,.55)'; g.stroke();
         // خۆری کوردیی کاڵ لە ناوەڕاستدا
         const cc = P(0, 0, 0), es = elev(0, 0, 0);
         g.save(); g.translate(cc.x, cc.y); g.scale(cc.s / 128, cc.s * es / 128); g.rotate(-CAM.yaw); g.globalAlpha = 0.07; g.fillStyle = '#ffd23a'; sunPath(g, 60, 150, 21, -Math.PI / 2); g.fill(); g.restore();
         // بریقەی شووشە
         g.save(); boardPoly(g, IN, 0); g.clip();
-        gg = g.createLinearGradient(n1.x, n1.y, n3.x, n3.y); gg.addColorStop(0, 'rgba(255,255,255,.14)'); gg.addColorStop(0.32, 'rgba(255,255,255,.03)'); gg.addColorStop(0.5, 'rgba(255,255,255,0)'); gg.addColorStop(0.62, 'rgba(255,255,255,.05)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+        gg = g.createLinearGradient(n1.x, n1.y, n3.x, n3.y); gg.addColorStop(0, 'rgba(255,255,255,.22)'); gg.addColorStop(0.3, 'rgba(255,255,255,.05)'); gg.addColorStop(0.44, 'rgba(255,255,255,0)'); gg.addColorStop(0.47, 'rgba(255,255,255,.1)'); gg.addColorStop(0.5, 'rgba(255,255,255,0)'); gg.addColorStop(0.55, 'rgba(255,255,255,.06)'); gg.addColorStop(0.58, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(255,255,255,.04)');
         g.fillStyle = gg; g.fillRect(0, 0, W, H); g.restore();
     }
     function boardLayer() {
         const key = [CAM.yaw.toFixed(4), CAM.pitch.toFixed(4), CAM.dist.toFixed(3), FL.toFixed(2), OX.toFixed(1), OY.toFixed(1), W, H].join();
         if (key === boardKey && boardC) return boardC;
         if (!boardC || boardC.width !== W || boardC.height !== H) { boardC = mk(W, H); boardG = boardC.getContext('2d'); }
-        boardG.setTransform(1, 0, 0, 1, 0, 0); boardG.drawImage(sky, 0, 0, W, H); drawBoard(boardG); boardKey = key; return boardC;
+        boardG.setTransform(1, 0, 0, 1, 0, 0); boardG.imageSmoothingQuality = 'high'; boardG.drawImage(sky, 0, 0, W, H); drawBoard(boardG); boardKey = key; return boardC;
     }
 
     /* ---------- پارچە (سیلیندەری سێ ڕەهەندی) ---------- */
@@ -1390,7 +1399,8 @@ const QKComm = (function () {
     function topFace(g, t, mat, king, alpha) {
         const et = elev(t.wx, t.wh, t.wz), rx = PR * t.s * t.k, ry = rx * et, spr = topSprite(mat, king);
         g.save(); g.globalAlpha = alpha; g.translate(t.x, t.y); g.scale(rx / 124, ry / 124); g.rotate(-CAM.yaw); g.drawImage(spr, -128, -128); g.restore();
-        g.globalAlpha = alpha * 0.7; g.beginPath(); g.ellipse(t.x, t.y, rx * 0.985, ry * 0.985, 0, Math.PI * 1.05, Math.PI * 1.75); g.lineWidth = Math.max(0.8, rx * 0.04); g.strokeStyle = MATS[mat].rim; g.stroke();
+        g.globalAlpha = alpha * 0.95; g.beginPath(); g.ellipse(t.x, t.y, rx * 0.985, ry * 0.985, 0, Math.PI * 1.02, Math.PI * 1.8); g.lineWidth = Math.max(1, rx * 0.05); g.strokeStyle = MATS[mat].rim; g.stroke();
+        g.globalAlpha = alpha * 0.5; g.beginPath(); g.ellipse(t.x, t.y, rx * 0.985, ry * 0.985, 0, Math.PI * 0.1, Math.PI * 0.9); g.lineWidth = Math.max(0.8, rx * 0.03); g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
         const M = MATS[mat];
         if (M.lava || mat === 'sun') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.25 + 0.18 * Math.sin(now() * 3.3 + t.wx * 2 + t.wz)); g.drawImage(glowSprite(M.glow), t.x - rx * 0.9, t.y - ry * 0.9, rx * 1.8, ry * 1.8); g.restore(); }
     }
@@ -1409,7 +1419,7 @@ const QKComm = (function () {
         g.globalAlpha = 1;
     }
     function drawShadow(g, x, z, h, k, a) {
-        const p = P(x + 0.06 + h * 0.25, 0, z + 0.08 + h * 0.3), e = elev(x, 0, z), r = PR * 1.32 * p.s * k * (1 + h * 0.5);
+        const p = P(x + 0.05 + h * 0.25, 0, z + 0.07 + h * 0.3), e = elev(x, 0, z), r = PR * 1.2 * p.s * k * (1 + h * 0.5);
         g.globalAlpha = a * Math.max(0.15, 1 - h * 0.7); g.drawImage(SHADOW, p.x - r, p.y - r * e, r * 2, r * 2 * e); g.globalAlpha = 1;
     }
     function drawReflection(g, mat, king, x, z, h, k) {
@@ -1837,10 +1847,12 @@ const QKComm = (function () {
         }
         shake = Math.max(0, shake - dt * 1.6);
     }
+    function drawRings(g) { for (const p of parts) if (p.t === 'ring') { const k = p.life / p.max, r = p.r * (0.25 + easeIO(Math.min(1, k)) * 0.9); ringAt(g, p.x, p.z, r, p.col, 0.06 * (1 - k), (1 - k) * 0.9); } }
     function drawParts(g) {
         for (const p of parts) {
             const k = p.life / p.max;
-            if (p.t === 'ring') { const r = p.r * (0.25 + easeIO(Math.min(1, k)) * 0.9); ringAt(g, p.x, p.z, r, p.col, 0.06 * (1 - k), (1 - k) * 0.9); }
+            if (p.t === 'ring') continue;
+            else if (p.t === 'ring') { const r = p.r * (0.25 + easeIO(Math.min(1, k)) * 0.9); ringAt(g, p.x, p.z, r, p.col, 0.06 * (1 - k), (1 - k) * 0.9); }
             else if (p.t === 'shard' || p.t === 'conf') {
                 const q = P(p.x, p.h, p.z), s = p.s * q.s;
                 g.save(); g.globalAlpha = Math.min(1, (1 - k) * 2.2); g.translate(q.x, q.y); g.rotate(p.rot); g.fillStyle = p.col;
@@ -1918,7 +1930,8 @@ const QKComm = (function () {
         cx.save(); boardPoly(cx, 4, 0); cx.clip();
         for (const o of list) drawReflection(cx, matOf(o.p.v), Math.abs(o.p.v) === 2, o.x, o.z, o.h, o.k);
         cx.restore();
-        for (const o of list) drawShadow(cx, o.x, o.z, o.h, o.k, 0.85);
+        drawRings(cx);
+        for (const o of list) drawShadow(cx, o.x, o.z, o.h, o.k, 0.9);
         for (const o of list) { const M = MATS[matOf(o.p.v)]; if (M.gem || M.lava || Math.abs(o.p.v) === 2) glowAt(cx, o.x, o.z, Math.abs(o.p.v) === 2 ? 0.95 : 0.7, M.glow, Math.abs(o.p.v) === 2 ? 0.32 + 0.14 * Math.sin(T * 3 + o.x) : 0.32); }
         for (const o of list) {
             const king = Math.abs(o.p.v) === 2;
@@ -2157,6 +2170,7 @@ const QKComm = (function () {
     function frame(ts) {
         requestAnimationFrame(frame);
         const dt = Math.min(0.05, (ts - lastF) / 1000 || 0.016); lastF = ts;
+        checkSize();
         if (!window.__dPause) { stepCam(dt); stepAnim(dt); stepParts(dt); }
         hudT -= dt; if (hudT <= 0) { hudT = 0.1; hudTick(); }
         render();
