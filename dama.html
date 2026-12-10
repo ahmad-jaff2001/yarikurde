@@ -1092,9 +1092,15 @@ const QKComm = (function () {
         g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = 3; g.strokeStyle = lg2; g.stroke();
     }
     const topCache = {};
-    function topSprite(mat, king) {
-        const key = mat + (king ? 'K' : ''); if (topCache[key]) return topCache[key];
-        const c = mk(256), g = c.getContext('2d'); g.translate(128, 128);
+    // قەبارەکانی ئامادەکراو: نەخشەکە بە هەمان قەبارەی سەر شاشە دروست دەکرێت،
+    // چونکە بچووککردنەوەی وێنەیەکی گەورە لە سافاریی ئایفۆن تەڵخ و ناڕوون دەردەکەوێت
+    const SPR_SIZES = [64, 96, 128, 192, 256, 384, 512];
+    function sprSize(px) { for (const s of SPR_SIZES) if (s >= px) return s; return 512; }
+    function topSprite(mat, king, px) {
+        const S = sprSize(Math.ceil((px || 256) * 1.03)), key = mat + (king ? 'K' : '') + '@' + S;
+        if (topCache[key]) return topCache[key];
+        const c = mk(S), g = c.getContext('2d'); g.translate(S / 2, S / 2); g.scale(S / 256, S / 256);
+        c.R = 124 * S / 256;
         const R = 124, rnd = srand(mat.length * 977 + (king ? 13 : 0));
         const base = (stops, fx, fy) => { const rg = g.createRadialGradient(fx || -42, fy || -52, 6, 0, 0, R); stops.forEach((s, i) => rg.addColorStop(i / (stops.length - 1), s)); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = rg; g.fill(); };
         const emblem = (fill, light, dark) => {
@@ -1176,22 +1182,24 @@ const QKComm = (function () {
         // درەوشانەوەی سەرەوە (شووشەیی)
         const hl = g.createLinearGradient(-R, -R, R * 0.2, R * 0.2); hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(0.45, 'rgba(255,255,255,.08)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
         g.beginPath(); g.ellipse(-26, -34, 92, 58, -0.7, 0, TAU); g.fillStyle = hl; g.fill();
-        // درەوشانەوەی تیژی شووشە
-        g.save(); g.rotate(-0.75); g.beginPath(); g.ellipse(0, -96, 46, 7, 0, 0, TAU); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill(); g.restore();
-        g.beginPath(); g.arc(-62, -58, 6, 0, TAU); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
+        // درەوشانەوەی نەرمی شووشە لە لێوارەوە
+        g.save(); g.rotate(-0.7); g.globalAlpha = 0.5; g.beginPath(); g.ellipse(0, -104, 40, 4.5, 0, 0, TAU); g.fillStyle = '#fff'; g.filter = 'blur(2px)'; g.fill(); g.restore();
+        g.save(); g.globalAlpha = 0.55; g.beginPath(); g.arc(-60, -58, 5, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.restore();
         topCache[key] = c; return c;
     }
 
     // تاجی بچووک لەسەر دامە
-    const CROWN = (() => {
-        const c = mk(128), g = c.getContext('2d'); g.translate(64, 70);
+    const crownCache = {};
+    function crownSprite(px) {
+        const S = sprSize(Math.ceil((px || 128) * 1.03)); if (crownCache[S]) return crownCache[S];
+        const c = mk(S), g = c.getContext('2d'); g.translate(S / 2, S / 2 + S * 6 / 128); g.scale(S / 128, S / 128);
         g.save(); g.globalCompositeOperation = 'lighter'; const gl = g.createRadialGradient(0, 0, 0, 0, 0, 60); gl.addColorStop(0, 'rgba(255,220,100,.55)'); gl.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = gl; g.fillRect(-64, -70, 128, 128); g.restore();
         crownPath(g, 34); const gg = g.createLinearGradient(0, -30, 0, 32); gg.addColorStop(0, '#fff7c2'); gg.addColorStop(0.45, '#ffd23a'); gg.addColorStop(1, '#b86b00'); g.fillStyle = gg; g.fill();
         g.lineWidth = 4; g.strokeStyle = '#6a3a00'; g.lineJoin = 'round'; g.stroke();
         [[-17, 6, '#e11d48'], [0, -4, '#22d3ee'], [17, 6, '#e11d48']].forEach(([x, y, col]) => { g.beginPath(); g.arc(x, y + 8, 5.5, 0, TAU); g.fillStyle = col; g.fill(); g.beginPath(); g.arc(x - 1.6, y + 6.4, 1.8, 0, TAU); g.fillStyle = '#fff'; g.fill(); });
         [[-36, -16], [0, -28], [36, -16]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fillStyle = '#fff3b0'; g.fill(); });
-        return c;
-    })();
+        return (crownCache[S] = c);
+    }
 
     /* ---------- سێبەر و ڕووناکی ---------- */
     const SHADOW = (() => { const c = mk(128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 18, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,8,.75)'); gr.addColorStop(0.55, 'rgba(0,0,8,.35)'); gr.addColorStop(1, 'rgba(0,0,8,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c; })();
@@ -1397,8 +1405,8 @@ const QKComm = (function () {
         g.beginPath(); g.ellipse(b.x, b.y, rxb, ryb, 0, Math.PI * 0.05, Math.PI * 0.95); g.lineWidth = Math.max(0.7, rxb * 0.03); g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
     }
     function topFace(g, t, mat, king, alpha) {
-        const et = elev(t.wx, t.wh, t.wz), rx = PR * t.s * t.k, ry = rx * et, spr = topSprite(mat, king);
-        g.save(); g.globalAlpha = alpha; g.translate(t.x, t.y); g.scale(rx / 124, ry / 124); g.rotate(-CAM.yaw); g.drawImage(spr, -128, -128); g.restore();
+        const et = elev(t.wx, t.wh, t.wz), rx = PR * t.s * t.k, ry = rx * et, spr = topSprite(mat, king, rx * 2.06);
+        g.save(); g.globalAlpha = alpha; g.translate(t.x, t.y); g.scale(rx / spr.R, ry / spr.R); g.rotate(-CAM.yaw); g.drawImage(spr, -spr.width / 2, -spr.height / 2); g.restore();
         g.globalAlpha = alpha * 0.95; g.beginPath(); g.ellipse(t.x, t.y, rx * 0.985, ry * 0.985, 0, Math.PI * 1.02, Math.PI * 1.8); g.lineWidth = Math.max(1, rx * 0.05); g.strokeStyle = MATS[mat].rim; g.stroke();
         g.globalAlpha = alpha * 0.5; g.beginPath(); g.ellipse(t.x, t.y, rx * 0.985, ry * 0.985, 0, Math.PI * 0.1, Math.PI * 0.9); g.lineWidth = Math.max(0.8, rx * 0.03); g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
         const M = MATS[mat];
@@ -1881,11 +1889,15 @@ const QKComm = (function () {
             CAM.yaw = lerp(camTw.a.yaw, camTw.b.yaw, k); CAM.pitch = lerp(camTw.a.pitch, camTw.b.pitch, k); CAM.dist = lerp(camTw.a.dist, camTw.b.dist, k);
             if (camTw.t >= camTw.dur) { CAM.yaw = 0; camTw = null; }
             fit();
-        } else if (state === 'lobby') { CAM.yaw += dt * 0.1; CAM.pitch = 0.62; CAM.dist = 15; fit(); }
+        } else if (state === 'lobby') {
+            // کامێرا جێگیرە تا وێنەی تەختە کاش بکرێت و لۆبی بە ٦٠ وێنە لە چرکەیەک بڕوات
+            const y = 0.26;
+            if (CAM.yaw !== y || CAM.pitch !== 0.62 || CAM.dist !== 15) { CAM.yaw = y; CAM.pitch = 0.62; CAM.dist = 15; fit(); }
+        }
     }
     function render() {
         cx.setTransform(1, 0, 0, 1, 0, 0);
-        if (state === 'lobby' || camTw) { cx.drawImage(sky, 0, 0, W, H); drawBoard(cx); }
+        if (camTw) { cx.drawImage(sky, 0, 0, W, H); drawBoard(cx); }
         else {
             const L = boardLayer();
             if (shake > 0) { const s = shake * 7 * dpr; cx.drawImage(L, 0, 0); cx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s); }
@@ -1936,7 +1948,7 @@ const QKComm = (function () {
         for (const o of list) {
             const king = Math.abs(o.p.v) === 2;
             drawPiece(cx, matOf(o.p.v), king, o.x, o.z, o.h, { scale: o.k });
-            if (king) { const q = P(o.x, o.h + PT * 2 + 0.2 + 0.05 * Math.sin(T * 3 + o.x * 2), o.z), r = 0.24 * q.s * o.k; cx.drawImage(CROWN, q.x - r, q.y - r * 1.1, r * 2, r * 2); }
+            if (king) { const q = P(o.x, o.h + PT * 2 + 0.2 + 0.05 * Math.sin(T * 3 + o.x * 2), o.z), r = 0.24 * q.s * o.k; cx.drawImage(crownSprite(r * 2), q.x - r, q.y - r * 1.1, r * 2, r * 2); }
         }
         // پارچەی تارمایی لە کۆتایی ڕێگای هەڵبژێردراو
         if (mt && G.sel >= 0 && G.path.length > 1) { const [x, z] = sqXZ(G.path[G.path.length - 1]); drawPiece(cx, matOf(G.b[G.sel]), Math.abs(G.b[G.sel]) === 2, x, z, 0.05, { alpha: 0.45 }); }
@@ -1962,7 +1974,8 @@ const QKComm = (function () {
     function drawCapIcons() {
         // ئایکۆنی پارچەی خوراو: پارچەی ڕکابەر لای من ، پارچەی من لای ڕکابەر
         const mineMat = matOf(G.my), oppMat = matOf(-G.my);
-        [[$('meCapC'), mode === 'local' ? matOf(-1) : oppMat], [$('opCapC'), mode === 'local' ? matOf(1) : mineMat]].forEach(([c, mat]) => { const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(topSprite(mat, false), 4, 4, 56, 56); });
+        const d = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), S = Math.round(26 * d);
+        [[$('meCapC'), mode === 'local' ? matOf(-1) : oppMat], [$('opCapC'), mode === 'local' ? matOf(1) : mineMat]].forEach(([c, mat]) => { c.width = c.height = S; const g = c.getContext('2d'); g.clearRect(0, 0, S, S); g.drawImage(topSprite(mat, false, S), 0, 0, S, S); });
     }
     let lastTick = -1;
     function hudTick(force) {
@@ -2093,20 +2106,21 @@ const QKComm = (function () {
         const box = $('sets'); box.innerHTML = '';
         SETS.forEach((s, i) => {
             const open = setOpen(i), b = document.createElement('button'); b.type = 'button'; b.className = 'set' + (i === save.set ? ' on' : '') + (open ? '' : ' lock');
-            const c = mk(148, 104); b.appendChild(c); setPreview(c, s);
+            const d = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), c = mk(Math.round(148 * d / 2), Math.round(104 * d / 2)); b.appendChild(c); setPreview(c, s, d / 2);
             const lab = document.createElement('span'); lab.textContent = s.n; b.appendChild(lab);
             if (!open) { const lk = document.createElement('i'); lk.className = 'lk'; lk.textContent = '🔒'; b.appendChild(lk); }
             b.onclick = () => { if (!open) { toast(`بۆ کردنەوەی «${s.n}» دەبێت ${kd(s.lock)} یاری ببەیتەوە (ئێستا ${kd(save.wins)})`); SND.play('bad'); return; } save.set = i; persist(); renderSets(); SND.play('select'); };
             box.appendChild(b);
         });
     }
-    function setPreview(c, s) {
-        const g = c.getContext('2d'), draw = (mat, x, y, r) => {
+    function setPreview(c, s, k) {
+        const g = c.getContext('2d'); g.scale(k || 1, k || 1);
+        const draw = (mat, x, y, r) => {
             g.save(); g.translate(x, y);
             const M = MATS[mat], lg = g.createLinearGradient(-r, 0, r, 0); M.band.forEach((col, i) => lg.addColorStop([0, 0.2, 0.42, 0.74, 1][i], col));
             g.fillStyle = 'rgba(0,0,10,.45)'; g.beginPath(); g.ellipse(4, 18, r * 1.05, r * 0.5, 0, 0, TAU); g.fill();
             g.fillStyle = lg; g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r, 12); g.ellipse(0, 12, r, r * 0.55, 0, Math.PI, 0, true); g.lineTo(r, 0); g.closePath(); g.fill();
-            g.save(); g.scale(1, 0.55); g.drawImage(topSprite(mat, false), -r * 1.03, -r * 1.03, r * 2.06, r * 2.06); g.restore();
+            g.save(); g.scale(1, 0.55); g.drawImage(topSprite(mat, false, r * 2.06 * (k || 1)), -r * 1.03, -r * 1.03, r * 2.06, r * 2.06); g.restore();
             g.restore();
         };
         draw(s.b, 92, 34, 33); draw(s.a, 54, 56, 33);
