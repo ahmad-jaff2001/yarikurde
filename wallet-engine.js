@@ -223,11 +223,35 @@
         return true;
     }
 
+    // --------------------------------------------------------------- کاس ---
+    // هەر ئەڵماسێکی بەکارهێنراو بۆ ڕیزبەندیی مانگانە تۆمار دەکرێت.
+    // rank/m/<YYYY-MM>/<uid> · هەر مانگێک کلیلی خۆی هەیە، بۆیە خۆکارانە سفر دەبێتەوە.
+    function recordDiamondSpend(amount) {
+        const d = Math.floor(Number(amount) || 0);
+        if (d <= 0) return;
+        const uid = getActiveUid();
+        if (!uid || !window.firebase || !firebase.apps || !firebase.apps.length) return;
+        try {
+            const now = new Date();
+            const mk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            const inc = firebase.database.ServerValue.increment(d);
+            const info = {
+                n: localStorage.getItem('yk_player_name') || 'یاریزان',
+                a: localStorage.getItem('yk_player_avatar') || '',
+                lv: parseInt(localStorage.getItem('yk_player_level') || '0', 10) || 0,
+                t: Date.now()
+            };
+            firebase.database().ref('rank/m/' + mk + '/' + uid).update(Object.assign({ d: inc }, info)).catch(function () {});
+            firebase.database().ref('rank/all/' + uid).update(Object.assign({ d: inc }, info)).catch(function () {});
+        } catch (e) {}
+    }
+
     function spendDiamonds(amount) {
         const w = getWallet();
         const cost = Number(amount || 0);
         if (w.diamonds < cost) return false;
         saveWallet(w.gold, w.diamonds - cost);
+        recordDiamondSpend(cost);
         return true;
     }
 
@@ -237,6 +261,7 @@
         if (dCost <= 0 || w.diamonds < dCost) return false;
         const goldGained = customGoldOut ? Math.floor(Number(customGoldOut)) : (dCost * EXCHANGE_RATE);
         saveWallet(w.gold + goldGained, w.diamonds - dCost);
+        recordDiamondSpend(dCost);
         return true;
     }
 
@@ -864,6 +889,7 @@
         diamonds: { get: () => getWallet().diamonds, enumerable: true }
     });
 
+    api.recordDiamondSpend = recordDiamondSpend;
     window.YariWallet = api;
 
     window.addEventListener('yk-auth-ready', syncFromServer);
